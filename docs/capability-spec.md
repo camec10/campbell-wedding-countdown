@@ -15,12 +15,12 @@ Two separate agents work from it. A builder agent makes the change. A validator 
 | INV-1 | Wedding date | The date is Wednesday, July 14, 2027, everywhere it appears |
 | INV-2 | One widget | Changes publish a new version of the [Wedding Countdown](https://claude.ai/artifact/K3hb9iq4p6nx5YwbpRAUe1) artifact; no second widget artifact is made |
 | INV-3 | Name | The widget is named “Wedding Countdown” |
-| INV-4 | Works offline | No network hosts, no location, no connector, no settings. The count needs nothing but the clock |
+| INV-4 | Works offline | One network host only, raw.githubusercontent.com, for the couple’s photo; no location, no connector, no settings. The count needs nothing but the clock, and shows even if the photo can’t load |
 | INV-5 | No saved state | The widget keeps no state between runs; every picture is computed from the date alone |
 | INV-6 | Day counting | Days are counted between calendar days in the phone’s own time zone, not by 24-hour periods |
 | INV-7 | Passes the builder check | The widget skill’s `check.mjs` run ends with no `broken(` or `cut(` lines in any family |
 
-The couple’s photo is a planned capability, not a current one. Until it ships, INV-4 holds; adding the photo will change INV-4 to allow exactly one image host.
+The couple’s photo lives in the repository at assets/florence.jpg (black and white, metadata removed, 600x700) and loads from the main branch.
 
 ## Capabilities by size
 
@@ -41,6 +41,7 @@ Each size shows the count; larger sizes add layers. Sample values below are for 
 | XL-2 | Extra large (iPhone) | Wedding day circled | The 14th sits in a filled rose circle; other days are plain |
 | IP-1 | iPad extra large | Two columns | Left: hero and July 2027 calendar. Right: all 7 milestones |
 | IP-2 | iPad extra large | Seven milestones | The 5 above plus 200-day mark (Dec 26) and 50-day mark (May 25), in date order |
+| PH-1 | Medium, Large, XL, iPad | Photo in the arch | The couple’s Florence photo fills the arch’s rounded top and fades into rose; the count and its unit sit on solid rose below it, never on the photo, at 34pt (28pt for 4 or more characters). VoiceOver reads the photo as “Our photo in Florence”. Small and the Lock Screen show no photo |
 | LS-1 | Lock Screen round | Heart and count | Filled heart over the bare number (“Today” on the wedding day) |
 | LS-2 | Lock Screen rectangle | Three lines | “Wedding”, “206 days to go”, “Jul 14, 2027” |
 | LS-3 | Lock Screen inline | One line | “206 days to the wedding” |
@@ -89,3 +90,4 @@ Every change runs these steps, and nothing is published until the validator pass
 | Dec 20, 2026 | Spec written from the live widget (baseline) | 1797785173-9387 | 40 of 40 pass after 7 spec wording fixes (no widget faults) |
 | Dec 20, 2026 | Light-mode faded text (past milestones, weekday letters) darkened from #2A24269E to #2A2426A8 to meet 4.5:1 (was 4.29:1). SM-2 states the heart color per mode. LK-3 now covers gray and faded text, and its test checks every text color | 1797794952-a3a1 | 40 of 40 pass (second run; the first failed on a missing change log entry, now fixed) |
 | Dec 20, 2026 | Process: the widget is published only after Cameron merges the pull request, from the files on main (the previous change was published before its merge). The validator also sees the tests and the diff, and runs in GitHub Actions on Cameron’s plan token. TM-7 and LK-4 wording scoped to the sizes they cover | No widget change | Validated with PR 1 |
+| Dec 20, 2026 | Couple’s Florence photo added in the arch (new PH-1). INV-4 now allows one image host. The count in the Large, XL and iPad arch drops from 48pt to 34pt so the photo shows | Published after merge | See the pull request |

@@ -37,6 +37,16 @@ const arch = (w, h, ...kids) => ZStack({ width: w, height: h },
   Path({ d: archPath(w, h), fill: ROSE, width: w, height: h }),
   VStack({ spacing: 0, padding: { top: w * 0.3 } }, kids));
 
+// The couple in Florence fills the arch's top, like a window, and fades into rose behind the count.
+const PHOTO = "https://raw.githubusercontent.com/camec10/campbell-wedding-countdown/main/assets/florence.jpg";
+const FADE = { linear: [P("#B4566A00", "#E59AAA00"), ROSE], from: "top", to: "bottom" };
+const photoArch = (w, h, ...kids) => ZStack({ width: w, height: h, align: "bottom" },
+  Path({ d: archPath(w, h), fill: ROSE, width: w, height: h }),
+  ZStack({ width: w, height: h, align: "top" }, Image(PHOTO, { mode: "fill", media: true, width: w, height: h, clip: "capsule", label: "Our photo in Florence" })),
+  VStack({ spacing: 0, width: w },
+    Rectangle({ fill: FADE, width: w, height: 22 }),
+    VStack({ spacing: 0, width: w, padding: { top: 2, bottom: 8 }, background: ROSE }, kids)));
+
 const countOf = n => n > 0 ? { big: String(n), unit: n === 1 ? "day to go" : "days to go" }
   : n === 0 ? { big: "Today", unit: "is the day" } : { big: String(-n), unit: -n === 1 ? "day married" : "days married" };
 const weeksOf = n => n >= 7 ? count(Math.floor(n / 7), "week") + (n % 7 ? ", " + count(n % 7, "day") : "") : null;
@@ -68,7 +78,7 @@ const calendar = (ctx, width, cell) => {
 const hero = (ctx, n, aw, ah, big) => {
   const c = countOf(n), weeks = n > 0 ? weeksOf(n) : null;
   return HStack({ spacing: 16, align: "center", ...LEFT },
-    arch(aw, ah, t(c.big, c.big.length > 3 ? 28 : big, "bold", { color: ON, contentTransition: "numericText", accentable: true, minScale: 0.8 }), t(c.unit, 15, "semibold", { color: ON, minScale: 0.8 })),
+    photoArch(aw, ah, t(c.big, c.big.length > 3 ? 28 : big, "bold", { color: ON, contentTransition: "numericText", accentable: true, minScale: 0.8 }), t(c.unit, 15, "semibold", { color: ON, minScale: 0.8 })),
     VStack({ align: "leading", spacing: 6, ...LEFT },
       gray(n < 0 ? "Married on" : "Our wedding"),
       t(sayDay(W, ctx.locale, { weekday: "long" }), 20, "semibold"),
@@ -92,18 +102,18 @@ widget = {
       t(c.unit, 15, "semibold"), Spacer({ minLength: 4, maxHeight: 4 }),
       gray(sayDay(W, ctx.locale, { month: "short", day: "numeric", year: "numeric" }), 13));
     if (f === "medium") return HStack({ ...root, spacing: 16, align: "center" },
-      arch(100, 122, t(c.big, c.big.length > 3 ? 28 : 34, "bold", { color: ON, contentTransition: "numericText", accentable: true }), t(c.unit, 15, "semibold", { color: ON, minScale: 0.8 })),
+      photoArch(100, 122, t(c.big, c.big.length > 3 ? 28 : 34, "bold", { color: ON, contentTransition: "numericText", accentable: true }), t(c.unit, 15, "semibold", { color: ON, minScale: 0.8 })),
       VStack({ align: "leading", spacing: 6, ...LEFT },
         gray(n < 0 ? "Married on" : "Our wedding"),
         t(sayDay(W, ctx.locale, { month: "long", day: "numeric", year: "numeric" }), 20, "semibold", { minScale: 0.8 }),
         gray(sayDay(W, ctx.locale, { weekday: "long" })),
         n > 0 && weeksOf(n) ? gray(weeksOf(n)) : null));
     if (f === "extraWide") return HStack({ ...root, align: "top", spacing: 32 },
-      VStack({ spacing: 16, ...LEFT }, hero(ctx, n, 112, 130, 48), calendar(ctx, 327, 22)),
+      VStack({ spacing: 16, ...LEFT }, hero(ctx, n, 112, 130, 34), calendar(ctx, 327, 22)),
       VStack({ spacing: 0, ...LEFT }, milestones(ctx, true)));
     const xl = f === "extraLarge";
     return VStack({ ...root, align: "leading", spacing: 16 },
-      hero(ctx, n, 112, 130, 48), milestones(ctx, false), xl ? calendar(ctx, 294, 22) : null);
+      hero(ctx, n, 112, 130, 34), milestones(ctx, false), xl ? calendar(ctx, 294, 22) : null);
   },
   extraWide: ctx => widget.render(ctx),
   lockScreen: {

@@ -36,12 +36,32 @@ test("INV-1 wedding date is Wednesday, July 14, 2027 everywhere", () => {
 
 test("INV-3 widget is named Wedding Countdown", () => assert.equal(widgetJson.name, "Wedding Countdown"));
 
-test("INV-4 works offline: no hosts, location, connector or settings", () => {
-  assert.deepEqual(widgetJson.hosts, []);
+const PHOTO_URL = "https://raw.githubusercontent.com/camec10/campbell-wedding-countdown/main/assets/florence.jpg";
+test("INV-4 offline except one image host: no location, connector or settings", () => {
+  assert.deepEqual(widgetJson.hosts, ["raw.githubusercontent.com"]);
   assert.equal(widgetJson.location, false);
   assert.equal(widgetJson.connector, null);
   assert.deepEqual(widgetJson.settings, []);
-  assert.doesNotMatch(widgetSource, /\bfetch\s*\(|https?:\/\//);
+  assert.doesNotMatch(widgetSource, /\bfetch\s*\(/);
+  assert.deepEqual([...widgetSource.matchAll(/https?:\/\/[^"'\s]+/g)].map(m => m[0]), [PHOTO_URL]);
+});
+
+test("PH-1 the couple's photo fills the arch top in medium and larger, not in small or Lock Screen", async () => {
+  const { existsSync } = await import("node:fs");
+  assert.ok(existsSync(new URL("../assets/florence.jpg", import.meta.url)), "assets/florence.jpg is in the repo");
+  for (const f of ["medium", "large", "extraLarge", "extraWide"]) {
+    const imgs = [...walk(render(w, f, DEC20))].filter(n => n.type === "Image");
+    assert.equal(imgs.length, 1, f);
+    assert.equal(imgs[0].value, PHOTO_URL);
+    assert.equal(imgs[0].props.media, true);
+    assert.equal(imgs[0].props.label, "Our photo in Florence");
+    // The count and its unit sit on solid rose, never on the photo.
+    const arch = [...walk(render(w, f, DEC20))].find(n => n.type === "ZStack" && n.children.some(c => c.type === "Path"));
+    const panel = [...walk(arch)].find(n => n.type === "VStack" && n.props.background);
+    assert.deepEqual([panel.props.background.light, panel.props.background.dark], COLORS.rose, f);
+    assert.deepEqual(texts(panel), ["206", "days to go"], f);
+  }
+  for (const f of ["small", "circular", "rectangular", "inline"]) assert.equal([...walk(render(w, f, DEC20))].filter(n => n.type === "Image").length, 0, f);
 });
 
 test("INV-5 no saved state; same date gives the same picture", () => {
@@ -173,7 +193,7 @@ test("TM-6 Jul 15, 2027", () => {
 test("TM-7 Jul 14, 2028 and long counts", () => {
   const d = at(2028, 7, 14);
   for (const f of FAMILIES) { const t = texts(render(w, f, d)); has(t, "366"); has(t, "days married"); }
-  for (const [f, normal] of [["medium", 34], ["large", 48]]) {
+  for (const [f, normal] of [["medium", 34], ["large", 34]]) {
     const count = s => textNodes(render(w, f, s)).find(n => n.props.accentable);
     assert.equal(fontOf(count(d)), normal, `${f} 3 digits`);
     assert.equal(fontOf(count(at(2027, 7, 14))), 28, `${f} Today`);
