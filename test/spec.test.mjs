@@ -1,0 +1,229 @@
+// Automated checks for docs/capability-spec.md. Each test is named after the spec ID it covers.
+// Not covered here (need the live artifact or the widget skill's own checker): INV-2, INV-7, LK-3 in full.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { loadWidget, render, texts, textNodes, icons, fontOf, noonOn, walk, widgetSource, widgetJson, FAMILIES, ZONE } from "./runtime.mjs";
+
+const w = loadWidget();
+const at = (y, m, d) => noonOn(y, m, d);
+const DEC20 = at(2026, 12, 20);
+const ALL = [...FAMILIES, "circular", "rectangular", "inline"];
+const MILESTONE_FAMILIES = ["large", "extraLarge", "extraWide"];
+const has = (list, s) => assert.ok(list.includes(s), `expected "${s}" in ${JSON.stringify(list)}`);
+const lacks = (list, s) => assert.ok(!list.includes(s), `did not expect "${s}" in ${JSON.stringify(list)}`);
+const COLORS = { ground: ["#FBF6F1", "#1E1A1B"], ink: ["#2A2426", "#F4EEEA"], rose: ["#B4566A", "#E59AAA"] };
+
+/** The milestone rows of a family: [{ name, date, icon }] in display order. */
+function milestoneRows(family, now) {
+  const rows = [];
+  for (const n of walk(render(w, family, now))) {
+    if (n.type !== "HStack" || n.props.height !== 32) continue;
+    const [icon, name, date] = n.children;
+    rows.push({ name: name.value, date: date.value, icon, nameWeight: name.props.weight, nameColor: name.props.color });
+  }
+  return rows;
+}
+
+// ---------- Fixed facts and invariants ----------
+test("INV-1 wedding date is Wednesday, July 14, 2027 everywhere", () => {
+  assert.match(widgetSource, /const WEDDING = \[2027, 7, 14\]/);
+  for (const f of ALL) {
+    const all = texts(render(w, f, DEC20)).join(" | ");
+    for (const m of all.matchAll(/(Jul(?:y)?) (\d+), (\d{4})/g)) assert.deepEqual([m[2], m[3]], ["14", "2027"], `${f}: ${m[0]}`);
+  }
+  has(texts(render(w, "medium", DEC20)), "Wednesday");
+});
+
+test("INV-3 widget is named Wedding Countdown", () => assert.equal(widgetJson.name, "Wedding Countdown"));
+
+test("INV-4 works offline: no hosts, location, connector or settings", () => {
+  assert.deepEqual(widgetJson.hosts, []);
+  assert.equal(widgetJson.location, false);
+  assert.equal(widgetJson.connector, null);
+  assert.deepEqual(widgetJson.settings, []);
+  assert.doesNotMatch(widgetSource, /\bfetch\s*\(|https?:\/\//);
+});
+
+test("INV-5 no saved state; same date gives the same picture", () => {
+  assert.deepEqual({ ...w.initialState }, {});
+  for (const f of ALL) assert.deepEqual(render(w, f, DEC20), render(w, f, DEC20));
+});
+
+test("INV-6 days are counted between calendar days in the phone's time zone", () => {
+  const instant = new Date(Date.UTC(2026, 11, 20, 3)); // Dec 19 evening in New York, Dec 20 midday in Tokyo
+  has(texts(render(w, "small", instant, "America/New_York")), "207");
+  has(texts(render(w, "small", instant, "Asia/Tokyo")), "206");
+  const lateNight = noonOn(2027, 7, 13); lateNight.setTime(lateNight.getTime() + 11.9 * 3600e3); // 23:54 local
+  has(texts(render(w, "small", lateNight)), "1");
+});
+
+// ---------- Capabilities by size ----------
+test("SM-1..SM-4 small: label, arch badge, count, date line", () => {
+  const node = render(w, "small", DEC20), t = texts(node);
+  assert.equal(t[0], "Wedding");
+  assert.ok(icons(node).some(i => i.value === "heart" && i.props.style === "fill"), "filled heart badge");
+  assert.ok([...walk(node)].some(n => n.type === "Path"), "arch shape");
+  const count = textNodes(node).find(n => n.value === "206");
+  assert.equal(count.props.weight, "bold");
+  assert.equal(Math.max(...textNodes(node).map(fontOf)), fontOf(count), "count is the largest text");
+  assert.equal(t[t.indexOf("206") + 1], "days to go");
+  assert.equal(t.at(-1), "Jul 14, 2027");
+});
+
+test("MD-1..MD-3 medium: arch with count, date column, weeks breakdown", () => {
+  const node = render(w, "medium", DEC20), t = texts(node);
+  const arch = node.children[0];
+  assert.equal(arch.type, "ZStack");
+  assert.deepEqual(texts(arch), ["206", "days to go"]);
+  assert.ok(textNodes(arch).every(n => n.props.color?.light === "#FFFFFF" && n.props.color?.dark === "#1E1A1B"), "white / plum-black on arch");
+  assert.deepEqual(t.slice(2, 6), ["Our wedding", "July 14, 2027", "Wednesday", "29 weeks, 3 days"]);
+});
+
+test("LG-1, LG-2 large: hero and five milestones in order", () => {
+  const t = texts(render(w, "large", DEC20));
+  assert.deepEqual(t.slice(0, 6), ["206", "days to go", "Our wedding", "Wednesday", "July 14, 2027", "29 weeks, 3 days"]);
+  assert.deepEqual(milestoneRows("large", DEC20).map(r => `${r.name} ${r.date}`),
+    ["Six months out Jan 14", "100-day mark Apr 5", "One month out Jun 14", "One week out Jul 7", "Wedding day Jul 14"]);
+  lacks(t, "July 2027");
+});
+
+test("XL-1, XL-2 extra large: large plus July 2027 calendar with the 14th circled", () => {
+  const node = render(w, "extraLarge", DEC20), t = texts(node);
+  assert.deepEqual(t.slice(0, 16), texts(render(w, "large", DEC20)));
+  has(t, "July 2027");
+  const circles = [...walk(node)].filter(n => n.type === "Circle");
+  assert.equal(circles.length, 1);
+  assert.equal(circles[0].props.fill.light, COLORS.rose[0]);
+  const zs = [...walk(node)].find(n => n.type === "ZStack" && n.children.some(c => c.type === "Circle"));
+  assert.deepEqual(texts(zs), ["14"]);
+});
+
+test("IP-1, IP-2 iPad extra large: two columns, seven milestones in date order", () => {
+  const node = render(w, "extraWide", DEC20);
+  assert.equal(node.type, "HStack");
+  assert.equal(node.children.length, 2);
+  const [left, right] = node.children.map(texts);
+  has(left, "206"); has(left, "July 2027");
+  assert.deepEqual(milestoneRows("extraWide", DEC20).map(r => `${r.name} ${r.date}`),
+    ["200-day mark Dec 26", "Six months out Jan 14", "100-day mark Apr 5", "50-day mark May 25", "One month out Jun 14", "One week out Jul 7", "Wedding day Jul 14"]);
+  assert.equal(right.length, 14);
+});
+
+test("LS-1..LS-3 Lock Screen", () => {
+  const circ = render(w, "circular", DEC20);
+  assert.ok(icons(circ).some(i => i.value === "heart" && i.props.style === "fill"));
+  assert.deepEqual(texts(circ), ["206"]);
+  assert.deepEqual(texts(render(w, "circular", at(2027, 7, 14))), ["Today"]);
+  assert.deepEqual(texts(render(w, "rectangular", DEC20)), ["Wedding", "206 days to go", "Jul 14, 2027"]);
+  assert.deepEqual(texts(render(w, "inline", DEC20)), ["206 days to the wedding"]);
+});
+
+test("MS-1..MS-3 next, passed and future milestones", () => {
+  const now = at(2027, 4, 20); // after 100-day mark, before 50-day mark
+  for (const f of MILESTONE_FAMILIES) {
+    const rows = milestoneRows(f, now);
+    const next = rows.find(r => r.icon.props.label === "Next");
+    assert.equal(next.name, f === "extraWide" ? "50-day mark" : "One month out", f);
+    assert.equal(next.icon.value, "heart"); assert.equal(next.icon.props.style, "fill");
+    assert.equal(next.icon.props.color.light, COLORS.rose[0]); assert.equal(next.nameWeight, "semibold");
+    for (const r of rows.filter(r => r.icon.props.label === "Passed")) { assert.equal(r.icon.value, "check"); assert.equal(r.nameColor.light, "#2A24269E"); }
+    for (const r of rows.filter(r => r.icon.props.label === "Ahead")) { assert.equal(r.icon.value, "heart"); assert.equal(r.icon.props.style, "regular"); assert.equal(r.icon.props.color.light, "#2A2426B3"); }
+  }
+});
+
+// ---------- Time ----------
+test("TM-1 Dec 20, 2026", () => {
+  for (const f of FAMILIES) has(texts(render(w, f, DEC20)), "206");
+  has(texts(render(w, "medium", DEC20)), "29 weeks, 3 days");
+  assert.equal(milestoneRows("extraWide", DEC20).find(r => r.icon.props.label === "Next").name, "200-day mark");
+  for (const f of ["large", "extraLarge"]) assert.equal(milestoneRows(f, DEC20).find(r => r.icon.props.label === "Next").name, "Six months out");
+});
+
+test("TM-2 Jul 7, 2027", () => {
+  const d = at(2027, 7, 7), t = texts(render(w, "medium", d));
+  has(t, "7"); has(t, "days to go"); has(t, "1 week");
+  for (const f of MILESTONE_FAMILIES) assert.equal(milestoneRows(f, d).find(r => r.icon.props.label === "Next").name, "One week out");
+});
+
+test("TM-3 Jul 8, 2027", () => {
+  for (const f of ["medium", "large"]) { const t = texts(render(w, f, at(2027, 7, 8))); has(t, "6"); assert.ok(!t.some(s => /^\d+ weeks?\b/.test(s)), f); }
+});
+
+test("TM-4 Jul 13, 2027", () => {
+  for (const f of FAMILIES) { const t = texts(render(w, f, at(2027, 7, 13))); has(t, "1"); has(t, "day to go"); }
+  assert.deepEqual(texts(render(w, "rectangular", at(2027, 7, 13)))[1], "1 day to go");
+});
+
+test("TM-5 Jul 14, 2027", () => {
+  const d = at(2027, 7, 14);
+  for (const f of FAMILIES) { const t = texts(render(w, f, d)); has(t, "Today"); has(t, "is the day"); }
+  assert.deepEqual(texts(render(w, "inline", d)), ["Wedding day!"]);
+  for (const f of MILESTONE_FAMILIES) assert.equal(milestoneRows(f, d).find(r => r.icon.props.label === "Next").name, "Wedding day");
+});
+
+test("TM-6 Jul 15, 2027", () => {
+  const d = at(2027, 7, 15);
+  for (const f of FAMILIES) { const t = texts(render(w, f, d)); has(t, "1"); has(t, "day married"); }
+  assert.equal(texts(render(w, "small", d))[0], "Married");
+  has(texts(render(w, "medium", d)), "Married on");
+  assert.equal(texts(render(w, "rectangular", d))[0], "Married");
+  for (const f of MILESTONE_FAMILIES) assert.ok(milestoneRows(f, d).every(r => r.icon.value === "check"), f);
+});
+
+test("TM-7 Jul 14, 2028 and long counts", () => {
+  const d = at(2028, 7, 14);
+  for (const f of FAMILIES) { const t = texts(render(w, f, d)); has(t, "366"); has(t, "days married"); }
+  for (const [f, normal] of [["medium", 34], ["large", 48]]) {
+    const count = s => textNodes(render(w, f, s)).find(n => n.props.accentable);
+    assert.equal(fontOf(count(d)), normal, `${f} 3 digits`);
+    assert.equal(fontOf(count(at(2027, 7, 14))), 28, `${f} Today`);
+    assert.equal(fontOf(count(at(2030, 4, 9))), 28, `${f} 1000`);
+    assert.equal(texts(render(w, f, at(2030, 4, 9)))[0], "1000");
+  }
+});
+
+test("TM-8 timeline: 1 s after each of the next 3 local midnights; 12 h reload", () => {
+  assert.equal(w.refreshMinutes, 720);
+  const now = DEC20, entries = w.timeline({ now, timeZone: ZONE, family: "small" });
+  assert.equal(entries.length, 3);
+  entries.forEach((e, i) => {
+    const local = new Date(e.at);
+    assert.deepEqual([local.getDate(), local.getHours(), local.getMinutes(), local.getSeconds()], [21 + i, 0, 0, 1]);
+  });
+});
+
+// ---------- Look and accessibility ----------
+test("LK-1, LK-2 light and dark palettes", () => {
+  assert.match(widgetSource, /GROUND = P\("#FBF6F1", "#1E1A1B"\)/);
+  assert.match(widgetSource, /INK = P\("#2A2426", "#F4EEEA"\)/);
+  assert.match(widgetSource, /ROSE = P\("#B4566A", "#E59AAA"\)/);
+  const arch = [...walk(render(w, "medium", DEC20))].find(n => n.type === "Path");
+  assert.deepEqual([arch.props.fill.light, arch.props.fill.dark], COLORS.rose);
+});
+
+test("LK-3 text contrast (WCAG approximation of the checker's rules)", () => {
+  const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const mode of [0, 1]) {
+    assert.ok(ratio(COLORS.ink[mode], COLORS.ground[mode]) >= 4.5, "ink on ground");
+    assert.ok(ratio(["#FFFFFF", "#1E1A1B"][mode], COLORS.rose[mode]) >= 4.5, "text on arch");
+  }
+});
+
+test("LK-4 count is the largest text and accentable in every size", () => {
+  for (const f of ALL.filter(f => f !== "inline")) {
+    const nodes = textNodes(render(w, f, DEC20)), count = nodes.find(n => n.value.startsWith("206"));
+    assert.ok(count, f);
+    assert.equal(Math.max(...nodes.map(fontOf)), fontOf(count), `${f}: count is largest`);
+    if (FAMILIES.includes(f)) assert.equal(count.props.accentable, true, `${f}: accentable`);
+  }
+});
+
+test("AX-1 VoiceOver labels", () => {
+  for (const f of MILESTONE_FAMILIES) for (const r of milestoneRows(f, DEC20)) assert.match(r.icon.props.label, /^(Passed|Next|Ahead)$/);
+  for (const f of ["small", "circular"]) assert.ok(icons(render(w, f, DEC20)).some(i => i.value === "heart" && i.props.label === "Wedding"), f);
+});
+
+test("AX-2 no controls", () => {
+  assert.doesNotMatch(widgetSource, /\b(Button|Toggle|Link)\s*\(|\b(action|url)\s*:/);
+});

@@ -1,0 +1,89 @@
+# Wedding countdown widget capability spec
+
+Dec 20, 2026 · @Cameron Campbell
+
+## Purpose
+
+This spec lists every capability the Wedding Countdown widget has today, each with an ID and a pass condition. Any change to the widget must keep every capability passing unless the change deliberately alters it, in which case this spec is updated in the same change.
+
+Two separate agents work from it. A builder agent makes the change. A validator agent that never saw the builder’s work reads only this spec and the widget’s live files, then reports pass or fail for each ID. The spec describes behavior a person sees, not code, so it stays valid if the code is rewritten.
+
+## Fixed facts and invariants
+
+| ID | Invariant | Pass condition |
+| --- | --- | --- |
+| INV-1 | Wedding date | The date is Wednesday, July 14, 2027, everywhere it appears |
+| INV-2 | One widget | Changes publish a new version of the [Wedding Countdown](https://claude.ai/artifact/K3hb9iq4p6nx5YwbpRAUe1) artifact; no second widget artifact is made |
+| INV-3 | Name | The widget is named “Wedding Countdown” |
+| INV-4 | Works offline | No network hosts, no location, no connector, no settings. The count needs nothing but the clock |
+| INV-5 | No saved state | The widget keeps no state between runs; every picture is computed from the date alone |
+| INV-6 | Day counting | Days are counted between calendar days in the phone’s own time zone, not by 24-hour periods |
+| INV-7 | Passes the builder check | The widget skill’s `check.mjs` run ends with no `broken(` or `cut(` lines in any family |
+
+The couple’s photo is a planned capability, not a current one. Until it ships, INV-4 holds; adding the photo will change INV-4 to allow exactly one image host.
+
+## Capabilities by size
+
+Each size shows the count; larger sizes add layers. Sample values below are for December 20, 2026 (206 days to go).
+
+| ID | Size | Capability | Pass condition |
+| --- | --- | --- | --- |
+| SM-1 | Small | Label | “Wedding” at top left (“Married” after the day) |
+| SM-2 | Small | Arch badge | A small rose arch with a filled white heart at top right |
+| SM-3 | Small | Count | The day count, bold, the largest text, with “days to go” under it |
+| SM-4 | Small | Date line | “Jul 14, 2027” at the bottom |
+| MD-1 | Medium | Arch with count | A rose arch on the left holds the count and its unit, white in light mode and plum-black in dark mode |
+| MD-2 | Medium | Date column | Right column reads “Our wedding” (“Married on” after), “July 14, 2027”, “Wednesday” |
+| MD-3 | Medium | Weeks breakdown | Shows weeks and days left, e.g. “29 weeks, 3 days”; hidden when under 7 days or after the day |
+| LG-1 | Large | Hero | Larger arch with the count, beside label, weekday, full date and weeks breakdown |
+| LG-2 | Large | Five milestones | Six months out (Jan 14), 100-day mark (Apr 5), One month out (Jun 14), One week out (Jul 7), Wedding day (Jul 14), in that order |
+| XL-1 | Extra large (iPhone) | Large plus calendar | Everything in Large, plus a July 2027 month calendar |
+| XL-2 | Extra large (iPhone) | Wedding day circled | The 14th sits in a filled rose circle; other days are plain |
+| IP-1 | iPad extra large | Two columns | Left: hero and July 2027 calendar. Right: all 7 milestones |
+| IP-2 | iPad extra large | Seven milestones | The 5 above plus 200-day mark (Dec 26) and 50-day mark (May 25), in date order |
+| LS-1 | Lock Screen round | Heart and count | Filled heart over the bare number (“Today” on the wedding day) |
+| LS-2 | Lock Screen rectangle | Three lines | “Wedding”, “206 days to go”, “Jul 14, 2027” |
+| LS-3 | Lock Screen inline | One line | “206 days to the wedding” |
+| MS-1 | Large, XL, iPad | Next milestone | The first milestone on or after today has a filled rose heart and semibold name |
+| MS-2 | Large, XL, iPad | Passed milestones | Show a check mark and muted text |
+| MS-3 | Large, XL, iPad | Future milestones | Show an outline heart in gray |
+
+## Time, look and accessibility
+
+The validator renders the widget on each test date below, in every size, and checks the expected text.
+
+| ID | Test date | Expected |
+| --- | --- | --- |
+| TM-1 | Dec 20, 2026 | “206” and “days to go”; weeks line “29 weeks, 3 days”; next milestone 200-day mark (iPad) or Six months out (Large and Extra large) |
+| TM-2 | Jul 7, 2027 | “7” days to go; weeks line “1 week”; One week out is the next milestone |
+| TM-3 | Jul 8, 2027 | “6” days to go; no weeks line |
+| TM-4 | Jul 13, 2027 | “1” and “day to go” (singular) |
+| TM-5 | Jul 14, 2027 | “Today” and “is the day”; inline reads “Wedding day!”; Wedding day is the next milestone |
+| TM-6 | Jul 15, 2027 | “1” and “day married”; labels switch to “Married” / “Married on”; all milestones show checks |
+| TM-7 | Jul 14, 2028 | “366” and “days married”; the count stays inside the arch. A count of 4 or more characters (“Today”, “1000”) switches to a smaller size |
+| TM-8 | Any day | The picture moves to the next day at local midnight with the app closed (timeline entries 1 second after each of the next 3 local midnights; reload every 12 hours). Test with the process time zone set to the ctx time zone |
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| LK-1 | Light mode | Ivory ground #FBF6F1, warm dark ink #2A2426, dusty-rose arch #B4566A |
+| LK-2 | Dark mode | Plum-black ground #1E1A1B, light ink #F4EEEA, pink arch #E59AAA |
+| LK-3 | Contrast | Text on the arch and on the ground passes the checker’s contrast rules in both modes |
+| LK-4 | Tinted Home Screen | The count is the largest text in every size and is marked accentable, so it stays the most prominent element when iOS draws everything in one color |
+| AX-1 | VoiceOver | Milestone icons read “Passed”, “Next” or “Ahead”; the heart badge reads “Wedding” |
+| AX-2 | No controls | The widget has no buttons or taps, so there is no dead state to check |
+
+## Validation process
+
+Every change runs these steps, and nothing is published until the validator passes it.
+
+1. The builder agent writes the change, updates any spec rows the change deliberately alters, and runs `check.mjs` until it is clean.
+2. A separate validator agent starts fresh. It gets only this spec, the candidate `widget.js` and `widget.json`, and the instruction to check every ID. It does not see the builder’s reasoning or the change request.
+3. The validator renders every size on every test date, checks each ID, and returns a pass/fail table with evidence for any failure.
+4. Any failure goes back to the builder. After a fix, a new validator agent runs the full spec again.
+5. Once all IDs pass, the builder publishes a new version of the same artifact and adds a line to the change log below.
+
+## Change log
+
+| Date | Change | Widget version | Validator result |
+| --- | --- | --- | --- |
+| Dec 20, 2026 | Spec written from the live widget (baseline) | 1797785173-9387 | 40 of 40 pass after 7 spec wording fixes (no widget faults) |
