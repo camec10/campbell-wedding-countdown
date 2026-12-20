@@ -24,7 +24,7 @@ const weekdayLabels = (locale, firstWeekday = 0, width = "narrow") => daysFrom(3
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 
 const P = (light, dark) => ({ light, dark });
-const GROUND = P("#FBF6F1", "#1E1A1B"), INK = P("#2A2426", "#F4EEEA"), GRAY = P("#2A2426B3", "#F4EEEAB3"), MUTED = P("#2A24269E", "#F4EEEA8C");
+const GROUND = P("#FBF6F1", "#1E1A1B"), INK = P("#2A2426", "#F4EEEA"), GRAY = P("#2A2426B3", "#F4EEEAB3"), MUTED = P("#2A2426A3", "#F4EEEA8C");
 const ROSE = P("#B4566A", "#E59AAA"), ON = P("#FFFFFF", "#1E1A1B");
 const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const W = dayAt(...WEDDING);
