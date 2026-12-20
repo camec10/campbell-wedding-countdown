@@ -126,7 +126,7 @@ test("MS-1..MS-3 next, passed and future milestones", () => {
     assert.equal(next.name, f === "extraWide" ? "50-day mark" : "One month out", f);
     assert.equal(next.icon.value, "heart"); assert.equal(next.icon.props.style, "fill");
     assert.equal(next.icon.props.color.light, COLORS.rose[0]); assert.equal(next.nameWeight, "semibold");
-    for (const r of rows.filter(r => r.icon.props.label === "Passed")) { assert.equal(r.icon.value, "check"); assert.equal(r.nameColor.light, "#2A24269E"); }
+    for (const r of rows.filter(r => r.icon.props.label === "Passed")) { assert.equal(r.icon.value, "check"); assert.equal(r.nameColor.light, "#2A2426A8"); }
     for (const r of rows.filter(r => r.icon.props.label === "Ahead")) { assert.equal(r.icon.value, "heart"); assert.equal(r.icon.props.style, "regular"); assert.equal(r.icon.props.color.light, "#2A2426B3"); }
   }
 });
@@ -202,11 +202,26 @@ test("LK-1, LK-2 light and dark palettes", () => {
 });
 
 test("LK-3 text contrast (WCAG approximation of the checker's rules)", () => {
-  const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-  for (const mode of [0, 1]) {
-    assert.ok(ratio(COLORS.ink[mode], COLORS.ground[mode]) >= 4.5, "ink on ground");
-    assert.ok(ratio(["#FFFFFF", "#1E1A1B"][mode], COLORS.rose[mode]) >= 4.5, "text on arch");
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const over = (fg, bg) => { const a = fg.length > 7 ? parseInt(fg.slice(7, 9), 16) / 255 : 1, f = rgb(fg), b = rgb(bg); return "#" + f.map((v, i) => Math.round(v * a + b[i] * (1 - a)).toString(16).padStart(2, "0")).join(""); };
+  const lum = hex => { const c = rgb(hex).map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (fg, bg) => { const [x, y] = [lum(over(fg, bg)), lum(bg)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  // Every text color the widget draws, on the background it sits on, in both modes.
+  const pairs = {};
+  for (const f of [...FAMILIES, "circular", "rectangular", "inline"]) for (const d of [DEC20, at(2027, 4, 20), at(2027, 7, 15)]) {
+    for (const n of walk(render(w, f, d))) {
+      if (n.type !== "Text" || !n.value || typeof n.props.color !== "object") continue;
+      const onRose = n.props.color.light === "#FFFFFF";
+      pairs[JSON.stringify(n.props.color)] = { color: n.props.color, bg: onRose ? { light: COLORS.rose[0], dark: COLORS.rose[1] } : { light: COLORS.ground[0], dark: COLORS.ground[1] } };
+    }
+  }
+  assert.ok(Object.keys(pairs).length >= 4, "found the text colors");
+  // The two main pairs are always checked, whether or not a render drew them.
+  pairs.ink = { color: { light: COLORS.ink[0], dark: COLORS.ink[1] }, bg: { light: COLORS.ground[0], dark: COLORS.ground[1] } };
+  pairs.onArch = { color: { light: "#FFFFFF", dark: "#1E1A1B" }, bg: { light: COLORS.rose[0], dark: COLORS.rose[1] } };
+  for (const { color, bg } of Object.values(pairs)) for (const mode of ["light", "dark"]) {
+    const r = ratio(color[mode], bg[mode]);
+    assert.ok(r >= 4.5, `${color[mode]} on ${bg[mode]} (${mode}) is ${r.toFixed(2)}:1, needs 4.5:1`);
   }
 });
 
