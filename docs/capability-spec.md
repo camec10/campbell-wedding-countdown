@@ -60,7 +60,7 @@ The validator renders the widget on each test date below, in every size, and che
 | TM-4 | Jul 13, 2027 | “1” and “day to go” (singular) |
 | TM-5 | Jul 14, 2027 | “Today” and “is the day”; inline reads “Wedding day!”; Wedding day is the next milestone |
 | TM-6 | Jul 15, 2027 | “1” and “day married”; labels switch to “Married” / “Married on”; all milestones show checks |
-| TM-7 | Jul 14, 2028 | “366” and “days married”; the count stays inside the arch. A count of 4 or more characters (“Today”, “1000”) switches to a smaller size |
+| TM-7 | Jul 14, 2028 | “366” and “days married”; the count stays inside the arch. In the arch and the round Lock Screen, a count of 4 or more characters (“Today”, “1000”) switches to a smaller size |
 | TM-8 | Any day | The picture moves to the next day at local midnight with the app closed (timeline entries 1 second after each of the next 3 local midnights; reload every 12 hours). Test with the process time zone set to the ctx time zone |
 
 | ID | Area | Pass condition |
@@ -68,19 +68,19 @@ The validator renders the widget on each test date below, in every size, and che
 | LK-1 | Light mode | Ivory ground #FBF6F1, warm dark ink #2A2426, dusty-rose arch #B4566A |
 | LK-2 | Dark mode | Plum-black ground #1E1A1B, light ink #F4EEEA, pink arch #E59AAA |
 | LK-3 | Contrast | Text on the arch and on the ground passes the checker’s contrast rules in both modes, and every text color, including gray and faded text, reaches 4.5:1 on its background |
-| LK-4 | Tinted Home Screen | The count is the largest text in every size and is marked accentable, so it stays the most prominent element when iOS draws everything in one color |
+| LK-4 | Tinted Home Screen | The count is the largest text in every Home Screen size and is marked accentable, so it stays the most prominent element when iOS draws everything in one color |
 | AX-1 | VoiceOver | Milestone icons read “Passed”, “Next” or “Ahead”; the heart badge reads “Wedding” |
 | AX-2 | No controls | The widget has no buttons or taps, so there is no dead state to check |
 
 ## Validation process
 
-Every change runs these steps, and nothing is published until the validator passes it.
+Every change runs these steps, and nothing is published until the validator passes it and Cameron has merged the pull request.
 
 1. The builder agent writes the change, updates any spec rows the change deliberately alters, and runs `check.mjs` until it is clean.
-2. A separate validator agent starts fresh. It gets only this spec, the candidate `widget.js` and `widget.json`, and the instruction to check every ID. It does not see the builder’s reasoning or the change request.
+2. A separate validator agent starts fresh. It gets only this spec, the candidate `widget.js` and `widget.json`, the tests, the diff, and the instruction to check every ID. It does not see the builder’s reasoning or the change request.
 3. The validator renders every size on every test date, checks each ID, and returns a pass/fail table with evidence for any failure.
 4. Any failure goes back to the builder. After a fix, a new validator agent runs the full spec again.
-5. Once all IDs pass, the builder publishes a new version of the same artifact and adds a line to the change log below.
+5. Once all IDs pass, Cameron reviews and merges the pull request. Only then does the builder publish a new version of the same artifact from the files on main, and add a line to the change log below.
 
 ## Change log
 
@@ -88,3 +88,4 @@ Every change runs these steps, and nothing is published until the validator pass
 | --- | --- | --- | --- |
 | Dec 20, 2026 | Spec written from the live widget (baseline) | 1797785173-9387 | 40 of 40 pass after 7 spec wording fixes (no widget faults) |
 | Dec 20, 2026 | Light-mode faded text (past milestones, weekday letters) darkened from #2A24269E to #2A2426A8 to meet 4.5:1 (was 4.29:1). SM-2 states the heart color per mode. LK-3 now covers gray and faded text, and its test checks every text color | 1797794952-a3a1 | 40 of 40 pass (second run; the first failed on a missing change log entry, now fixed) |
+| Dec 20, 2026 | Process: the widget is published only after Cameron merges the pull request, from the files on main (the previous change was published before its merge). The validator also sees the tests and the diff, and runs in GitHub Actions on Cameron’s plan token. TM-7 and LK-4 wording scoped to the sizes they cover | No widget change | Validated with PR 1 |
