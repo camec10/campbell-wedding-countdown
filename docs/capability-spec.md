@@ -29,7 +29,7 @@ Each size shows the count; larger sizes add layers. Sample values below are for 
 | ID | Size | Capability | Pass condition |
 | --- | --- | --- | --- |
 | SM-1 | Small | Label | “Wedding” at top left (“Married” after the day) |
-| SM-2 | Small | Arch badge | A small rose arch with a filled white heart at top right |
+| SM-2 | Small | Arch badge | A small rose arch at top right with a filled heart, white in light mode and plum-black in dark mode |
 | SM-3 | Small | Count | The day count, bold, the largest text, with “days to go” under it |
 | SM-4 | Small | Date line | “Jul 14, 2027” at the bottom |
 | MD-1 | Medium | Arch with count | A rose arch on the left holds the count and its unit, white in light mode and plum-black in dark mode |
@@ -67,7 +67,7 @@ The validator renders the widget on each test date below, in every size, and che
 | --- | --- | --- |
 | LK-1 | Light mode | Ivory ground #FBF6F1, warm dark ink #2A2426, dusty-rose arch #B4566A |
 | LK-2 | Dark mode | Plum-black ground #1E1A1B, light ink #F4EEEA, pink arch #E59AAA |
-| LK-3 | Contrast | Text on the arch and on the ground passes the checker’s contrast rules in both modes |
+| LK-3 | Contrast | Text on the arch and on the ground passes the checker’s contrast rules in both modes, and every text color, including gray and faded text, reaches 4.5:1 on its background |
 | LK-4 | Tinted Home Screen | The count is the largest text in every size and is marked accentable, so it stays the most prominent element when iOS draws everything in one color |
 | AX-1 | VoiceOver | Milestone icons read “Passed”, “Next” or “Ahead”; the heart badge reads “Wedding” |
 | AX-2 | No controls | The widget has no buttons or taps, so there is no dead state to check |
