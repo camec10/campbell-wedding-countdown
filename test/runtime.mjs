@@ -20,8 +20,8 @@ const shape = type => (props = {}) => ({ __node: true, type, props, children: []
 const VIEWS = {
   VStack: container("VStack"), HStack: container("HStack"), ZStack: container("ZStack"),
   Grid: container("Grid"), GridRow: container("GridRow"),
-  Text: leaf("Text"), Icon: leaf("Icon"),
-  Path: shape("Path"), Circle: shape("Circle"), Spacer: shape("Spacer"),
+  Text: leaf("Text"), Icon: leaf("Icon"), Image: leaf("Image"),
+  Path: shape("Path"), Circle: shape("Circle"), Rectangle: shape("Rectangle"), Spacer: shape("Spacer"),
 };
 
 /** Loads widget.js with the process time zone set as the spec asks (TM-8). */
