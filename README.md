@@ -19,17 +19,17 @@ Not covered here: INV-2 (one artifact, checked when publishing), INV-7 (the widg
 
 ## Changing the widget
 
-Work on a branch and open a pull request to `main`. Two checks run on it:
+Work on a branch and open a pull request to `main`.
 
-- **Spec checks** (`.github/workflows/spec.yml`): the deterministic tests, on every push.
-- **Spec validator** (`.github/workflows/spec-validator.yml`): the independent validator agent in `.claude/agents/spec-validator.md`. It sees only the spec, the candidate files, the tests and the diff, never the builder's notes. It renders every size on every test date, checks each spec ID, the items the tests can't (INV-2, INV-7, contrast), wording and layout, tests that were weakened or deleted, and new behavior with no spec row. It writes `VERDICT: PASS` or `FAIL`, and the check fails on FAIL. It needs the repository secret `ANTHROPIC_API_KEY`.
+- **Spec checks** (`.github/workflows/spec.yml`) run the deterministic tests in GitHub Actions on every push and pull request. No key or secret is needed.
+- **Spec validator** (`.claude/agents/spec-validator.md`) is the independent validator agent. It does not run in GitHub Actions. It runs in the Claude project that maintains this widget: for every pull request, a fresh validator agent that has not seen the builder's work gets only the spec, the candidate files, the tests and the diff. It renders every size on every test date and checks each spec ID, the items the tests can't (INV-2, INV-7, contrast), wording and layout, tests that were weakened or deleted, and new behavior with no spec row. Its report, starting `VERDICT: PASS` or `VERDICT: FAIL`, is posted as a comment on the pull request.
 
-Changes to the spec, the tests, the validator or the workflows need Cameron's review (`.github/CODEOWNERS`).
+A pull request merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`. Changes to the spec, the tests, the validator or the workflows also need Cameron's review (`.github/CODEOWNERS`).
 
-In a Claude session, run the validator as the `spec-validator` subagent in a fresh context, before publishing the artifact. To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14`.
+To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14`.
 
 The order for every change:
 
 1. The builder changes the widget, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
-2. The spec validator passes it. Failures go back to the builder; after a fix a fresh validator runs again.
+2. A fresh spec validator reviews the pull request and posts its verdict. Failures go back to the builder; after a fix a new validator runs again on the new head.
 3. Only then is the same artifact republished, the pull request merged, and a line added to the spec's change log.

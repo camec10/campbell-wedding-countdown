@@ -33,7 +33,7 @@ Do not read the pull request description, commit messages, review comments, chat
 
 ## Output
 
-Write `spec-validation.md` in the repository root, and print the same content:
+Write `spec-validation.md` in the repository root, and print the same content. The session that started you posts it as a comment on the pull request, with the head commit it covers:
 
 ```
 VERDICT: PASS | FAIL
