@@ -6,7 +6,9 @@ name: Spec validator
 # - Only on `pull_request` (never `pull_request_target`, which would hand secrets to fork runs).
 # - Only when the PR's branch lives in this repository. Forks are skipped, and GitHub never gives
 #   fork runs this secret anyway. Pushing a branch here already needs write access.
-# - Only when the PR author is the owner or a collaborator with write access.
+# - Only when the PR author is the repository owner (Cameron). Widen the author check below to
+#   MEMBER/COLLABORATOR only if you trust them with your plan token: the validator runs the PR's
+#   own tests, so code in the PR runs in the job that holds the token.
 # - Not on draft PRs. One run per PR at a time; a new push cancels the older run.
 on:
   pull_request:
@@ -20,14 +22,14 @@ concurrency:
 permissions:
   contents: read
   pull-requests: write
-  id-token: write
+  id-token: write   # the Claude action exchanges this for its GitHub App token
 
 jobs:
   validate:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)
+      github.event.pull_request.author_association == 'OWNER'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -45,7 +47,15 @@ jobs:
             echo "::error::CLAUDE_CODE_OAUTH_TOKEN secret is not set, so the spec validator cannot run. Run 'claude setup-token' and add it under Settings > Secrets and variables > Actions."
             exit 1
           fi
+      - name: Clear any committed report
+        run: |
+          if git ls-files --error-unmatch spec-validation.md >/dev/null 2>&1; then
+            echo "::error::spec-validation.md is committed in this PR. Remove it: only the validator writes it."
+            exit 1
+          fi
+          rm -f spec-validation.md
       - name: Run spec validator
+        id: validator
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -58,7 +68,7 @@ jobs:
             --max-turns 40
             --allowedTools "Read,Grep,Glob,Write(spec-validation.md),Bash(npm test),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*)"
       - name: Post verdict on the pull request
-        if: always()
+        if: steps.validator.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
