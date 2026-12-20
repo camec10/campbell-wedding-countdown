@@ -32,4 +32,7 @@ The order for every change:
 
 1. The builder changes the widget, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
 2. A fresh spec validator reviews the pull request and posts its verdict. Failures go back to the builder; after a fix a new validator runs again on the new head.
-3. Only then is the same artifact republished, the pull request merged, and a line added to the spec's change log.
+3. Cameron reviews and merges the pull request.
+4. Only then is the same artifact republished, from the files on `main`, and the published version recorded in the spec's change log.
+
+Nothing reaches the live widget before the merge.
