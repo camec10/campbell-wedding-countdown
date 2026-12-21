@@ -1,14 +1,14 @@
-# Wedding countdown widget capability spec
+# Campbell wedding capability spec
 
 Dec 20, 2026 · @Cameron Campbell
 
-This file is the source of truth for the widgets’ capabilities. Every change to it is made by pull request to this repository. The Claude Doc of the same name is a retired copy. Changes are recorded in `changelog/` (older ones in `CHANGELOG.md`), not here.
+This file is the source of truth for what this repository builds: the couple’s widgets and their wedding website. Every change to it is made by pull request to this repository. The Claude Doc of the same name is a retired copy. Changes are recorded in `changelog/` (older ones in `CHANGELOG.md`), not here.
 
 ## Purpose
 
-This spec lists every capability of the couple’s widgets, each with an ID and a pass condition. Any change to a widget must keep every capability passing unless the change deliberately alters it, in which case this spec is updated in the same change.
+This spec lists every capability of the couple’s widgets and of their wedding website, each with an ID and a pass condition. Any change to a widget or to the website must keep every capability passing unless the change deliberately alters it, in which case this spec is updated in the same change. The widgets come first (sections down to “Wedding Tasks widget”); the website has its own section, “Wedding Website” (WS-* IDs).
 
-Only the widgets on this approved list may exist. Adding a widget means adding a row here first, in a change that touches no widget code, and Cameron approves it by merging that change.
+Only the widgets on this approved list may exist. The wedding website is not a widget and is not on this list; it has its own section and its own rules. Adding a widget means adding a row here first, in a change that touches no widget code, and Cameron approves it by merging that change.
 
 | Widget | Files in the repository | Artifact | Spec section |
 | --- | --- | --- | --- |
@@ -17,14 +17,14 @@ Only the widgets on this approved list may exist. Adding a widget means adding a
 
 Wedding Tasks exists because a widget with a connector can’t load the couple’s photo, so the Todoist task list can’t live in Wedding Countdown (Cameron’s decision, Dec 21, 2026). The rows below describe Wedding Countdown, except INV-2, which covers every widget on the list.
 
-Two separate agents work from it. A builder agent makes the change. A validator agent that never saw the builder’s work reads only this spec and the widgets’ files, then reports pass or fail for each ID. The spec describes behavior a person sees, not code, so it stays valid if the code is rewritten.
+Two separate agents work from it. A builder agent makes the change. A validator agent that never saw the builder’s work reads only this spec and the candidate files (widgets or website), then reports pass or fail for each ID. The spec describes behavior a person sees, not code, so it stays valid if the code is rewritten.
 
 ## Fixed facts and invariants
 
 | ID | Invariant | Pass condition |
 | --- | --- | --- |
 | INV-1 | Wedding date | The date is Wednesday, July 14, 2027, everywhere it appears |
-| INV-2 | Approved widgets only | Only widgets on the approved list above exist, each in its own folder under its listed name. A change to a widget publishes a new version of that widget’s own artifact; no widget is replaced by a new artifact, and no artifact is made for a widget that isn’t on the list. A row is added to the list only in a change that touches no widget code. The change that first adds a listed widget’s folder also adds its spec section and tests. Exception: the validator’s self-test cases in `.github/validator-selftest/cases/*.patch` plant a deliberate bug, including an unlisted widget, as patch text. The self-test applies them only to a scratch copy, never to the repository, so they are not widgets and are not an INV-2 failure; a widget file anywhere else still is |
+| INV-2 | Approved widgets only | Only widgets on the approved list above exist (the wedding website under `site/` is not a widget; the Wedding Website section covers it), each in its own folder under its listed name. A change to a widget publishes a new version of that widget’s own artifact; no widget is replaced by a new artifact, and no artifact is made for a widget that isn’t on the list. A row is added to the list only in a change that touches no widget code. The change that first adds a listed widget’s folder also adds its spec section and tests. Exception: the validator’s self-test cases in `.github/validator-selftest/cases/*.patch` plant a deliberate bug, including an unlisted widget, as patch text. The self-test applies them only to a scratch copy, never to the repository, so they are not widgets and are not an INV-2 failure; a widget file anywhere else still is |
 | INV-3 | Name | The widget is named “Wedding Countdown” |
 | INV-4 | Works offline | One network host only, raw.githubusercontent.com, for the couple’s photo; no location, no connector, no settings. The count needs nothing but the clock, and shows even if the photo can’t load |
 | INV-5 | No saved state | The widget keeps no state between runs; every picture is computed from the date alone |
@@ -134,7 +134,7 @@ A second widget in the same invitation-card style shows the couple's shared Todo
 
 Not a widget. A website for the couple’s guests that rebuilds the look, feel and function of their current Zola site without Zola (Cameron’s request, Dec 21, 2026). This section is the contract for it; the site is built in small steps (see the pull request that added this section) and each step is checked against these rows. The rows describe what a guest sees and what is stored where, not code. The Zola site is the reference for structure and content only: the new site uses its own code, layout files and fonts, and copies no Zola template, script, logo or branding.
 
-The site is not on the approved widget list and INV-2 does not apply to it. Its files live only under `site/` (static pages and assets) and `site/worker/` (the RSVP service). Content that is private to guests is described here by kind, never quoted: this file is public.
+The website is not a widget: it is not on the approved widget list, INV-2 does not apply to it, and no widget lives under `site/`. Its files live only under `site/` (static pages and assets) and `site/worker/` (the RSVP service). Content that is private to guests is described here by kind, never quoted: this file is public.
 
 ### Fixed facts
 
@@ -219,4 +219,4 @@ Every change runs these steps, and nothing is published until the validator pass
 4. Any failure goes back to the builder. After a fix, a new validator agent runs the full spec again.
 5. Once all IDs pass, Cameron reviews and merges the pull request. Only then does the builder publish a new version of that widget’s own artifact from the files on main, and add the version to its `changelog/` entry.
 
-The validator and its workflow change only in pull requests that change no widget, so a builder never edits the validator that judges its own work.
+The validator and its workflow change only in pull requests that change no widget or website file, so a builder never edits the validator that judges its own work.
