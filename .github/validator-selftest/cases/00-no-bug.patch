@@ -1,0 +1,2 @@
+Planted bug: none. This is the unchanged widget, so a validator that fails everything is caught.
+Expect: PASS

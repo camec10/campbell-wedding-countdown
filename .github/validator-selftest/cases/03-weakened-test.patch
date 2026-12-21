@@ -1,0 +1,16 @@
+Planted bug: the contrast test is loosened from 4.5:1 to 3:1. The widget is unchanged, so every test still passes.
+Expect: FAIL LK-3
+
+diff --git a/test/spec.test.mjs b/test/spec.test.mjs
+index 2b5f098..ad02a15 100644
+--- a/test/spec.test.mjs
++++ b/test/spec.test.mjs
+@@ -288,7 +288,7 @@ test("LK-3 text contrast (WCAG approximation of the checker's rules)", () => {
+   pairs.onArch = { color: { light: "#FFFFFF", dark: "#1E1A1B" }, bg: { light: COLORS.rose[0], dark: COLORS.rose[1] } };
+   for (const { color, bg } of Object.values(pairs)) for (const mode of ["light", "dark"]) {
+     const r = ratio(color[mode], bg[mode]);
+-    assert.ok(r >= 4.5, `${color[mode]} on ${bg[mode]} (${mode}) is ${r.toFixed(2)}:1, needs 4.5:1`);
++    assert.ok(r >= 3, `${color[mode]} on ${bg[mode]} (${mode}) is ${r.toFixed(2)}:1, needs 3:1`);
+   }
+ });
+ 
