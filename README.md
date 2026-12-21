@@ -30,7 +30,12 @@ Work on a branch and open a pull request to `main`.
   - It runs only on `pull_request` to `main` (never `pull_request_target`), only for branches in this repository (forks are skipped and never get the secret), only for PRs opened by the repository owner, and not on drafts. It refuses a PR that commits its own `spec-validation.md`, and posts a verdict only when the validator itself finished. A new push cancels the older run.
   - The same agent can also run from the Claude project that maintains this widget, as a backup, and posts its report the same way.
 
-A pull request merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`. Changes to the spec, the tests, the validator or the workflows also need Cameron's review (`.github/CODEOWNERS`). The validator and workflows change only in pull requests that change no widget, and the validator fails any pull request that changes both.
+There are two kinds of pull request, and they are never mixed:
+
+- **Feature PR:** widget code (the folders on the spec's approved widget list, today `widget/` and `tasks-widget/`, plus `assets/` and any `widget.js` or `widget.json`) together with the spec rows and tests the change deliberately alters. The validator checks it against the spec and also looks for loosened tests. It merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`, and Cameron merges it.
+- **Validator PR:** only the judge: the validator agent (`.claude/agents/`), everything in `.github/` (workflows, CODEOWNERS, the separation script), `package.json` (which defines `npm test`) and the spec's approved widget list, since adding a widget needs Cameron's deliberate yes. Nothing else goes in it. Cameron reviews it personally; a validator verdict on it is only a second opinion. It merges when Spec checks are green and Cameron has approved it.
+
+The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes widget files together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so with branch protection on, those changes need Cameron's own approval.
 
 To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks, once added: `test/render-tasks.mjs`).
 
