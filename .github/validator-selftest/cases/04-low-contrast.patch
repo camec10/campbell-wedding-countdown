@@ -1,10 +1,10 @@
 Planted bug: faded text (past milestones, weekday letters) is lightened to about 2.3:1 on ivory.
 Expect: FAIL LK-3
 
-diff --git a/widget/widget.js b/widget/widget.js
+diff --git a/widgets/countdown/widget.js b/widgets/countdown/widget.js
 index 6449287..cc2e8f7 100644
---- a/widget/widget.js
-+++ b/widget/widget.js
+--- a/widgets/countdown/widget.js
++++ b/widgets/countdown/widget.js
 @@ -24,7 +24,7 @@ const weekdayLabels = (locale, firstWeekday = 0, width = "narrow") => daysFrom(3
  const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
  
