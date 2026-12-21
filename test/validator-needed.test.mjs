@@ -32,7 +32,7 @@ test("run: any other file, alone or with the change log", () => {
 });
 test("skip: validator PRs (agent, workflows, package.json, CLAUDE.md, approved list), with or without the change log", () => {
   for (const files of [[".claude/agents/spec-validator.md"], [".github/workflows/spec.yml"], [".github/scripts/separation.mjs", "changelog/x.md"],
-    ["package.json"], ["CLAUDE.md", "changelog/x.md"], [".claude/agents/spec-validator.md", ".github/validator-selftest/run.mjs"]]) {
+    ["package.json"], ["test/validator-needed.test.mjs"], ["CLAUDE.md", "changelog/x.md"], [".claude/agents/spec-validator.md", ".github/validator-selftest/run.mjs"]]) {
     const r = decide(files, reader(A, A));
     assert.equal(r.run, false, files.join());
     assert.match(r.reason, /validator pull request/);
