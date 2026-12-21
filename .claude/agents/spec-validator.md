@@ -11,7 +11,7 @@ You are the independent validator for the couple's approved widgets, listed in t
 
 - `docs/capability-spec.md`: the contract. Its table of widgets says which spec section covers which widget.
 - `CHANGELOG.md` (older rows) and `changelog/` (one file per pull request): the record of deliberate changes to the widgets, the spec and the validator.
-- The candidates: `widgets/countdown/widget.js` and `widgets/countdown/widget.json` (Wedding Countdown), and `widgets/tasks/` (Wedding Tasks); until the move lands they may still be in `widget/` and `tasks-widget/` once it exists.
+- The candidates: `widgets/countdown/widget.js` and `widgets/countdown/widget.json` (Wedding Countdown), and `widgets/tasks/` (Wedding Tasks); until the move lands they may still be in `widget/` and `tasks-widget/`.
 - `test/`: the deterministic checks, `test/render.mjs` to print what each Wedding Countdown size draws, and `test/render-tasks.mjs` for Wedding Tasks once it exists.
 - `git diff origin/main...HEAD` (or the base you are given): what changed.
 
