@@ -1,0 +1,49 @@
+/* Look and feel: WS-LK-1 to WS-LK-7. White ground, #3E3E3E text, self-hosted fonts, no animation. */
+@font-face { font-family: "Great Vibes"; src: url("/fonts/great-vibes-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  --ground: #FFFFFF;
+  --ink: #3E3E3E;
+  --error: #A3283C;
+  --ok: #2E7D5B;
+  --script: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+  --serif: "Libre Baskerville", Baskerville, Georgia, "Times New Roman", serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.6 var(--serif); }
+a { color: var(--ink); }
+main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+.site-header { text-align: center; padding-top: 32px; }
+.site-title { display: inline-block; font: 400 clamp(2.6rem, 9vw, 4rem)/1.1 var(--script); text-decoration: none; }
+.menu-button { display: none; }
+#site-nav { border-bottom: 1px solid var(--ink); margin-top: 20px; }
+#site-nav ul { list-style: none; margin: 0; padding: 0 0 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
+#site-nav a { text-decoration: none; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; padding: 4px 0; }
+#site-nav a:hover, #site-nav a:focus-visible { text-decoration: underline; text-underline-offset: 6px; }
+#site-nav a[aria-current="page"] { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+
+main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 50vh; }
+.hero-slot { min-height: 0; } /* plain white until a photo is supplied (WS-LK-6) */
+.page-title { font: 400 clamp(2.4rem, 8vw, 3.6rem)/1.2 var(--script); margin: 0 0 24px; }
+.coming { margin: 0 0 16px; }
+.button { display: inline-block; background: var(--ink); color: #FFFFFF; text-decoration: none; border-radius: 3px; padding: 12px 28px; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; }
+.button:focus-visible, .menu-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.site-footer { text-align: center; padding-bottom: 40px; font-size: .9rem; }
+.site-footer p { margin: 0; border-top: 1px solid var(--ink); padding-top: 20px; }
+
+/* Narrow screens: the nav becomes a menu button (only when scripts run, so the nav is never lost). */
+@media (max-width: 899px) {
+  .js .menu-button { display: inline-block; margin-top: 12px; background: var(--ink); color: #FFFFFF; border: 0; border-radius: 3px; padding: 10px 24px; font: 400 .85rem var(--serif); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; }
+  .js #site-nav { display: none; border-bottom: 0; }
+  .js #site-nav.open { display: block; }
+  #site-nav ul { flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+  .js #site-nav.open ul { border-bottom: 1px solid var(--ink); }
+}
+@media (min-width: 900px) { .site-header { padding-bottom: 0; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

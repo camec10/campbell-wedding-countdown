@@ -1,0 +1,72 @@
+// Tests for the website skeleton: WS-PG-1, WS-PG-10, WS-LK-1/2/3/4/5/7, WS-INV-6, WS-INV-8 (made-up data only).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, existsSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build } from "../site/build.mjs";
+import { PAGES } from "../site/pages.mjs";
+
+const out = build(mkdtempSync(join(tmpdir(), "site-")));
+const read = f => readFileSync(join(out, f), "utf8");
+
+test("WS-PG-1: eight pages in order, each at its own address, site title links Home", () => {
+  assert.deepEqual(PAGES.map(p => p.path), ["/", "/schedule", "/accommodation", "/wedding-party", "/attire", "/rsvp", "/things-to-do", "/faqs"]);
+  assert.deepEqual(PAGES.map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Party", "Wedding Attire", "RSVP", "Things To Do", "FAQs"]);
+  for (const p of PAGES) {
+    const html = read(p.file);
+    const links = [...html.matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a><\/li>/g)];
+    assert.deepEqual(links.map(m => m[3]), PAGES.map(q => q.nav), p.path);
+    assert.deepEqual(links.filter(m => m[2]).map(m => m[1]), [p.path], `current page on ${p.path}`);
+    assert.match(html, /<a class="site-title" href="\/">/);
+  }
+});
+
+test("WS-PG-10: the not-found page has a link Home", () => {
+  assert.match(read("404.html"), /href="\/">Back to Home/);
+});
+
+test("WS-INV-8: every page says noindex, robots.txt disallows all, headers say noindex", () => {
+  for (const f of [...PAGES.map(p => p.file), "404.html"]) assert.match(read(f), /<meta name="robots" content="noindex/, f);
+  assert.match(read("robots.txt"), /^User-agent: \*\nDisallow: \/\n/);
+  assert.match(read("_headers"), /X-Robots-Tag: noindex/);
+});
+
+test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files", () => {
+  const css = read("style.css");
+  for (const f of [...PAGES.map(p => p.file), "404.html", "style.css", "menu.js"])
+    assert.doesNotMatch(read(f), /(src|href)=["']https?:|url\(["']?https?:|@import/i, f);
+  const files = [...css.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)].map(m => m[1]);
+  assert.equal(files.length, 4);
+  for (const f of files) assert.ok(existsSync(join(out, f)), f);
+  assert.match(css, /--script:[^;]*cursive/);
+  assert.match(css, /--serif:[^;]*serif/);
+  assert.match(css, /font: 400 16px\/1\.6 var\(--serif\)/);
+  assert.ok(readdirSync(join(out, "fonts")).filter(f => f.startsWith("LICENSE")).length >= 2);
+});
+
+test("WS-LK-1, WS-LK-5: white ground, #3E3E3E text, contrast at least 4.5:1", () => {
+  const lum = hex => { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  const css = read("style.css");
+  assert.match(css, /--ground: #FFFFFF/); assert.match(css, /--ink: #3E3E3E/);
+  assert.match(css, /--error: #A3283C/); assert.match(css, /--ok: #2E7D5B/);
+  for (const c of ["#3E3E3E", "#A3283C", "#2E7D5B"]) assert.ok(ratio(c, "#FFFFFF") >= 4.5, c);
+  const hexes = new Set(css.match(/#[0-9A-Fa-f]{6}\b/g).map(h => h.toUpperCase()));
+  assert.deepEqual([...hexes].sort(), ["#2E7D5B", "#3E3E3E", "#A3283C", "#FFFFFF"]);
+});
+
+test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no animation", () => {
+  const html = read("index.html"), css = read("style.css");
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+  assert.match(html, /class="menu-button"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav"/);
+  assert.match(css, /@media \(max-width: 899px\)/);
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(css, /@keyframes|transition:(?!\s*none)/);
+  assert.match(html, /<footer class="site-footer">/);
+  assert.doesNotMatch(html, /zola/i);
+});
+
+test("WS-LK-6: a photo slot shows plain white, never a broken image", () => {
+  for (const p of PAGES) assert.doesNotMatch(read(p.file), /<img/);
+});
