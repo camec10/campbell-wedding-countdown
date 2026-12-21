@@ -1,14 +1,14 @@
-# Wedding countdown widget capability spec
+# Campbell wedding capability spec
 
 Dec 20, 2026 · @Cameron Campbell
 
-This file is the source of truth for the widgets’ capabilities. Every change to it is made by pull request to this repository. The Claude Doc of the same name is a retired copy. Changes are recorded in `changelog/` (older ones in `CHANGELOG.md`), not here.
+This file is the source of truth for what this repository builds: the couple’s widgets and their wedding website. Every change to it is made by pull request to this repository. The Claude Doc of the same name is a retired copy. Changes are recorded in `changelog/` (older ones in `CHANGELOG.md`), not here.
 
 ## Purpose
 
-This spec lists every capability of the couple’s widgets, each with an ID and a pass condition. Any change to a widget must keep every capability passing unless the change deliberately alters it, in which case this spec is updated in the same change.
+This spec lists every capability of the couple’s widgets and of their wedding website, each with an ID and a pass condition. Any change to a widget or to the website must keep every capability passing unless the change deliberately alters it, in which case this spec is updated in the same change. The widgets come first (sections down to “Wedding Tasks widget”); the website has its own section, “Wedding Website” (WS-* IDs).
 
-Only the widgets on this approved list may exist. Adding a widget means adding a row here first, in a change that touches no widget code, and Cameron approves it by merging that change.
+Only the widgets on this approved list may exist. The wedding website is not a widget and is not on this list; it has its own section and its own rules. Adding a widget means adding a row here first, in a change that touches no widget code, and Cameron approves it by merging that change.
 
 | Widget | Files in the repository | Artifact | Spec section |
 | --- | --- | --- | --- |
@@ -17,14 +17,14 @@ Only the widgets on this approved list may exist. Adding a widget means adding a
 
 Wedding Tasks exists because a widget with a connector can’t load the couple’s photo, so the Todoist task list can’t live in Wedding Countdown (Cameron’s decision, Dec 21, 2026). The rows below describe Wedding Countdown, except INV-2, which covers every widget on the list.
 
-Two separate agents work from it. A builder agent makes the change. A validator agent that never saw the builder’s work reads only this spec and the widgets’ files, then reports pass or fail for each ID. The spec describes behavior a person sees, not code, so it stays valid if the code is rewritten.
+Two separate agents work from it. A builder agent makes the change. A validator agent that never saw the builder’s work reads only this spec and the candidate files (widgets or website), then reports pass or fail for each ID. The spec describes behavior a person sees, not code, so it stays valid if the code is rewritten.
 
 ## Fixed facts and invariants
 
 | ID | Invariant | Pass condition |
 | --- | --- | --- |
 | INV-1 | Wedding date | The date is Wednesday, July 14, 2027, everywhere it appears |
-| INV-2 | Approved widgets only | Only widgets on the approved list above exist, each in its own folder under its listed name. A change to a widget publishes a new version of that widget’s own artifact; no widget is replaced by a new artifact, and no artifact is made for a widget that isn’t on the list. A row is added to the list only in a change that touches no widget code. The change that first adds a listed widget’s folder also adds its spec section and tests. Exception: the validator’s self-test cases in `.github/validator-selftest/cases/*.patch` plant a deliberate bug, including an unlisted widget, as patch text. The self-test applies them only to a scratch copy, never to the repository, so they are not widgets and are not an INV-2 failure; a widget file anywhere else still is |
+| INV-2 | Approved widgets only | Only widgets on the approved list above exist (the wedding website under `site/` is not a widget; the Wedding Website section covers it), each in its own folder under its listed name. A change to a widget publishes a new version of that widget’s own artifact; no widget is replaced by a new artifact, and no artifact is made for a widget that isn’t on the list. A row is added to the list only in a change that touches no widget code. The change that first adds a listed widget’s folder also adds its spec section and tests. Exception: the validator’s self-test cases in `.github/validator-selftest/cases/*.patch` plant a deliberate bug, including an unlisted widget, as patch text. The self-test applies them only to a scratch copy, never to the repository, so they are not widgets and are not an INV-2 failure; a widget file anywhere else still is |
 | INV-3 | Name | The widget is named “Wedding Countdown” |
 | INV-4 | Works offline | One network host only, raw.githubusercontent.com, for the couple’s photo; no location, no connector, no settings. The count needs nothing but the clock, and shows even if the photo can’t load |
 | INV-5 | No saved state | The widget keeps no state between runs; every picture is computed from the date alone |
@@ -130,6 +130,91 @@ A second widget in the same invitation-card style shows the couple's shared Todo
 | TK-TM-2 | Jul 14, 2027 | “Wedding · Wedding day” |
 | TK-TM-3 | Jul 15, 2027 | “Wedding · 1 day married” |
 
+## Wedding Website
+
+Not a widget. A website for the couple’s guests that rebuilds the look, feel and function of their current Zola site without Zola (Cameron’s request, Dec 21, 2026). This section is the contract for it; the site is built in small steps (see the pull request that added this section) and each step is checked against these rows. The rows describe what a guest sees and what is stored where, not code. The Zola site is the reference for structure and content only: the new site uses its own code, layout files and fonts, and copies no Zola template, script, logo or branding.
+
+The website is not a widget: it is not on the approved widget list, INV-2 does not apply to it, and no widget lives under `site/`. Its files live only under `site/` (static pages and assets) and `site/worker/` (the RSVP service). Content that is private to guests is described here by kind, never quoted: this file is public.
+
+### Fixed facts
+
+| ID | Invariant | Pass condition |
+| --- | --- | --- |
+| WS-INV-1 | Wedding facts | Same couple, same days as the Zola site: a multi-day celebration July 12–15, 2027 in Tuscany, Italy, with the wedding itself on Wednesday, July 14, 2027 (agrees with INV-1) |
+| WS-INV-2 | Hosting | The pages are static files on Cloudflare Pages; the RSVP service and admin run on a Cloudflare Worker with a D1 database; the domain thecampbellwedding2027.com is bought by Cameron through Cloudflare Registrar. The only other service is Resend, for email (WS-RS-9, 10), on its free plan. No other host, no database server, no paid service beyond the domain |
+| WS-INV-3 | Nothing private in Git | The repository holds no guest names, guest or couple contact details (phone numbers, email addresses), RSVP answers, API token or other secret. Guest data, contact lines and secrets live only in Cloudflare (D1 and Worker secrets). The page text, schedule, photos and FAQ answers are public on the site, so they may live in the repository (WS-PG-9). A CI check fails a pull request that adds a guest-list or export file (CSV, XLSX, JSON or SQL dump of guests or RSVPs), a `.env` file, a phone number or email address in site content, or a line that looks like a token |
+| WS-INV-4 | Open site, protected RSVP | The site has no passcode and no sign-in for guests (Cameron, Dec 21): every page is public, and the invitation carries only the address (WS-PG-11). What stays private is guest data: nothing about who is invited or what they answered is shown except through the name lookup in WS-RS-1, which needs a full name exactly as printed on the invitation, is rate limited, and reveals only the matching party’s own names. Guest names, answers and emails never appear in a page, a script or the repository |
+| WS-INV-5 | No gifts | No registry, no buying, no payments, no marking of items, anywhere. The FAQ answers the registry question in words only |
+| WS-INV-6 | No tracking | No analytics, ad, social or third-party scripts and no cookies other than one short-lived, signed, HttpOnly, Secure, SameSite=Lax cookie that remembers which party a guest selected while they answer (WS-RS-7). Fonts are self-hosted. The only outside requests a page makes are map links the guest clicks |
+| WS-INV-7 | Free to run | Running the site costs nothing beyond the domain, within Cloudflare’s free plan and Resend’s free plan (3,000 emails a month, 100 a day) for a guest list of about 100 people |
+| WS-INV-8 | Search engines | Every page sends `noindex`, and `robots.txt` disallows everything |
+
+### Look and feel
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-LK-1 | Palette | White ground (#FFFFFF), dark gray text and accents (#3E3E3E), and no other accent color except two status colors used only for form state: deep red #A3283C for the required-field asterisk and error messages, and green #2E7D5B for the “Will Attend” check mark (both reach 4.5:1 on white, WS-LK-5). The RSVP and other buttons are filled dark gray with white text, square corners, small radius |
+| WS-LK-2 | Type | Headings, the couple’s names and the date in a cursive script, large (names about 110px on desktop); body in a classic serif at 16px with 1.6 line height. Both open-licensed lookalikes of Zola’s fonts, self-hosted, with a readable fallback if they fail |
+| WS-LK-3 | Layout | Centered column, generous white space. A site title in script at the top, the nav row under it, a thin rule under the nav, a footer with a short line and no Zola mention |
+| WS-LK-4 | Responsive | Works from 320px to desktop with no sideways scrolling; below the desktop breakpoint the nav becomes a menu button |
+| WS-LK-5 | Contrast | Every text color reaches 4.5:1 on its background |
+| WS-LK-6 | Photos | Each page that has a hero or photo slot on Zola has one; photos come from Cameron, are resized, have metadata removed and carry alt text. Until supplied, a slot shows plain white, never a broken image |
+| WS-LK-7 | Motion | Little or none; the countdown ticks, nothing else animates, and `prefers-reduced-motion` stops even that |
+
+### Pages
+
+Nav order and labels, as on Zola: Home, Schedule, Guest Accommodation (Zola’s label spells it “Accomodation”; Cameron chose to fix the spelling), Wedding Party, Wedding Attire, RSVP, Things To Do, FAQs.
+
+| ID | Page | Pass condition |
+| --- | --- | --- |
+| WS-PG-1 | Nav | The nav shows all eight pages in that order; the current page is underlined; the site title links Home. Each page has its own address (`/`, `/schedule`, `/accommodation`, `/wedding-party`, `/attire`, `/rsvp`, `/things-to-do`, `/faqs`) |
+| WS-PG-2 | Home | Hero photo; the two names stacked with an ampersand; the dates and place on one line each; a live countdown in days, hours, minutes and seconds to the start of the celebration (July 12, 2027, 5:00 pm in Tuscany time; stops at zero); an RSVP button to the RSVP page; a “Love Story” section with a subtitle and several paragraphs |
+| WS-PG-3 | Schedule | Events grouped under a heading per day, in time order. Each event shows its name and time, and where given a venue, an address with a Map link (opens Google Maps in a new tab), and an attire note. Each event has “Add to calendar”, which downloads an .ics file with the right date, time, time zone (Europe/Rome), title, location and notes |
+| WS-PG-4 | Guest Accommodation | A single accommodation block: a heading “House Or Rental”, the villa’s name and address, a sentence on who stays there and for how long (everyone, for the whole stay, so there is nothing to book), and a View button that opens the villa’s own website in a new tab. More accommodation blocks can be added in the admin page (WS-AD-4) |
+| WS-PG-5 | Wedding Party | A grid of people, each with a photo slot, a name and a role; the two couple members first, then parents, then attendants, in the order Zola uses |
+| WS-PG-6 | Wedding Attire | One block per event with its look name and a line each for ladies and gentlemen (or a single line); a “Visuals to come” note stays until photos are supplied |
+| WS-PG-7 | Things To Do | A ranked list of ten Italian destinations, in this order: Lucca (the wedding city), Amalfi Coast, Bologna, Dolomites, Florence, Lake Como, Milan, Rome, Venice, Verona. Each has a number and name, the region, a one-line description, “Main Attractions”, and a View button that opens that destination’s tourism page in a new tab. The list is content the couple can edit in the admin page |
+| WS-PG-8 | FAQs | An accordion, all collapsed at first, opened by click or keyboard, one question per heading, in this order: why elope, expenses, which airport, where to stay, getting from the airport to the villa, dress code (a line per event, as on the Wedding Attire page), other events, how to RSVP, photos at the ceremony, registry, how to reach the couple. Answers keep their paragraphs and bold text. The dress-code answer, the RSVP answer and the registry answer follow the site’s own facts (WS-RS-5, WS-INV-5). Contact lines are `sms:` and `tel:` links |
+| WS-PG-9 | Content source | Page text, the schedule, FAQ answers, the wedding party, attire and Things To Do entries and the photos are plain content files under `site/content/` in the repository, edited by pull request; each page is built from them with no page text hard-coded in code. Personal contact lines (the phone numbers in the FAQ, any email) are not in the repository: they are settings in the admin page (WS-AD-4) and the pages read them from the Worker. `site/` also holds a sample content set of made-up people and contact lines for tests |
+| WS-PG-10 | Not found | An unknown address shows a friendly page with a link Home |
+| WS-PG-11 | Invitation link and QR code | Invitations go out by physical mail in January 2027 with one static QR code, or the plain address, that opens the site (thecampbellwedding2027.com). The address never changes and is the same for every guest; there are no per-guest links, codes or passcodes. A guest opens the RSVP page and types their name as printed on the invitation (WS-RS-1) |
+| WS-PG-12 | Travel information coverage | Everything a guest needs to get to the villa is on the site, across Guest Accommodation (WS-PG-4) and the FAQs (WS-PG-8), and the spec’s content check lists it: what guests pay for and what the couple cover (flights and the transfer to the villa on arrival day are the guest’s; the stay, meals and scheduled events are covered); the airports to fly into, with distance and drive time to the villa, ordered by closeness (a nearest pair, a farther pair for the widest choice of flights); private transfers with a cost range and a suggestion to share one; the cheaper train and bus option to the nearest city, then a short taxi; the villa’s amenities; the arrival day and check-in time (Schedule); and a promise of more travel tips closer to the date. The numbers and names are site content (WS-PG-9), not part of this file |
+
+### RSVP
+
+Rows marked **seen** match screens of the Zola RSVP that Cameron captured (name lookup, the response summary and the whole answer form after Edit RSVP). Anything marked **inferred** has not been seen and is to be confirmed by Cameron before it is built.
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-RS-1 | Find your party (seen) | Step 1 asks for the first and last name of one person (“Please enter the first and last name of one member of your party”), with the example hint (“Ex. Sarah Fortune, not The Fortune Family or Dr. & Mr. Fortune”), a note that a guest and their family are answered together on the next page, a line telling guests to type their name exactly as printed on the invitation, and a Continue button. The match ignores case, accents and extra spaces and is exact on the name, never a partial or fuzzy listing. A match shows “Select your info below or try searching again” with the matching party’s names stacked and a Select button; no match, or more than one party, shows the same screen with “If none of these are you, please reach out to the couple to see exactly how they entered your details” and never says who is or isn’t on the list. No more than 10 lookups per minute per visitor, and after 30 failed lookups in an hour from one visitor, lookups pause for an hour; a site-wide cap also applies. Each guest may have alternate spellings in the guest list (WS-AD-2) that match the same way |
+| WS-RS-2 | Answer form (seen, changed for one answer) | After Select, the form makes clear the answer covers the whole celebration: a heading line such as “Your RSVP covers the whole celebration, July 12–15” and one card listing the days and events in order (event names and times only; the full schedule is on the Schedule page). Every guest in the party, children included, has a name with a red required asterisk and a required choice of Will attend or Will not attend (two radio buttons; a saved answer is preselected when editing). Zola asks per event; this site asks once for the whole stay, by Cameron’s choice. Nobody can add a plus-one: a party is exactly the people on the guest list. Below the guests, a shaded box headed “The couple would like to know…” holds the extra questions (WS-RS-3), then a Submit button |
+| WS-RS-3 | Extra questions (seen) | Each question is optional free text in a text box with a live character counter (“0/800”, limit 800 characters). v1 has exactly one: “Do you have any dietary restrictions? (Optional)”. Zola’s travel-credit question, and any question that asks for payment details, are not offered (Cameron, Dec 21); the site never collects payment handles. More questions can be added in the admin page (WS-AD-4) without a deploy. A plus-one name box and a message to the couple were not on the captured form and are not in v1 |
+| WS-RS-4 | Response summary (seen) | After Submit, and whenever an answered party returns, the page shows “Your RSVP Response”: the whole-celebration card (WS-RS-2), then a row per guest with their name and a status, a green check and “Will Attend” (a different mark and “Will Not Attend” for no), the dietary note if any, and an Edit RSVP button (until the deadline, WS-RS-5) |
+| WS-RS-5 | Edit and deadline (proposed after the deadline) | The RSVP deadline is March 14, 2027, through 11:59 pm US Eastern. Until then a guest can come back, find the party again and use Edit RSVP, which opens the answer form filled with the saved answers, as often as they like. After the deadline: an answered party still sees its summary but Edit RSVP is replaced by “RSVPs closed on March 14. To make a change, please contact us” with the contact lines from the FAQ; a party that never answered sees the same closed message instead of the form. The admin page can reopen a single party for a number of days the admin sets (a late change or a late first answer) and can move the deadline for everyone. The deadline is a setting and the FAQ’s RSVP deadline text follows it. Two days before the deadline the admin page highlights the parties that have not replied (WS-AD-3) |
+| WS-RS-6 | Storage | Answers, dietary notes and the optional email go into D1 with a timestamp; each submit replaces that party’s answers; a history of changes is kept. Nothing about RSVPs is written to Git or logs |
+| WS-RS-7 | Safety | Server-side checks only trust the party found in step 1 (kept in the signed cookie of WS-INV-6); a party cannot read or change another party; every input is length-limited; the name step works without scripts and the form fails safe |
+| WS-RS-8 | Accessible form | Every field has a label, errors are announced, the whole flow works by keyboard |
+| WS-RS-9 | Optional email copy | At the end of the form and on the summary, a box “Want an email copy of your RSVP?” takes one optional email address and has its own Submit. Zola’s “wedding updates, special offers” opt-in and its Terms/Privacy text are not recreated. The email is used only to send that copy (and the copy again after any edit); it is stored with the party’s answers in D1, can be removed by the guest or the admin, and is never used for anything else. The copy lists each guest’s answer, the celebration dates and a link to the site, and has no marketing. Sent through Resend from an address on the site’s own domain; if sending fails the RSVP is still saved and the guest sees a note |
+| WS-RS-10 | Email to the couple | Each time a party submits or edits, an email goes to the couple’s addresses (a setting) saying which party, who is attending, and what changed, with no dietary text and no guest email address. A burst of edits by one party in 10 minutes sends one email. If sending fails nothing is lost: the admin page shows every response |
+
+### Admin
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-AD-1 | Sign-in | An admin address behind Cloudflare Access (free plan) allows only Cameron and Jenna’s listed email addresses; no admin password is stored by the site |
+| WS-AD-2 | Guest list | A Guests screen the couple use in the browser, no code changes needed: a table of parties; Add party (one name per line, children included, plus an optional note); edit a party’s names inline; delete a party; Paste from a spreadsheet (one party per row, names separated by commas, or a CSV file chosen in the browser) to add many at once with a preview and a clear error for rows that don’t fit; Export to CSV. All parties are invited to the whole celebration, so there is no per-event setting. Each guest can have alternate spellings (nicknames, a maiden name) that also match in the name lookup. Guest names live only in D1, never in Git. The first entry is the couple themselves, added through this screen after the site is deployed |
+| WS-AD-3 | RSVP view and export | A table of parties and guests with attending, not attending and no reply, totals at the top, dietary answers, each party’s last change time, a filter for parties that have not replied, highlighted from two days before the deadline, with a button to copy their names for a nudge text, per-party Reopen (WS-RS-5), and a CSV download |
+| WS-AD-4 | Contact lines and settings | Edit, without a deploy: the contact lines shown in the FAQs, the RSVP deadline, the extra RSVP questions, and the addresses that get the couple’s notices (WS-RS-10). Page text, photos and the schedule are changed by pull request (WS-PG-9) |
+
+### Checks
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-CK-1 | Tests | `npm test` covers the pure logic (name matching and its rate limit, .ics output, countdown, the RSVP deadline and reopen rule, the email text, the secrets and guest-file check) with made-up data only |
+| WS-CK-2 | CI | A GitHub Actions job (public repo, free runners) runs the tests, builds the site and runs the WS-INV-3 check on every pull request |
+| WS-CK-3 | Deploy | Cloudflare Pages deploys from `main` only; a pull request gets a preview deployment that sends `noindex` and is not linked from the site |
+| WS-CK-4 | Lighthouse | Accessibility and best-practices scores of 95 or more on each page at mobile size, on the sample content |
+
 ## Validation process
 
 Every change runs these steps, and nothing is published until the validator passes it and Cameron has merged the pull request.
@@ -140,4 +225,4 @@ Every change runs these steps, and nothing is published until the validator pass
 4. Any failure goes back to the builder. After a fix, a new validator agent runs the full spec again.
 5. Once all IDs pass, Cameron reviews and merges the pull request. Only then does the builder publish a new version of that widget’s own artifact from the files on main, and add the version to its `changelog/` entry.
 
-The validator and its workflow change only in pull requests that change no widget, so a builder never edits the validator that judges its own work.
+The validator and its workflow change only in pull requests that change no widget or website file, so a builder never edits the validator that judges its own work.

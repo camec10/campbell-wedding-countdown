@@ -1,13 +1,23 @@
-# Campbell wedding countdown
+# Campbell wedding
 
-Claude iOS widgets for our wedding. Only the widgets on the spec's approved list may exist; today they are:
+Everything for Cameron and Jenna's wedding on July 14, 2027: two Claude iOS widgets and, being planned, a wedding website to replace their Zola site. `docs/capability-spec.md` is the contract for both.
+
+## Widgets
+
+Only the widgets on the spec's approved list may exist; today they are:
 
 - **Wedding Countdown** (`widgets/countdown/`): the iPhone Home and Lock Screen widget that counts down to Wednesday, July 14, 2027, then counts the days married.
 - **Wedding Tasks** (`widgets/tasks/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
 
+## Wedding website (planned)
+
+A public guest site with no passcode (home, schedule, accommodation, wedding party, attire, RSVP, things to do, FAQs) on Cloudflare Pages, with the RSVP on a Worker and D1. It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code will live under `site/`. Guests find their party by typing their name as printed on the invitation. Guest data, contact lines and all secrets stay in Cloudflare and never go in this public repository.
+
+## Repository layout
+
 - `widgets/countdown/widget.js`, `widgets/countdown/widget.json`: the Wedding Countdown source, copied from its live Claude widget artifact.
 - `widgets/tasks/`: the Wedding Tasks source, added with its first pull request together with its spec section, tests and `test/render-tasks.mjs`.
-- `docs/capability-spec.md`: the approved widget list and every capability of each widget, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
+- `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
 - `changelog/`: one file per pull request for every change to the widgets, the spec or the validator, with the published widget version. `CHANGELOG.md` holds the older rows. Either kind of pull request may add an entry.
 - `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
 
@@ -23,7 +33,7 @@ Covered automatically: INV-1, 2 (widget files only in folders on the approved li
 Wedding Tasks (`test/tasks.test.mjs`): every TK ID except TK-INV-5 (the widget skill’s own `check.mjs`).
 Not covered here: INV-2's artifact side (no third artifact, checked when publishing), INV-7 (the widget skill's own `check.mjs`), and LK-3 only as a WCAG approximation of the checker's contrast rules.
 
-## Changing the widget
+## Changing a widget or the website
 
 Work on a branch and open a pull request to `main`.
 
