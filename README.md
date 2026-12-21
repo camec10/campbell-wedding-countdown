@@ -11,7 +11,7 @@ Only the widgets on the spec's approved list may exist; today they are:
 
 ## Wedding website (planned)
 
-A passcode-protected guest site (home, schedule, accommodation, wedding party, attire, RSVP, things to do, FAQs) on Cloudflare Pages, with the RSVP on a Worker and D1. It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code will live under `site/`. Guest data, the passcode and all secrets stay in Cloudflare and never go in this public repository.
+A public guest site with no passcode (home, schedule, accommodation, wedding party, attire, RSVP, things to do, FAQs) on Cloudflare Pages, with the RSVP on a Worker and D1. It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code will live under `site/`. Guests find their party by typing their name as printed on the invitation. Guest data, contact lines and all secrets stay in Cloudflare and never go in this public repository.
 
 ## Repository layout
 
