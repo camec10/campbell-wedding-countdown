@@ -1,0 +1,44 @@
+// Unit tests for the WS-INV-3 guard and the feature/validator file split (free, no AI, made-up data only).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { checkName, checkText, checkFiles } from "../.github/scripts/site-guard.mjs";
+import { isFeatureFile, isRuleFile } from "../.github/scripts/separation.mjs";
+
+test("names: guest and export files are blocked, ordinary files are not", () => {
+  for (const f of [".env", "site/worker/.env.production", "site/guests.xlsx", "site/dump.sql", "site/rsvps.csv", "site/content/guest-list.json", "data/export.csv"])
+    assert.ok(checkName(f).length, f);
+  for (const f of ["site/index.html", "site/content/faqs.json", ".env.example", "site/worker/schema.sql.md", "assets/florence.jpg"])
+    assert.deepEqual(checkName(f), [], f);
+});
+test("names: the sample content set may use guest-style names, but never xlsx/sql/env", () => {
+  assert.deepEqual(checkName("site/sample/guests.json"), []);
+  assert.deepEqual(checkName("site/sample/parties.csv"), []);
+  assert.ok(checkName("site/sample/guests.xlsx").length);
+});
+test("text: emails are blocked unless on a reserved domain", () => {
+  assert.equal(checkText('<a href="mailto:jane.doe@gmail.com">').length, 1);
+  assert.equal(checkText("hello@thecampbellwedding2027.com").length, 1);
+  assert.equal(checkText("sample@example.com, a@mail.test").length, 0);
+});
+test("text: phone numbers are blocked unless in the fictional 555-01xx range", () => {
+  for (const s of ["call +1 (555) 234-5678", "tel:+393331234567", "sms:+1-212-867-5309", "212.867.5309", "(212) 867-5309"])
+    assert.ok(checkText(s).length, s);
+  for (const s of ["(212) 555-0123", "+1 212 555 0142", "July 12-15, 2027", "2027-07-14T17:00:00+02:00", "width: 1200px; height: 630"])
+    assert.equal(checkText(s).length, 0, s);
+});
+test("text: token-looking lines are blocked", () => {
+  for (const s of ["const key = 're_" + "a".repeat(24) + "'", "Authorization: Bearer " + "x".repeat(30), 'api_key: "' + "Ab1".repeat(8) + '"', "-----BEGIN PRIVATE KEY-----", "ghp_" + "A".repeat(36)])
+    assert.ok(checkText(s).length, s);
+  assert.equal(checkText("const token = env.RESEND_API_KEY;").length, 0);
+});
+test("files: only text files under site/ get the content scan; lock files are skipped", () => {
+  const files = { "site/a.html": "ok a@b.com", "assets/n.md": "a@b.com", "site/package-lock.json": "a@b.com" };
+  const p = checkFiles(Object.keys(files), f => files[f]);
+  assert.deepEqual(p, ["site/a.html:1: email address"]);
+});
+test("split: site/ is a feature path; the judge, workflows and package.json are validator-side", () => {
+  for (const f of ["site/index.html", "site/worker/index.js", "assets/x.jpg", "widgets/tasks/widget.js"]) assert.ok(isFeatureFile(f, ["widgets/tasks"]), f);
+  for (const f of [".github/scripts/site-guard.mjs", ".claude/agents/spec-validator.md", "package.json"]) assert.ok(isRuleFile(f), f);
+  for (const f of ["docs/capability-spec.md", "CLAUDE.md", "changelog/x.md", "test/site-guard.test.mjs"]) assert.ok(!isFeatureFile(f) && !isRuleFile(f), f);
+  assert.ok(!isRuleFile("site/package.json"), "a package.json inside site/ is site code, not the root one");
+});

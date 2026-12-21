@@ -2,7 +2,7 @@
 // Usage: node .github/scripts/validator-needed.mjs <base-sha> <head-sha>
 // Prints `run=false` (and a reason) when the pull request changes only the change log
 // (CHANGELOG.md, changelog/), the spec's approved widget list, and/or validator-side files
-// (a validator PR: .claude/agents/, .github/, package.json, CLAUDE.md, test/validator-needed.test.mjs, the gate's own test); otherwise `run=true`.
+// (a validator PR: .claude/agents/, .github/, package.json, CLAUDE.md, test/validator-needed.test.mjs, test/site-guard.test.mjs); otherwise `run=true`.
 // The regular validator would only be judging its own rules on a validator PR, so it is skipped there;
 // the self-test (validator-selftest.yml) covers changes to the agent file and Cameron reviews the PR.
 // With $GITHUB_OUTPUT set, it also writes `run=...` there. With $VERDICT_FILE set and the validator
@@ -17,7 +17,7 @@ export const SPEC = "docs/capability-spec.md";
 export const HEADER = "| Widget | Files in the repository |";
 export const isLog = f => f === "CHANGELOG.md" || f.startsWith("changelog/");
 export const isValidatorSide = f =>
-  f.startsWith(".claude/agents/") || f.startsWith(".github/") || f === "package.json" || f === "CLAUDE.md" || f === "test/validator-needed.test.mjs";
+  f.startsWith(".claude/agents/") || f.startsWith(".github/") || f === "package.json" || f === "CLAUDE.md" || f === "test/validator-needed.test.mjs" || f === "test/site-guard.test.mjs";
 
 // The spec text with the approved widget table's rows removed.
 export function specWithoutList(text) {
