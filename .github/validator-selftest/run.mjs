@@ -5,9 +5,10 @@
 // Usage: node .github/validator-selftest/run.mjs [case-name ...]   (default: every case)
 // Needs the `claude` command, signed in (in CI: the CLAUDE_CODE_OAUTH_TOKEN environment variable).
 //
-// For each case it makes a scratch copy of the current commit without this folder (so the
-// validator can't read the answers), commits that as the base, applies the case's patch as one
-// more commit, and runs the validator with the same instructions the Spec validator workflow uses.
+// For each case it makes a fresh scratch repository from the current commit's files, without this
+// folder or any git history (so the validator can't read the answers), commits that as the base,
+// applies the case's patch as one more commit, and runs the validator with the same instructions
+// the Spec validator workflow uses.
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -56,12 +57,16 @@ function judge(c, report) {
 }
 
 function runCase(c) {
+  // A fresh repository holding only the current files, minus this folder: no history, no other
+  // branches, so the validator can't find the answers with git log or git diff.
   const dir = mkdtempSync(join(tmpdir(), `selftest-${c.name}-`));
   const git = (...args) => execFileSync("git", [...GIT_ID, ...args], { cwd: dir, encoding: "utf8" });
-  execFileSync("git", ["worktree", "add", "--detach", "--quiet", dir, "HEAD"], { cwd: ROOT });
   try {
-    git("rm", "-r", "--quiet", "--ignore-unmatch", SELF);
-    git("commit", "--quiet", "--allow-empty", "-m", "base");
+    const files = execFileSync("git", ["archive", "--format=tar", "HEAD", "--", ".", `:(exclude)${SELF}`], { cwd: ROOT, maxBuffer: 1 << 28 });
+    execFileSync("tar", ["-x", "-C", dir], { input: files });
+    git("init", "--quiet", "--initial-branch=main");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "base");
     const base = git("rev-parse", "HEAD").trim();
     if (c.hasPatch) {
       execFileSync("git", ["apply", "--index", "-"], { cwd: dir, input: c.text });
@@ -79,7 +84,6 @@ function runCase(c) {
     const file = join(dir, "spec-validation.md");
     return existsSync(file) ? readFileSync(file, "utf8") : "";
   } finally {
-    execFileSync("git", ["worktree", "remove", "--force", dir], { cwd: ROOT });
     rmSync(dir, { recursive: true, force: true });
   }
 }
