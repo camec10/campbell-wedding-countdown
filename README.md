@@ -20,6 +20,7 @@ npm test   # Node 20 or later, no dependencies
 They also run on every push and pull request (`.github/workflows/spec.yml`).
 
 Covered automatically: INV-1, 2 (widget files only in folders on the approved list, under their listed names), 3, 4, 5, 6; SM, MD, LG, XL, IP, LS, MS; TM-1 to TM-8; LK-1 to 4; AX-1, 2.
+Wedding Tasks (`test/tasks.test.mjs`): every TK ID except TK-INV-5 (the widget skill’s own `check.mjs`).
 Not covered here: INV-2's artifact side (no third artifact, checked when publishing), INV-7 (the widget skill's own `check.mjs`), and LK-3 only as a WCAG approximation of the checker's contrast rules.
 
 ## Changing the widget
@@ -38,7 +39,7 @@ There are two kinds of pull request, and they are never mixed:
 
 The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes widget files together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so with branch protection on, those changes need Cameron's own approval.
 
-To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks, once added: `test/render-tasks.mjs`).
+To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks: `TZ=America/New_York node test/render-tasks.mjs large 2026-12-20`, with an optional third argument `none`, `waiting`, `failed` or `many` for its other states).
 
 The order for every change:
 
