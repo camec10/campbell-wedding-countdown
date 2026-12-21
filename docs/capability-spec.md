@@ -180,16 +180,19 @@ Nav order and labels, as on Zola: Home, Schedule, Guest Accomodation (sic; the s
 
 ### RSVP
 
+Rows marked **seen** match screens of the Zola RSVP that Cameron captured after his own party had already answered. Rows marked **inferred** cover screens not yet seen (the blank answer form) and are to be confirmed by Cameron before they are built.
+
 | ID | Area | Pass condition |
 | --- | --- | --- |
-| WS-RS-1 | Find your party | Step 1 asks for the first and last name of one person, with the example hint and a Continue button. The match ignores case, accents and extra spaces. No match shows a helpful message with a way to contact the couple and never reveals who is on the list; no more than 10 lookups per minute per visitor |
-| WS-RS-2 | Party answers | Step 2 lists everyone in that party. Per person: Accept or Decline for each event the party is invited to (the guest list says which), and a meal or dietary note box. If the couple allow it for that party, a plus-one name can be added |
-| WS-RS-3 | Extra questions | Optional per-party free text: allergies, arrival airport and date, a message to the couple. Which questions appear is set by the couple in the admin page, not in code |
-| WS-RS-4 | Confirm | A review step, then Submit. The guest sees a thank-you with their answers and a Change my RSVP button |
-| WS-RS-5 | Change and deadline | A guest can come back, find themselves again and change answers until the deadline. After the deadline the form is read-only with a contact note. The deadline is a setting; the FAQ’s RSVP deadline text follows it |
+| WS-RS-1 | Find your party (seen) | Step 1 asks for the first and last name of one person (“Please enter the first and last name of one member of your party”), with the example hint (“Ex. Sarah Fortune, not The Fortune Family or Dr. & Mr. Fortune”), a note that a guest and their family are answered together on the next page, and a Continue button. The match ignores case, accents and extra spaces and is exact on the name, never a partial or fuzzy listing. A match shows “Select your info below or try searching again” with the matching party’s names stacked and a Select button; no match, or more than one party, shows the same screen with “If none of these are you, please reach out to the couple to see exactly how they entered your details” and never says who is or isn’t on the list. No more than 10 lookups per minute per visitor |
+| WS-RS-2 | Answer the party (inferred) | After Select, a form lists everyone in the party. Per person and per event the party is invited to: Will Attend or Declined, plus a dietary or meal note box. If the couple allow it for that party, a plus-one name can be added. The guest list says which events each party is invited to |
+| WS-RS-3 | Extra questions (inferred) | Optional per-party free text: allergies, arrival airport and date, a message to the couple. Which questions appear is set by the couple in the admin page, not in code |
+| WS-RS-4 | Response summary (seen) | After Submit, and whenever an answered party returns, the page shows “Your RSVP Response”: a card per event the party is invited to with the event name, date and time, venue and address, and the attire note, then a row per guest with their name and a status, a green check and “Will Attend” (a different mark and “Declined” for no), and an Edit RSVP button |
+| WS-RS-5 | Edit and deadline (seen, deadline inferred) | Edit RSVP opens the answer form (WS-RS-2) filled with the saved answers until the deadline. After the deadline the summary stays and Edit RSVP is replaced by a contact note. The deadline is a setting; the FAQ’s RSVP deadline text follows it |
 | WS-RS-6 | Storage | Answers go into D1 with a timestamp; each submit replaces that party’s answers; a history of changes is kept. Nothing about RSVPs is written to Git or logs |
-| WS-RS-7 | Safety | Server-side checks only trust the party found in step 1; a party cannot read or change another party; every input is length-limited; the form works without scripts for the name step and fails safe. A confirmation email is not sent (v1) |
+| WS-RS-7 | Safety | Server-side checks only trust the party found in step 1; a party cannot read or change another party; every input is length-limited; the name step works without scripts and the form fails safe |
 | WS-RS-8 | Accessible form | Every field has a label, errors are announced, the whole flow works by keyboard |
+| WS-RS-9 | No email, no marketing | Zola’s “Want an email copy of your RSVP?” box, its “wedding updates, special offers” opt-in and Terms/Privacy text are not recreated. v1 collects no guest email address and sends no email. An emailed copy may be added later by its own spec change |
 
 ### Admin
 
