@@ -4,8 +4,7 @@ name: Validator self-test
 # (.github/validator-selftest/cases/) and a plain script compares its verdict and the failing
 # spec ID with the answer written in each case. No AI judges the result.
 #
-# It runs only on validator pull requests (the paths below), since that is when the validator
-# changes, and by hand from the Actions tab. Same guards as the Spec validator workflow: only
+# It runs only when the validator agent's instructions change (the path below), and by hand from the Actions tab. Same guards as the Spec validator workflow: only
 # `pull_request` (never `pull_request_target`), only branches in this repository, only PRs
 # Cameron opens, no drafts. It uses Cameron's Claude plan through CLAUDE_CODE_OAUTH_TOKEN:
 # one validator run per case.
@@ -15,9 +14,6 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - ".claude/agents/**"
-      - ".github/workflows/spec-validator.yml"
-      - ".github/workflows/validator-selftest.yml"
-      - ".github/validator-selftest/**"
   workflow_dispatch:
 
 concurrency:

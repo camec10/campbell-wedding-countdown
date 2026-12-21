@@ -14,6 +14,6 @@ This checks the checker. Each file in `cases/` is a copy of the widget with one 
 
 The chain of checks stops here. These fixed cases and Cameron's own review are the check on the validator; there is no validator of the validator.
 
-It runs in GitHub Actions (`.github/workflows/validator-selftest.yml`) on validator pull requests only, one validator run per case on Cameron's plan token, and by hand from the Actions tab. To run it elsewhere: `node .github/validator-selftest/run.mjs [case ...]`, with the `claude` command signed in.
+It runs in GitHub Actions (`.github/workflows/validator-selftest.yml`) only when `.claude/agents/` changes, one validator run per case on Cameron's plan token, and by hand from the Actions tab. To run it elsewhere: `node .github/validator-selftest/run.mjs [case ...]`, with the `claude` command signed in.
 
 To add a case: make the bug on a clean copy of `main`, save `git diff` as `cases/NN-name.patch`, and put two lines on top: `Planted bug: ...` and `Expect: FAIL <spec ID>` (or `Expect: PASS`).

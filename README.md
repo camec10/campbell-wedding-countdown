@@ -8,7 +8,7 @@ Claude iOS widgets for our wedding. Only the widgets on the spec's approved list
 - `widget/widget.js`, `widget/widget.json`: the Wedding Countdown source, copied from its live Claude widget artifact.
 - `tasks-widget/`: the Wedding Tasks source, added with its first pull request together with its spec section, tests and `test/render-tasks.mjs`.
 - `docs/capability-spec.md`: the approved widget list and every capability of each widget, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
-- `CHANGELOG.md`: one row for every change to the widgets, the spec or the validator, with the published widget version. Either kind of pull request may change it.
+- `changelog/`: one file per pull request for every change to the widgets, the spec or the validator, with the published widget version. `CHANGELOG.md` holds the older rows. Either kind of pull request may add an entry.
 - `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
 
 ## Running the checks
@@ -46,6 +46,6 @@ The order for every change:
 1. The builder changes the widget, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
 2. A fresh spec validator reviews the pull request and posts its verdict. Failures go back to the builder; after a fix a new validator runs again on the new head.
 3. Cameron reviews and merges the pull request.
-4. Only then is that widget's own artifact republished, from the files on `main`, and the published version recorded in `CHANGELOG.md`.
+4. Only then is that widget's own artifact republished, from the files on `main`, and the published version recorded in its `changelog/` entry.
 
 Nothing reaches the live widget before the merge.

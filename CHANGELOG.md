@@ -2,7 +2,7 @@
 
 Every change to the widgets, the capability spec (`docs/capability-spec.md`) or the validator gets a row here, in the same pull request. Every deliberate spec change is named in a row here. After a widget is republished from `main`, its published version is added to its row.
 
-This file may change in either kind of pull request (feature or validator).
+**This file is frozen.** New entries are one file per pull request in `changelog/` (see `changelog/README.md`), so open pull requests never conflict here. Either kind of pull request (feature or validator) may add one.
 
 | Date | Change | Widget version | Validator result |
 | --- | --- | --- | --- |

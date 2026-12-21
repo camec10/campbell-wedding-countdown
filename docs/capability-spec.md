@@ -2,7 +2,7 @@
 
 Dec 20, 2026 · @Cameron Campbell
 
-This file is the source of truth for the widgets’ capabilities. Every change to it is made by pull request to this repository. The Claude Doc of the same name is a retired copy. Changes are recorded in `CHANGELOG.md`, not here.
+This file is the source of truth for the widgets’ capabilities. Every change to it is made by pull request to this repository. The Claude Doc of the same name is a retired copy. Changes are recorded in `changelog/` (older ones in `CHANGELOG.md`), not here.
 
 ## Purpose
 
@@ -138,6 +138,6 @@ Every change runs these steps, and nothing is published until the validator pass
 2. A separate validator agent starts fresh. It gets only this spec, the candidate `widget.js` and `widget.json` of each widget, the tests, the diff, and the instruction to check every ID. It does not see the builder’s reasoning or the change request.
 3. The validator renders every size of each widget on every test date, checks each ID, and returns a pass/fail table with evidence for any failure.
 4. Any failure goes back to the builder. After a fix, a new validator agent runs the full spec again.
-5. Once all IDs pass, Cameron reviews and merges the pull request. Only then does the builder publish a new version of that widget’s own artifact from the files on main, and add a line to `CHANGELOG.md`.
+5. Once all IDs pass, Cameron reviews and merges the pull request. Only then does the builder publish a new version of that widget’s own artifact from the files on main, and add the version to its `changelog/` entry.
 
 The validator and its workflow change only in pull requests that change no widget, so a builder never edits the validator that judges its own work.
