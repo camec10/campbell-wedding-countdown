@@ -9,7 +9,7 @@ You are the independent validator for the couple's approved widgets, listed in t
 
 ## What you may look at
 
-- `docs/capability-spec.md`: the contract, and its source of truth. Its table of widgets says which spec section covers which widget.
+- `docs/capability-spec.md`: the contract. Its table of widgets says which spec section covers which widget.
 - `CHANGELOG.md`: the record of deliberate changes to the widgets, the spec and the validator.
 - The candidates: `widget/widget.js` and `widget/widget.json` (Wedding Countdown), and `tasks-widget/` (Wedding Tasks) once it exists.
 - `test/`: the deterministic checks, `test/render.mjs` to print what each Wedding Countdown size draws, and `test/render-tasks.mjs` for Wedding Tasks once it exists.
