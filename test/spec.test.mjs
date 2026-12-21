@@ -1,6 +1,7 @@
 // Automated checks for docs/capability-spec.md. Each test is named after the spec ID it covers.
-// Not covered here (need the live artifact or the widget skill's own checker): INV-2, INV-7, LK-3 in full.
+// Not covered here (need the live artifacts or the widget skill's own checker): INV-2's artifact slugs, INV-7, LK-3 in full.
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { loadWidget, render, texts, textNodes, icons, fontOf, noonOn, walk, widgetSource, widgetJson, FAMILIES, ZONE } from "./runtime.mjs";
 
@@ -32,6 +33,52 @@ test("INV-1 wedding date is Wednesday, July 14, 2027 everywhere", () => {
     for (const m of all.matchAll(/(Jul(?:y)?) (\d+), (\d{4})/g)) assert.deepEqual([m[2], m[3]], ["14", "2027"], `${f}: ${m[0]}`);
   }
   has(texts(render(w, "medium", DEC20)), "Wednesday");
+});
+
+// INV-2: only widgets on the spec's approved list may exist, each in its own folder under its listed name.
+// The list is read from the spec's "| Widget | Files in the repository |" table, so it lives in one place.
+const ALLOWED_WIDGETS = (() => {
+  const spec = readFileSync(new URL("../docs/capability-spec.md", import.meta.url), "utf8").split("\n");
+  const start = spec.findIndex(l => l.startsWith("| Widget | Files in the repository |"));
+  const rows = {};
+  for (const l of spec.slice(start + 2)) {
+    if (!l.startsWith("|")) break;
+    const [name, folder] = l.split("|").slice(1).map(c => c.trim());
+    rows[folder.replace(/\/$/, "")] = name;
+  }
+  return rows;
+})();
+test("INV-2 only widgets on the approved list exist in the repo", async () => {
+  const { readdirSync, existsSync } = await import("node:fs");
+  assert.deepEqual(ALLOWED_WIDGETS.widget, "Wedding Countdown", "the approved list names Wedding Countdown in widget/");
+  const root = new URL("../", import.meta.url);
+  const found = [];
+  const scan = (dir, rel) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      if ([".git", "node_modules"].includes(e.name)) continue;
+      const r = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory()) scan(new URL(`${e.name}/`, dir), r);
+      else if (e.name === "widget.json" || e.name === "widget.js") found.push(r);
+      else if (e.name.endsWith(".json") && e.name !== "package.json") {
+        // Any widget manifest (it carries "skill" and "harness") counts, whatever its file name.
+        let j = null;
+        try { j = JSON.parse(readFileSync(new URL(e.name, dir), "utf8")); } catch {}
+        if (j && typeof j === "object" && "skill" in j && "harness" in j) found.push(r);
+      }
+    }
+  };
+  scan(root, "");
+  for (const f of found) {
+    const folder = f.split("/").slice(0, -1).join("/");
+    assert.ok(folder in ALLOWED_WIDGETS, `${f} is outside the approved widget folders (${Object.keys(ALLOWED_WIDGETS).join(", ")})`);
+  }
+  for (const [folder, name] of Object.entries(ALLOWED_WIDGETS)) {
+    const json = new URL(`${folder}/widget.json`, root);
+    if (folder !== "widget" && !existsSync(new URL(`${folder}/`, root))) continue; // a listed widget not built yet
+    assert.ok(existsSync(json), `${folder}/widget.json exists`);
+    assert.ok(existsSync(new URL(`${folder}/widget.js`, root)), `${folder}/widget.js exists`);
+    assert.equal(JSON.parse(readFileSync(json, "utf8")).name, name, `${folder}/widget.json is named ${name}`);
+  }
 });
 
 test("INV-3 widget is named Wedding Countdown", () => assert.equal(widgetJson.name, "Wedding Countdown"));

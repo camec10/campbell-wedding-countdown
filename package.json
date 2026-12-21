@@ -2,6 +2,6 @@
   "name": "wedding-countdown-widget",
   "private": true,
   "type": "module",
-  "scripts": { "test": "TZ=America/New_York node --test test/spec.test.mjs" },
+  "scripts": { "test": "TZ=America/New_York node --test test/*.test.mjs" },
   "engines": { "node": ">=20" }
 }

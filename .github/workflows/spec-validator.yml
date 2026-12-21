@@ -1,5 +1,6 @@
 name: Spec validator
-# Runs the independent spec-validator agent (.claude/agents/spec-validator.md) on pull requests to main,
+# Runs the independent spec-validator agent (.claude/agents/spec-validator.md) on pull requests to main.
+# It validates every widget on the spec's approved list (today Wedding Countdown and Wedding Tasks),
 # using Cameron's Claude plan through the CLAUDE_CODE_OAUTH_TOKEN repository secret.
 #
 # When it runs:
@@ -31,7 +32,7 @@ jobs:
       github.event.pull_request.draft == false &&
       github.event.pull_request.author_association == 'OWNER'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,8 +66,8 @@ jobs:
             No check.mjs report is provided.
           claude_args: >-
             --model claude-opus-5-5
-            --max-turns 40
-            --allowedTools "Read,Grep,Glob,Write(spec-validation.md),Bash(npm test),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*)"
+            --max-turns 60
+            --allowedTools "Read,Grep,Glob,Write(spec-validation.md),Bash(npm test),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)"
       - name: Post verdict on the pull request
         if: steps.validator.outcome == 'success'
         env:
