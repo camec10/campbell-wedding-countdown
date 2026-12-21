@@ -177,7 +177,7 @@ Nav order and labels, as on Zola: Home, Schedule, Guest Accommodation (Zola’s 
 | WS-PG-8 | FAQs | An accordion, all collapsed at first, opened by click or keyboard, one question per heading. Questions are the ones on Zola today: why elope, expenses, airport, where to stay, getting to the villa, dress code, other events, how to RSVP, photos at the ceremony, registry, contact. Contact lines may link to `sms:` and `tel:` |
 | WS-PG-9 | Content source | All guest-page text, photos and the schedule are stored in Cloudflare (D1 or Worker assets), edited through the admin page or a script run by Cameron, and not in the repository (WS-INV-3). Folder `site/` holds only the layout, styles, scripts and a sample set of made-up content for tests |
 | WS-PG-10 | Not found | An unknown address shows a friendly page with a link Home |
-| WS-PG-11 | Invitation link and QR code (proposed) | Guests get a formal email invitation in January 2027 with a link and a QR code to the site. The link is the site address and needs the passcode; the admin page can download the QR code as an image. An optional link form with the passcode filled in (removed from the address bar once used) is offered to the couple as a choice, off by default |
+| WS-PG-11 | Invitation link and QR code | Invitations go out by physical mail in January 2027 with one static QR code, or the plain address, that opens the site (thecampbellwedding2027.com). The address never changes and is the same for every guest; there are no per-guest links or codes, and the passcode is never carried in the address. A visitor from the QR code sees the passcode box (WS-INV-4), and the passcode is printed on the invitation by the couple |
 
 ### RSVP
 
