@@ -1,0 +1,80 @@
+name: Validator self-test
+# Checks that the spec validator still catches known bugs. It runs the validator
+# (.claude/agents/spec-validator.md) on copies of the widget with one planted bug each
+# (.github/validator-selftest/cases/) and a plain script compares its verdict and the failing
+# spec ID with the answer written in each case. No AI judges the result.
+#
+# It runs only on validator pull requests (the paths below), since that is when the validator
+# changes, and by hand from the Actions tab. Same guards as the Spec validator workflow: only
+# `pull_request` (never `pull_request_target`), only branches in this repository, only PRs
+# Cameron opens, no drafts. It uses Cameron's Claude plan through CLAUDE_CODE_OAUTH_TOKEN:
+# one validator run per case.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - ".claude/agents/**"
+      - ".github/workflows/spec-validator.yml"
+      - ".github/workflows/validator-selftest.yml"
+      - ".github/validator-selftest/**"
+  workflow_dispatch:
+
+concurrency:
+  group: validator-selftest-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cases:
+    if: >-
+      github.event_name == 'workflow_dispatch' || (
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.author_association == 'OWNER')
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "names=$(ls .github/validator-selftest/cases/*.patch | xargs -n1 basename | sed 's/\.patch$//' | jq -Rsc 'split("\n") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+
+  selftest:
+    needs: cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(needs.cases.outputs.names) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check for Claude token
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::CLAUDE_CODE_OAUTH_TOKEN secret is not set, so the validator self-test cannot run."
+            exit 1
+          fi
+      - run: npm install -g @anthropic-ai/claude-code@2.1.353   # pinned: this job holds the token
+      - name: Run the validator on ${{ matrix.case }} and check its answer
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SELFTEST_OUT: ${{ runner.temp }}/reports
+        run: node .github/validator-selftest/run.mjs "${{ matrix.case }}"
+      - name: Keep the validator's report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.case }}
+          path: ${{ runner.temp }}/reports/
+          if-no-files-found: ignore
