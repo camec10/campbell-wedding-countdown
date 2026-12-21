@@ -6,6 +6,8 @@
 //   tests it deliberately alters.
 // Validator-side files: the validator (.claude/agents/), everything in .github/ (workflows,
 //   CODEOWNERS, this script), package.json, and the spec's approved widget list.
+// Neither: CHANGELOG.md, the rest of the spec, README.md and CLAUDE.md, so CHANGELOG.md may change
+//   in either kind of pull request.
 import { execFileSync } from "node:child_process";
 
 const [base, head] = process.argv.slice(2);
