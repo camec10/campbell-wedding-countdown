@@ -13,7 +13,7 @@ Only the widgets on this approved list may exist. Adding a widget means adding a
 | Widget | Files in the repository | Artifact | Spec section |
 | --- | --- | --- | --- |
 | Wedding Countdown | widget/ | [Wedding Countdown](https://claude.ai/artifact/K3hb9iq4p6nx5YwbpRAUe1) (slug 9224ff45-a0cd-4548-ac1f-f716665d6ef6) | Every section below unless marked otherwise |
-| Wedding Tasks | tasks-widget/ | Recorded here when it is first published | Its own section, added with its first change |
+| Wedding Tasks | tasks-widget/ | [Wedding Tasks](https://claude.ai/artifact/PwdEw3NmZcMwWBpQdEL2AQ) (slug b9c98c44-5b2b-4504-bc5c-5aab035635cd) | Section “Wedding Tasks widget” (TK-* IDs) |
 
 Wedding Tasks exists because a widget with a connector can’t load the couple’s photo, so the Todoist task list can’t live in Wedding Countdown (Cameron’s decision, Dec 21, 2026). The rows below describe Wedding Countdown, except INV-2, which covers every widget on the list.
 
