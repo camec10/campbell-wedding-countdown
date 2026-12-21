@@ -21,8 +21,9 @@ const SELF = relative(ROOT, HERE);   // this folder, relative to the repository 
 const OUT = process.env.SELFTEST_OUT || join(tmpdir(), "validator-selftest");
 const GIT_ID = ["-c", "user.name=validator-selftest", "-c", "user.email=selftest@invalid"];
 
-// The tools the validator may use, exactly as in .github/workflows/spec-validator.yml.
-const TOOLS = "Read,Grep,Glob,Write(spec-validation.md),Bash(npm test),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)";
+// The tools the validator may use, as in .github/workflows/spec-validator.yml. The claude command
+// line only lets a file be written through an Edit(path) rule, so the report gets both.
+const TOOLS = "Read,Grep,Glob,Write(spec-validation.md),Edit(spec-validation.md),Bash(npm test),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)";
 
 // A case file starts with "Planted bug: ..." and "Expect: PASS" or "Expect: FAIL <spec ID>",
 // then the patch. A case with no patch is the unchanged widget.
@@ -77,10 +78,16 @@ function runCase(c) {
       `The candidate is head ${git("rev-parse", "HEAD").trim()}. The base for the diff is ${base}.`,
       "No check.mjs report is provided.",
     ].join("\n");
+    let said = "";
     try {
-      execFileSync("claude", ["-p", prompt, "--model", process.env.SELFTEST_MODEL || "claude-opus-5-5", "--max-turns", "60", "--allowedTools", TOOLS],
-        { cwd: dir, stdio: ["ignore", "ignore", "inherit"], timeout: 40 * 60 * 1000 });
-    } catch (e) { console.error(`${c.name}: the validator exited with an error (${e.message.split("\n")[0]})`); }
+      said = execFileSync("claude", ["-p", prompt, "--model", process.env.SELFTEST_MODEL || "claude-opus-5-5", "--max-turns", "60", "--allowedTools", TOOLS],
+        { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 40 * 60 * 1000, maxBuffer: 1 << 26 });
+    } catch (e) {
+      said = String(e.stdout || "");
+      console.error(`${c.name}: the validator exited with an error (${e.message.split("\n")[0]})`);
+    }
+    writeFileSync(join(OUT, `${c.name}.log`), said);
+    if (!said.trim().startsWith("VERDICT:")) console.log(`${c.name}: the validator's last words: ${said.trim().slice(0, 500)}`);
     const file = join(dir, "spec-validation.md");
     return existsSync(file) ? readFileSync(file, "utf8") : "";
   } finally {
