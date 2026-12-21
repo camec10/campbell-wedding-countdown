@@ -84,6 +84,52 @@ The validator renders the widget on each test date below, in every size, and che
 | AX-1 | VoiceOver | Milestone icons read “Passed”, “Next” or “Ahead”; the heart badge reads “Wedding” |
 | AX-2 | No controls | The widget has no buttons or taps, so there is no dead state to check |
 
+## Wedding Tasks widget
+
+A second widget in the same invitation-card style shows the couple's shared Todoist project of wedding tasks, and ticks a task off with one tap (two if the iPhone asks to confirm). It cannot show the Florence photo: a widget that uses a connector may not load pictures from the web. Sample values below are for December 20, 2026, with the made-up tasks in `test/tasks-sample.mjs`.
+
+### Fixed facts
+
+| ID | Invariant | Pass condition |
+| --- | --- | --- |
+| TK-INV-1 | Name | The widget is named “Wedding Tasks” |
+| TK-INV-2 | Data | The Todoist connector only, with the tools find-tasks and complete-tasks. It reads the open tasks of project 6jCxwq7ppq9hGW5V, everyone’s, up to 40. Completed or deleted tasks and tasks with no id are left out of the list and its counts; a task with a blank name reads “Untitled”. Links go only to app.todoist.com. No pictures, no other network access, no location, no settings |
+| TK-INV-3 | Look | The countdown’s palette (LK-1, LK-2), with the rose arch and a filled heart as its badge, white in light mode and plum-black in dark mode |
+| TK-INV-4 | Freshness | Reloads every 30 minutes; the picture moves to the next day 1 second after each of the next 3 local midnights |
+| TK-INV-5 | Passes the builder check | The widget skill’s `check.mjs` run ends with no `broken(` or `cut(` lines in any family |
+
+### Capabilities by size
+
+| ID | Size | Capability | Pass condition |
+| --- | --- | --- | --- |
+| TK-SM-1 | Small | One task a page | Header “7 left” with page arrows; each page shows one task’s name (up to 3 lines) and its due line. No Done button (it needs medium or larger) |
+| TK-MD-1 | Medium | Two tasks a page | Header “7 tasks left” with page arrows and Refresh; each row has the name (1 line), the due line and a “Done” button |
+| TK-LG-1 | Large | Hero and list | A rose arch badge, “7 tasks left” (28pt bold) and Refresh at the top; the list header reads “Wedding · 206 days to go”; rows have the name (up to 2 lines), the due line and a “Done” check |
+| TK-XL-1 | Extra large (iPhone) | Large plus counts | Everything in Large, plus three boxes filled with a soft rose-ivory (#F3E8E1 light, #2C2526 dark): Late (past due), Soon (due today through 30 days out) and Later (the rest, including no date). The Late number is deep rose-red (#A3283C light, #FF9C9C dark) when it isn’t 0. With more than 40 open tasks only the first 40 are read, so every count gets a “+” (“0+” included), meaning “at least” |
+| TK-IP-1 | iPad extra large | Two columns | Left: the hero and the three counts. Right: the list, with Refresh on its header line |
+| TK-LS-1 | Lock Screen round | Icon and count | A checklist icon over the number of tasks left |
+| TK-LS-2 | Lock Screen rectangle | Three lines | “Wedding tasks”, “7 tasks left”, “206 days to go” |
+| TK-LS-3 | Lock Screen inline | One line | “7 wedding tasks left” |
+| TK-LS-4 | Lock Screen | States | Before the first load: the circle shows “–”, the rectangle’s second line reads “Waiting for Todoist” (“Tasks not loaded” after a failed first load), and the inline reads “Wedding tasks”. With no open tasks: the circle shows “0”, the rectangle “All done”, the inline “Wedding tasks done” |
+
+### Behavior
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| TK-OR-1 | Order | Tasks by due date, earliest first (late ones lead); tasks with no date next; tasks more than 14 days overdue last |
+| TK-DU-1 | Due line | “2 days late” in deep rose-red (#A3283C light, #FF9C9C dark), “Due today”, “Due tomorrow”, “Due Jan 10” (a date 300 or more days ahead adds its year: “Due Jan 10, 2028”), or “No due date” |
+| TK-DN-1 | Done | Tapping Done completes that task in Todoist (complete-tasks with its id) and removes its row at once. If the iPhone asks to confirm, the button reads “Tap again” for 20 seconds, and a second tap completes it. In medium that button turns from an outlined pill into a filled ink pill whose text takes the ground color (ivory on warm ink in light mode, plum-black on light ink in dark mode); in larger sizes only the check’s word changes. A task no longer listed is never sent again |
+| TK-LN-1 | Open | Tapping a task’s name opens it in Todoist (https://app.todoist.com/app/task/<id>) |
+| TK-ST-1 | States (Home Screen) | Before the first load: “Waiting for Todoist”; after a failed first load: “Tasks not loaded”; no open tasks: “All done”; more than 40: the count reads “40+”; a reply of another shape is an error, never “All done”. With no rows to show, small shows the “Wedding” label and arch badge over “–” (“0” when all done), “tasks left” and that state. Medium and larger show the state as the count, and in place of the rows a rose list icon with “Your Todoist wedding tasks show here” and “Loads from your shared project”, or, when all done, a rose check-circle with “Every wedding task is done” and “New tasks from Todoist show here” |
+| TK-CT-1 | Contrast | Every text color reaches 4.5:1 on its background in both modes |
+| TK-AX-1 | VoiceOver | Refresh reads “Refresh”; the heart badge reads “Wedding”; the round Lock Screen’s list icon reads “Wedding tasks” |
+
+| ID | Test date | Expected |
+| --- | --- | --- |
+| TK-TM-1 | Dec 20, 2026 | List header “Wedding · 206 days to go”; rectangle’s third line “206 days to go” |
+| TK-TM-2 | Jul 14, 2027 | “Wedding · Wedding day” |
+| TK-TM-3 | Jul 15, 2027 | “Wedding · 1 day married” |
+
 ## Validation process
 
 Every change runs these steps, and nothing is published until the validator passes it and Cameron has merged the pull request.

@@ -1,0 +1,39 @@
+{
+ "harness": "1.1",
+ "name": "Wedding Tasks",
+ "prompt": "Our shared wedding task list from Todoist, with Done on each task, beside the days to our wedding on July 14, 2027. Matches the Wedding Countdown widget.",
+ "look": {
+  "level": 3,
+  "style": "Invitation card list",
+  "idea": "How many wedding tasks are left, and what's next",
+  "hero": "Tasks left beside a rose arch",
+  "verdict": "3 tasks left / All done",
+  "archetype": "color-coded list",
+  "palette": "ivory ground, dusty rose arch, warm ink; deep plum-black in dark",
+  "type": "default, rows 15 over 15"
+ },
+ "hosts": [
+  "app.todoist.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Todoist",
+  "tools": [
+   "find-tasks",
+   "complete-tasks"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}
