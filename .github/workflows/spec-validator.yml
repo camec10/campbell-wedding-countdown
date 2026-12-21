@@ -11,7 +11,8 @@ name: Spec validator
 #   MEMBER/COLLABORATOR only if you trust them with your plan token: the validator runs the PR's
 #   own tests, so code in the PR runs in the job that holds the token.
 # - Not when the PR changes only the change log and/or the approved widget list (gate job below);
-#   the free Spec checks still run on those.
+#   the free Spec checks still run on those. The gate then posts a plain "VERDICT: SKIPPED" comment
+#   with the reason and the changed files, so every PR shows a verdict line (no AI involved).
 # - Not on draft PRs. One run per PR at a time; a new push cancels the older run.
 on:
   pull_request:
@@ -44,7 +45,15 @@ jobs:
         with:
           node-version: 22
       - id: needed
+        env:
+          VERDICT_FILE: ${{ runner.temp }}/skipped.md
         run: node .github/scripts/validator-needed.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+      - name: Post VERDICT SKIPPED when the AI validator is not needed
+        if: steps.needed.outputs.run == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api "repos/${{ github.repository }}/issues/$PR/comments" -F body=@"${{ runner.temp }}/skipped.md" > /dev/null
 
   validate:
     needs: gate
