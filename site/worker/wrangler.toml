@@ -1,0 +1,11 @@
+# Worker for the RSVP service (WS-INV-2). Not deployed yet: a later validator PR adds the deploy step
+# and the D1 database id. VISITOR_SALT is a Worker secret (never in Git).
+name = "campbell-wedding-rsvp"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "campbell-wedding"
+database_id = "REPLACE_AFTER_CREATING_THE_DATABASE"
+migrations_dir = "migrations"
