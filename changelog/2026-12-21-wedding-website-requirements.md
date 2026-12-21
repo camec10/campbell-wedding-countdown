@@ -11,3 +11,5 @@ The spec's title and intro, INV-2's wording and the README now describe the repo
 The RSVP rows now follow Cameron's screenshots of Zola's name lookup, post-submit summary and the answer form (all of it, including the dietary question); only the deadline behavior is marked inferred.
 
 Folded in Cameron's answers: domain thecampbellwedding2027.com, RSVP deadline March 14, 2027 with a proposed after-deadline rule, one whole-celebration answer instead of per-event, no plus-ones, name lookup gating kept, a no-code Guests screen, guest confirmation and couple notification emails through Resend's free plan, and the January physical invitation with one static QR code or link (no passcode-prefilled link).
+
+Checked every Zola page against the spec (the 8 nav pages, their View and Map links, and the travel content in the FAQs): added the destination list, where View buttons go, the FAQ order and a travel-information coverage row (WS-PG-12).
