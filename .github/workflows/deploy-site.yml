@@ -1,0 +1,67 @@
+name: Deploy site
+# WS-CK-3 / WS-INV-2: the Wedding Website goes to Cloudflare Pages from `main` only, after a merge.
+# Never on pull requests, so no pull request code ever runs with the Cloudflare token.
+# Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (set by Cameron).
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/workflows/deploy-site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+env:
+  PROJECT: campbell-wedding
+  DOMAIN: thecampbellwedding2027.com
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the site exists yet
+        id: has_site
+        run: |
+          if [ -f site/build.mjs ]; then echo "present=true" >> "$GITHUB_OUTPUT"; else echo "::notice::site/build.mjs is not on main yet, nothing to deploy"; echo "present=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Test and build
+        if: steps.has_site.outputs.present == 'true'
+        run: |
+          npm test
+          node site/build.mjs site/dist
+      - name: Create the Pages project if it does not exist
+        if: steps.has_site.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main || echo "::notice::project create returned an error (it probably exists already)"
+      - name: Deploy to Cloudflare Pages
+        if: steps.has_site.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages deploy site/dist --project-name "$PROJECT" --branch main --commit-dirty=true
+      - name: Attach the custom domain
+        if: steps.has_site.outputs.present == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          # Safe to repeat: Cloudflare answers with an error once the domain is attached.
+          code=$(curl -s -o /tmp/domain.json -w '%{http_code}' -X POST \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/domains" \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            --data "{\"name\":\"$DOMAIN\"}")
+          echo "custom domain request: HTTP $code"
+          jq -r '.errors[]?.message' /tmp/domain.json || true
+          if [ "$code" != "200" ]; then echo "::warning::Custom domain was not attached (HTTP $code). If it is not attached already, add $DOMAIN under the project's Custom domains in the Cloudflare dashboard."; fi
