@@ -2,6 +2,8 @@
 
 Dec 20, 2026 · @Cameron Campbell
 
+This file is the source of truth for the widgets’ capabilities. Every change to it is made by pull request to this repository. The Claude Doc of the same name is a retired copy. Changes are recorded in `CHANGELOG.md`, not here.
+
 ## Purpose
 
 This spec lists every capability of the couple’s widgets, each with an ID and a pass condition. Any change to a widget must keep every capability passing unless the change deliberately alters it, in which case this spec is updated in the same change.
@@ -90,16 +92,6 @@ Every change runs these steps, and nothing is published until the validator pass
 2. A separate validator agent starts fresh. It gets only this spec, the candidate `widget.js` and `widget.json` of each widget, the tests, the diff, and the instruction to check every ID. It does not see the builder’s reasoning or the change request.
 3. The validator renders every size of each widget on every test date, checks each ID, and returns a pass/fail table with evidence for any failure.
 4. Any failure goes back to the builder. After a fix, a new validator agent runs the full spec again.
-5. Once all IDs pass, Cameron reviews and merges the pull request. Only then does the builder publish a new version of that widget’s own artifact from the files on main, and add a line to the change log below.
+5. Once all IDs pass, Cameron reviews and merges the pull request. Only then does the builder publish a new version of that widget’s own artifact from the files on main, and add a line to `CHANGELOG.md`.
 
 The validator and its workflow change only in pull requests that change no widget, so a builder never edits the validator that judges its own work.
-
-## Change log
-
-| Date | Change | Widget version | Validator result |
-| --- | --- | --- | --- |
-| Dec 20, 2026 | Spec written from the live widget (baseline) | 1797785173-9387 | 40 of 40 pass after 7 spec wording fixes (no widget faults) |
-| Dec 20, 2026 | Light-mode faded text (past milestones, weekday letters) darkened from #2A24269E to #2A2426A8 to meet 4.5:1 (was 4.29:1). SM-2 states the heart color per mode. LK-3 now covers gray and faded text, and its test checks every text color | 1797794952-a3a1 | 40 of 40 pass (second run; the first failed on a missing change log entry, now fixed) |
-| Dec 20, 2026 | Process: the widget is published only after Cameron merges the pull request, from the files on main (the previous change was published before its merge). The validator also sees the tests and the diff, and runs in GitHub Actions on Cameron’s plan token. TM-7 and LK-4 wording scoped to the sizes they cover | No widget change | Validated with PR 1 |
-| Dec 20, 2026 | Couple’s Florence photo added in the arch (new PH-1). INV-4 now allows one image host. The count in the Large, XL and iPad arch drops from 48pt to 34pt so the photo shows | 1797810991-a806 (from main, after PR 3 merged) | PASS on GitHub, all IDs (INV-7 passed in the builder check) |
-| Dec 21, 2026 | Approved widget list: a second, matching Wedding Tasks widget (tasks-widget/) joins Wedding Countdown, because a widget with a connector can’t load the photo. INV-2 now allows only the widgets on the approved list, and its test reads that list from this spec. The validator covers every listed widget and fails a change that edits a widget and the validator together | No widget change | See the pull request |
