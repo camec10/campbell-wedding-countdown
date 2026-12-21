@@ -1,0 +1,7 @@
+# Add Wedding Website requirements to the capability spec
+
+- **Date:** Dec 21, 2026
+- **Widget version:** No widget change
+- **Validator result:** Cameron reviews (spec scope change; no widget code)
+
+Adds a "Wedding Website" section (WS-* rows) describing the site that replaces the couple's Zola site: pages, look, RSVP, admin, hosting on Cloudflare and the rule that guest data and secrets never enter Git. No site code yet.

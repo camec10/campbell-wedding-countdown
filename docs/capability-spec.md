@@ -130,6 +130,85 @@ A second widget in the same invitation-card style shows the couple's shared Todo
 | TK-TM-2 | Jul 14, 2027 | “Wedding · Wedding day” |
 | TK-TM-3 | Jul 15, 2027 | “Wedding · 1 day married” |
 
+## Wedding Website
+
+Not a widget. A website for the couple’s guests that rebuilds the look, feel and function of their current Zola site without Zola (Cameron’s request, Dec 21, 2026). This section is the contract for it; the site is built in small steps (see the pull request that added this section) and each step is checked against these rows. The rows describe what a guest sees and what is stored where, not code. The Zola site is the reference for structure and content only: the new site uses its own code, layout files and fonts, and copies no Zola template, script, logo or branding.
+
+The site is not on the approved widget list and INV-2 does not apply to it. Its files live only under `site/` (static pages and assets) and `site/worker/` (the RSVP service). Content that is private to guests is described here by kind, never quoted: this file is public.
+
+### Fixed facts
+
+| ID | Invariant | Pass condition |
+| --- | --- | --- |
+| WS-INV-1 | Wedding facts | Same couple, same days as the Zola site: a multi-day celebration July 12–15, 2027 in Tuscany, Italy, with the wedding itself on Wednesday, July 14, 2027 (agrees with INV-1) |
+| WS-INV-2 | Hosting | Static pages on Cloudflare Pages; the RSVP service on a Cloudflare Worker with a D1 database; the domain bought by Cameron through Cloudflare Registrar. No other host, no database server, no paid service beyond the domain |
+| WS-INV-3 | Nothing private in Git | The repository holds no guest names, contact details, RSVP answers, passcode, API token or other secret, and no phone number, street address or schedule text from the guest site. Guest data and secrets live only in Cloudflare (D1 and Worker secrets). A CI check fails a pull request that adds a guest-list or export file (CSV, XLSX, JSON or SQL dump of guests or RSVPs), a `.env` file, or a line that looks like a token or passcode |
+| WS-INV-4 | Passcode gate | Every guest page and the RSVP require the shared passcode, as the Zola site does. Page content is served by the Worker only after the passcode is accepted, so it is never in the public static files or the repository. Before the passcode a visitor sees only the couple’s names, the passcode box and Submit. A wrong passcode shows a plain error and no content. The passcode is a Worker secret, checked on the server, remembered for the visit in a cookie that is HttpOnly, Secure and SameSite=Lax, and rate limited |
+| WS-INV-5 | No gifts | No registry, no buying, no payments, no marking of items, anywhere. The FAQ answers the registry question in words only |
+| WS-INV-6 | No tracking | No analytics, ad, social or third-party scripts and no cookies other than the passcode cookie. Fonts are self-hosted. The only outside requests a page makes are map links the guest clicks |
+| WS-INV-7 | Free to run | Running the site costs nothing beyond the domain, within Cloudflare’s free plan for a guest list of about 100 people |
+| WS-INV-8 | Search engines | Every page sends `noindex`, and `robots.txt` disallows everything |
+
+### Look and feel
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-LK-1 | Palette | White ground (#FFFFFF), dark gray text and accents (#3E3E3E), no other accent color. The RSVP and other buttons are filled dark gray with white text, square corners, small radius |
+| WS-LK-2 | Type | Headings, the couple’s names and the date in a cursive script, large (names about 110px on desktop); body in a classic serif at 16px with 1.6 line height. Both open-licensed lookalikes of Zola’s fonts, self-hosted, with a readable fallback if they fail |
+| WS-LK-3 | Layout | Centered column, generous white space. A site title in script at the top, the nav row under it, a thin rule under the nav, a footer with a short line and no Zola mention |
+| WS-LK-4 | Responsive | Works from 320px to desktop with no sideways scrolling; below the desktop breakpoint the nav becomes a menu button |
+| WS-LK-5 | Contrast | Every text color reaches 4.5:1 on its background |
+| WS-LK-6 | Photos | Each page that has a hero or photo slot on Zola has one; photos come from Cameron, are resized, have metadata removed and carry alt text. Until supplied, a slot shows plain white, never a broken image |
+| WS-LK-7 | Motion | Little or none; the countdown ticks, nothing else animates, and `prefers-reduced-motion` stops even that |
+
+### Pages
+
+Nav order and labels, as on Zola: Home, Schedule, Guest Accomodation (sic; the spelling is theirs and Cameron may fix it), Wedding Party, Wedding Attire, RSVP, Things To Do, FAQs.
+
+| ID | Page | Pass condition |
+| --- | --- | --- |
+| WS-PG-1 | Nav | The nav shows all eight pages in that order; the current page is underlined; the site title links Home. After the passcode, each page has its own address (`/`, `/schedule`, `/accommodation`, `/wedding-party`, `/attire`, `/rsvp`, `/things-to-do`, `/faqs`) |
+| WS-PG-2 | Home | Hero photo; the two names stacked with an ampersand; the dates and place on one line each; a live countdown in days, hours, minutes and seconds to the start of the celebration (July 12, 2027, 5:00 pm in Tuscany time; stops at zero); an RSVP button to the RSVP page; a “Love Story” section with a subtitle and several paragraphs |
+| WS-PG-3 | Schedule | Events grouped under a heading per day, in time order. Each event shows its name and time, and where given a venue, an address with a Map link (opens Google Maps in a new tab), and an attire note. Each event has “Add to calendar”, which downloads an .ics file with the right date, time, time zone (Europe/Rome), title, location and notes |
+| WS-PG-4 | Guest Accomodation | A single accommodation block: a heading “House Or Rental”, the villa’s name and address, a sentence on who stays there and for how long, and a View link |
+| WS-PG-5 | Wedding Party | A grid of people, each with a photo slot, a name and a role; the two couple members first, then parents, then attendants, in the order Zola uses |
+| WS-PG-6 | Wedding Attire | One block per event with its look name and a line each for ladies and gentlemen (or a single line); a “Visuals to come” note stays until photos are supplied |
+| WS-PG-7 | Things To Do | A ranked list of destinations; each has a number and name, the region, a one-line description, “Main Attractions”, and a View link |
+| WS-PG-8 | FAQs | An accordion, all collapsed at first, opened by click or keyboard, one question per heading. Questions are the ones on Zola today: why elope, expenses, airport, where to stay, getting to the villa, dress code, other events, how to RSVP, photos at the ceremony, registry, contact. Contact lines may link to `sms:` and `tel:` |
+| WS-PG-9 | Content source | All guest-page text, photos and the schedule are stored in Cloudflare (D1 or Worker assets), edited through the admin page or a script run by Cameron, and not in the repository (WS-INV-3). Folder `site/` holds only the layout, styles, scripts and a sample set of made-up content for tests |
+| WS-PG-10 | Not found | An unknown address shows a friendly page with a link Home |
+
+### RSVP
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-RS-1 | Find your party | Step 1 asks for the first and last name of one person, with the example hint and a Continue button. The match ignores case, accents and extra spaces. No match shows a helpful message with a way to contact the couple and never reveals who is on the list; no more than 10 lookups per minute per visitor |
+| WS-RS-2 | Party answers | Step 2 lists everyone in that party. Per person: Accept or Decline for each event the party is invited to (the guest list says which), and a meal or dietary note box. If the couple allow it for that party, a plus-one name can be added |
+| WS-RS-3 | Extra questions | Optional per-party free text: allergies, arrival airport and date, a message to the couple. Which questions appear is set by the couple in the admin page, not in code |
+| WS-RS-4 | Confirm | A review step, then Submit. The guest sees a thank-you with their answers and a Change my RSVP button |
+| WS-RS-5 | Change and deadline | A guest can come back, find themselves again and change answers until the deadline. After the deadline the form is read-only with a contact note. The deadline is a setting; the FAQ’s RSVP deadline text follows it |
+| WS-RS-6 | Storage | Answers go into D1 with a timestamp; each submit replaces that party’s answers; a history of changes is kept. Nothing about RSVPs is written to Git or logs |
+| WS-RS-7 | Safety | Server-side checks only trust the party found in step 1; a party cannot read or change another party; every input is length-limited; the form works without scripts for the name step and fails safe. A confirmation email is not sent (v1) |
+| WS-RS-8 | Accessible form | Every field has a label, errors are announced, the whole flow works by keyboard |
+
+### Admin
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-AD-1 | Sign-in | An admin address behind Cloudflare Access (free plan) allows only Cameron and Jenna’s listed email addresses; no admin password is stored by the site |
+| WS-AD-2 | Guest list | Import guest parties from a CSV the admin uploads in the browser (never committed), edit parties, set which events each party is invited to |
+| WS-AD-3 | RSVP view and export | A table of responses with counts per event (accepted, declined, no reply), and a CSV download |
+| WS-AD-4 | Content and settings | Edit page text, FAQ answers, schedule events, passcode, RSVP deadline and questions without a deploy |
+
+### Checks
+
+| ID | Area | Pass condition |
+| --- | --- | --- |
+| WS-CK-1 | Tests | `npm test` covers the pure logic (name matching, passcode check, .ics output, countdown, the secrets and guest-file check) with made-up data only |
+| WS-CK-2 | CI | A GitHub Actions job (public repo, free runners) runs the tests, builds the site and runs the WS-INV-3 check on every pull request |
+| WS-CK-3 | Deploy | Cloudflare Pages deploys from `main` only; a pull request gets a preview deployment behind the same passcode |
+| WS-CK-4 | Lighthouse | Accessibility and best-practices scores of 95 or more on each page at mobile size, on the sample content |
+
 ## Validation process
 
 Every change runs these steps, and nothing is published until the validator passes it and Cameron has merged the pull request.
