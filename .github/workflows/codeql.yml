@@ -1,0 +1,34 @@
+name: CodeQL
+# Free code scanning on this public repo: finds injection, XSS and unsafe-workflow patterns in JavaScript
+# and in the GitHub workflows themselves. Runs on pull requests to main, on main, and weekly.
+# Results show in the repository's Security tab and as checks on the PR. Never uses repository secrets.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
