@@ -1,0 +1,37 @@
+name: Build change log
+# After every merge to main that touches changelog/, rebuild CHANGELOG.md from the files there and
+# commit it back to main with the workflow's GITHUB_TOKEN. No AI, no plan usage.
+# - Pushes made with GITHUB_TOKEN do not start other workflows, and CHANGELOG.md is outside the
+#   paths filter, so this cannot loop.
+# - This writes to main without a pull request. If a branch ruleset ever requires PRs, give
+#   github-actions[bot] a bypass for this one workflow.
+on:
+  push:
+    branches: [main]
+    paths: ["changelog/**", ".github/scripts/build-changelog.mjs"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-changelog
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .github/scripts/build-changelog.mjs
+      - name: Commit CHANGELOG.md if it changed
+        run: |
+          if git diff --quiet -- CHANGELOG.md; then echo "CHANGELOG.md already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git commit -m "Rebuild CHANGELOG.md from changelog/"
+          git push origin HEAD:main
