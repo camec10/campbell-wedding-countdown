@@ -2,11 +2,11 @@
 
 Claude iOS widgets for our wedding. Only the widgets on the spec's approved list may exist; today they are:
 
-- **Wedding Countdown** (`widget/`): the iPhone Home and Lock Screen widget that counts down to Wednesday, July 14, 2027, then counts the days married.
-- **Wedding Tasks** (`tasks-widget/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
+- **Wedding Countdown** (`widgets/countdown/`): the iPhone Home and Lock Screen widget that counts down to Wednesday, July 14, 2027, then counts the days married.
+- **Wedding Tasks** (`widgets/tasks/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
 
-- `widget/widget.js`, `widget/widget.json`: the Wedding Countdown source, copied from its live Claude widget artifact.
-- `tasks-widget/`: the Wedding Tasks source, added with its first pull request together with its spec section, tests and `test/render-tasks.mjs`.
+- `widgets/countdown/widget.js`, `widgets/countdown/widget.json`: the Wedding Countdown source, copied from its live Claude widget artifact.
+- `widgets/tasks/`: the Wedding Tasks source, added with its first pull request together with its spec section, tests and `test/render-tasks.mjs`.
 - `docs/capability-spec.md`: the approved widget list and every capability of each widget, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
 - `changelog/`: one file per pull request for every change to the widgets, the spec or the validator, with the published widget version. `CHANGELOG.md` holds the older rows. Either kind of pull request may add an entry.
 - `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
@@ -34,7 +34,7 @@ Work on a branch and open a pull request to `main`.
 
 There are two kinds of pull request, and they are never mixed:
 
-- **Feature PR:** widget code (the folders on the spec's approved widget list, today `widget/` and `tasks-widget/`, plus `assets/` and any `widget.js` or `widget.json`) together with the spec rows and tests the change deliberately alters. The validator checks it against the spec and also looks for loosened tests. It merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`, and Cameron merges it.
+- **Feature PR:** widget code (the folders on the spec's approved widget list, today `widgets/countdown/` and `widgets/tasks/`, plus `assets/` and any `widget.js` or `widget.json`) together with the spec rows and tests the change deliberately alters. The validator checks it against the spec and also looks for loosened tests. It merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`, and Cameron merges it.
 - **Validator PR:** only the judge: the validator agent (`.claude/agents/`), everything in `.github/` (workflows, CODEOWNERS, the separation script), `package.json` (which defines `npm test`) and the spec's approved widget list, since adding a widget needs Cameron's deliberate yes. Nothing else goes in it. Cameron reviews it personally; a validator verdict on it is only a second opinion. It merges when Spec checks are green and Cameron has approved it.
 
 The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes widget files together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so with branch protection on, those changes need Cameron's own approval.

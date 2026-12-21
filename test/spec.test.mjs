@@ -50,7 +50,7 @@ const ALLOWED_WIDGETS = (() => {
 })();
 test("INV-2 only widgets on the approved list exist in the repo", async () => {
   const { readdirSync, existsSync } = await import("node:fs");
-  assert.deepEqual(ALLOWED_WIDGETS.widget, "Wedding Countdown", "the approved list names Wedding Countdown in widget/");
+  assert.deepEqual(ALLOWED_WIDGETS["widgets/countdown"], "Wedding Countdown", "the approved list names Wedding Countdown in widgets/countdown/");
   const root = new URL("../", import.meta.url);
   const found = [];
   const scan = (dir, rel) => {
@@ -74,7 +74,7 @@ test("INV-2 only widgets on the approved list exist in the repo", async () => {
   }
   for (const [folder, name] of Object.entries(ALLOWED_WIDGETS)) {
     const json = new URL(`${folder}/widget.json`, root);
-    if (folder !== "widget" && !existsSync(new URL(`${folder}/`, root))) continue; // a listed widget not built yet
+    if (folder !== "widgets/countdown" && !existsSync(new URL(`${folder}/`, root))) continue; // a listed widget not built yet
     assert.ok(existsSync(json), `${folder}/widget.json exists`);
     assert.ok(existsSync(new URL(`${folder}/widget.js`, root)), `${folder}/widget.js exists`);
     assert.equal(JSON.parse(readFileSync(json, "utf8")).name, name, `${folder}/widget.json is named ${name}`);

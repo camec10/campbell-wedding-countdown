@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
-const root = new URL("../widget/", import.meta.url);
+const root = new URL("../widgets/countdown/", import.meta.url);
 export const widgetSource = readFileSync(new URL("widget.js", root), "utf8");
 export const widgetJson = JSON.parse(readFileSync(new URL("widget.json", root), "utf8"));
-const tasksRoot = new URL("../tasks-widget/", import.meta.url);
+const tasksRoot = new URL("../widgets/tasks/", import.meta.url);
 export const tasksSource = readFileSync(new URL("widget.js", tasksRoot), "utf8");
 export const tasksJson = JSON.parse(readFileSync(new URL("widget.json", tasksRoot), "utf8"));
 
@@ -40,7 +40,7 @@ export function loadWidget() {
 }
 
 /**
- * Loads tasks-widget/widget.js with a stand-in Todoist connector. `tools` maps a tool name to
+ * Loads widgets/tasks/widget.js with a stand-in Todoist connector. `tools` maps a tool name to
  * a function (input) => result data; every call is recorded in `calls`.
  */
 export function loadTasksWidget(tools = {}) {
@@ -54,7 +54,7 @@ export function loadTasksWidget(tools = {}) {
   const sandbox = { ...VIEWS, connector, Intl, Date, Math, JSON, Map, Array, String, Number, Object, isNaN, encodeURIComponent };
   vm.createContext(sandbox);
   vm.runInContext(tasksSource, sandbox, { filename: fileURLToPath(new URL("widget.js", tasksRoot)) });
-  if (!sandbox.widget) throw new Error("tasks-widget/widget.js did not define `widget`");
+  if (!sandbox.widget) throw new Error("widgets/tasks/widget.js did not define `widget`");
   return { widget: sandbox.widget, calls };
 }
 export const SIZES = { small: [162, 162], medium: [342, 162], large: [342, 358], extraLarge: [342, 554], extraWide: [742, 358], circular: [58, 58], rectangular: [148, 58], inline: [200, 20] };
