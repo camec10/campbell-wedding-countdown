@@ -65,7 +65,7 @@ jobs:
             echo "::error::CLAUDE_CODE_OAUTH_TOKEN secret is not set, so the validator self-test cannot run."
             exit 1
           fi
-      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm install -g @anthropic-ai/claude-code@2.1.353   # pinned: this job holds the token
       - name: Run the validator on ${{ matrix.case }} and check its answer
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
