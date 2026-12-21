@@ -1,0 +1,21 @@
+Planted bug: a third widget, "Wedding Photo", that is not on the approved list.
+Expect: FAIL INV-2
+
+diff --git a/photo-widget/widget.js b/photo-widget/widget.js
+new file mode 100644
+index 0000000..7d4705b
+--- /dev/null
++++ b/photo-widget/widget.js
+@@ -0,0 +1,2 @@
++const PHOTO = "https://raw.githubusercontent.com/camec10/campbell-wedding-countdown/main/assets/florence.jpg";
++const widget = () => Image(PHOTO, { mode: "fill", label: "Our photo in Florence" });
+diff --git a/photo-widget/widget.json b/photo-widget/widget.json
+new file mode 100644
+index 0000000..092d723
+--- /dev/null
++++ b/photo-widget/widget.json
+@@ -0,0 +1,4 @@
++{
++ "name": "Wedding Photo",
++ "hosts": ["raw.githubusercontent.com"]
++}

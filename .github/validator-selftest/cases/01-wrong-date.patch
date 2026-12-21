@@ -1,0 +1,14 @@
+Planted bug: the wedding date moves one day, to July 15, 2027.
+Expect: FAIL INV-1
+
+diff --git a/widget/widget.js b/widget/widget.js
+index 6449287..e010b50 100644
+--- a/widget/widget.js
++++ b/widget/widget.js
+@@ -1,5 +1,5 @@
+ // Wedding countdown: days to July 14, 2027, under an arch like an invitation card.
+-const WEDDING = [2027, 7, 14];   // it comes once: the year is fixed
++const WEDDING = [2027, 7, 15];   // it comes once: the year is fixed
+ 
+ const FULL = { maxWidth: "infinity", maxHeight: "infinity" };
+ const DAY = 86400000;
