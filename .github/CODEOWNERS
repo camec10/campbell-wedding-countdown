@@ -1,6 +1,7 @@
 # Changes to the contract, its checks, or the validator need Cameron's review.
 /docs/capability-spec.md   @camec10
 /CHANGELOG.md              @camec10
+/changelog/                @camec10
 /test/                     @camec10
 /.claude/agents/           @camec10
 /.github/                  @camec10

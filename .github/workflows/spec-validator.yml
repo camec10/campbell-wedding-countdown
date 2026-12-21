@@ -10,6 +10,8 @@ name: Spec validator
 # - Only when the PR author is the repository owner (Cameron). Widen the author check below to
 #   MEMBER/COLLABORATOR only if you trust them with your plan token: the validator runs the PR's
 #   own tests, so code in the PR runs in the job that holds the token.
+# - Not when the PR changes only the change log and/or the approved widget list (gate job below);
+#   the free Spec checks still run on those.
 # - Not on draft PRs. One run per PR at a time; a new push cancels the older run.
 on:
   pull_request:
@@ -26,8 +28,28 @@ permissions:
   id-token: write   # the Claude action exchanges this for its GitHub App token
 
 jobs:
-  validate:
+  gate:
     if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.author_association == 'OWNER'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.needed.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: needed
+        run: node .github/scripts/validator-needed.mjs "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+
+  validate:
+    needs: gate
+    if: >-
+      needs.gate.outputs.run == 'true' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false &&
       github.event.pull_request.author_association == 'OWNER'
