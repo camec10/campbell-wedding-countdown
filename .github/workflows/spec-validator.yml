@@ -10,7 +10,10 @@ name: Spec validator
 # - Only when the PR author is the repository owner (Cameron). Widen the author check below to
 #   MEMBER/COLLABORATOR only if you trust them with your plan token: the validator runs the PR's
 #   own tests, so code in the PR runs in the job that holds the token.
-# - Not when the PR changes only the change log and/or the approved widget list (gate job below);
+# - Not when the PR changes only the change log, the approved widget list and/or validator-side files
+#   (.claude/agents/, .github/, package.json, CLAUDE.md): on a validator PR the validator would be
+#   judging its own rules. The self-test (validator-selftest.yml) covers the agent file and Cameron
+#   reviews it personally. Feature PRs always get the regular run (gate job below);
 #   the free Spec checks still run on those. The gate then posts a plain "VERDICT: SKIPPED" comment
 #   with the reason and the changed files, so every PR shows a verdict line (no AI involved).
 # - Not on draft PRs. One run per PR at a time; a new push cancels the older run.

@@ -1,7 +1,10 @@
 // Decides whether the AI spec validator needs to run on a pull request.
 // Usage: node .github/scripts/validator-needed.mjs <base-sha> <head-sha>
 // Prints `run=false` (and a reason) when the pull request changes only the change log
-// (CHANGELOG.md, changelog/) and/or the spec's approved widget list; otherwise `run=true`.
+// (CHANGELOG.md, changelog/), the spec's approved widget list, and/or validator-side files
+// (a validator PR: .claude/agents/, .github/, package.json, CLAUDE.md); otherwise `run=true`.
+// The regular validator would only be judging its own rules on a validator PR, so it is skipped there;
+// the self-test (validator-selftest.yml) covers changes to the agent file and Cameron reviews the PR.
 // With $GITHUB_OUTPUT set, it also writes `run=...` there. With $VERDICT_FILE set and the validator
 // skipped, it writes a "VERDICT: SKIPPED" comment body (reason and changed files) to that path.
 // The free tests still run either way. The decision itself is `decide()`, unit-tested in
@@ -13,6 +16,8 @@ import { fileURLToPath } from "node:url";
 export const SPEC = "docs/capability-spec.md";
 export const HEADER = "| Widget | Files in the repository |";
 export const isLog = f => f === "CHANGELOG.md" || f.startsWith("changelog/");
+export const isValidatorSide = f =>
+  f.startsWith(".claude/agents/") || f.startsWith(".github/") || f === "package.json" || f === "CLAUDE.md";
 
 // The spec text with the approved widget table's rows removed.
 export function specWithoutList(text) {
@@ -27,17 +32,19 @@ export function specWithoutList(text) {
 // changed: file paths. readSpec(side): the spec text at "base" or "head" (may throw).
 // Returns { run, reason }.
 export function decide(changed, readSpec) {
-  const rest = changed.filter(f => !isLog(f));
   if (changed.length === 0) return { run: false, reason: "no files changed" };
+  const rest = changed.filter(f => !isLog(f));
   if (rest.length === 0) return { run: false, reason: "only the change log changed" };
-  if (rest.length === 1 && rest[0] === SPEC) {
+  const other = rest.filter(f => !isValidatorSide(f));
+  if (other.length === 1 && other[0] === SPEC) {
     try {
-      if (specWithoutList(readSpec("base")) === specWithoutList(readSpec("head"))) {
-        return { run: false, reason: "only the change log and/or the approved widget list changed" };
-      }
-    } catch { /* spec missing on one side: be safe and run the validator */ }
+      if (specWithoutList(readSpec("base")) !== specWithoutList(readSpec("head"))) return { run: true, reason: "" };
+    } catch { return { run: true, reason: "" }; } // spec missing on one side: be safe and run the validator
+  } else if (other.length > 0) return { run: true, reason: "" };
+  if (rest.some(isValidatorSide)) {
+    return { run: false, reason: "validator pull request (the validator does not judge its own rules; the self-test covers the agent file and Cameron reviews it)" };
   }
-  return { run: true, reason: "" };
+  return { run: false, reason: "only the change log and/or the approved widget list changed" };
 }
 
 export function skippedComment(reason, changed, sha) {

@@ -26,9 +26,23 @@ test("run: spec change outside the approved list", () => {
 });
 test("run: any other file, alone or with the change log", () => {
   for (const files of [["widget/widget.js"], ["test/spec.test.mjs", "changelog/2026-12-21-x.md"],
-    ["README.md"], [".github/workflows/spec.yml"], [SPEC, "widget/widget.js"], ["changelogs/x.md"]]) {
+    ["README.md"], [SPEC, "widget/widget.js"], ["changelogs/x.md"]]) {
     assert.equal(decide(files, reader(A, A)).run, true, files.join());
   }
+});
+test("skip: validator PRs (agent, workflows, package.json, CLAUDE.md, approved list), with or without the change log", () => {
+  for (const files of [[".claude/agents/spec-validator.md"], [".github/workflows/spec.yml"], [".github/scripts/separation.mjs", "changelog/x.md"],
+    ["package.json"], ["CLAUDE.md", "changelog/x.md"], [".claude/agents/spec-validator.md", ".github/validator-selftest/run.mjs"]]) {
+    const r = decide(files, reader(A, A));
+    assert.equal(r.run, false, files.join());
+    assert.match(r.reason, /validator pull request/);
+  }
+  assert.equal(decide([SPEC, ".github/CODEOWNERS"], reader(A, B)).run, false);
+});
+test("run: a validator-side file mixed with a feature file or a non-list spec change", () => {
+  assert.equal(decide([".github/workflows/spec.yml", "widget/widget.js"], reader(A, A)).run, true);
+  assert.equal(decide([".claude/agents/spec-validator.md", "test/spec.test.mjs"], reader(A, A)).run, true);
+  assert.equal(decide([SPEC, "package.json"], reader(A, A.replace("text", "new rule"))).run, true);
 });
 test("run: spec unreadable on either side is treated as needing the validator", () => {
   const boom = () => { throw new Error("missing"); };
