@@ -80,7 +80,7 @@ function runCase(c) {
     ].join("\n");
     let said = "";
     try {
-      said = execFileSync("claude", ["-p", prompt, "--model", process.env.SELFTEST_MODEL || "claude-opus-5-5", "--max-turns", "60", "--allowedTools", TOOLS],
+      said = execFileSync("claude", ["-p", prompt, "--model", process.env.SELFTEST_MODEL || "claude-sonnet-5-5", "--max-turns", "60", "--allowedTools", TOOLS],
         { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 40 * 60 * 1000, maxBuffer: 1 << 26 });
     } catch (e) {
       said = String(e.stdout || "");
