@@ -42,7 +42,7 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
 /* Narrow screens: a hamburger button at the top right slides the menu in from the right (WS-LK-4).
    Only when scripts run, so the nav is never lost. */
 @media (max-width: 899px) {
-  .site-header { position: relative; }
+  .site-header { position: relative; padding-left: 64px; padding-right: 64px; } /* the title wraps clear of the menu button */
   .js .menu-button { display: block; position: absolute; top: 20px; right: 12px; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; cursor: pointer; }
   .menu-bars, .menu-bars::before, .menu-bars::after { position: absolute; left: 10px; width: 24px; height: 2px; background: var(--ink); content: ""; }
   .menu-bars { top: 21px; }

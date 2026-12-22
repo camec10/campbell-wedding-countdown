@@ -24,7 +24,7 @@ test("WS-PG-1/WS-PG-12: the pages in order (seven while Wedding Party is switche
     const links = [...html.matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a><\/li>/g)];
     assert.deepEqual(links.map(m => m[3]), PAGES.map(q => q.nav), p.path);
     assert.deepEqual(links.filter(m => m[2]).map(m => m[1]), [p.path], `current page on ${p.path}`);
-    assert.match(html, /<a class="site-title" href="\/">/);
+    assert.match(html, /<a class="site-title" href="\/">The Campbell Wedding<\/a>/);
   }
 });
 
