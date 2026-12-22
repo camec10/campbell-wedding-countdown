@@ -196,8 +196,8 @@ test("WS-AD-11: the list is the kinds the site uses, and the standard look in it
   // Every selector the Style screen changes still exists in the stylesheet, so a renamed class can't silently stop working.
   for (const k of KINDS) for (const p of k.parts) for (const sel of p.sel) {
     if (sel.startsWith(":where(main)")) continue;
-    const bare = sel.replace(/:not\([^)]*\)/g, "").replace(/^#site-nav a$/, "#site-nav a").trim();
-    assert.ok(STYLE_CSS.includes(bare.split(" ").slice(-1)[0].replace(/^#site-nav$/, "#site-nav")) || STYLE_CSS.includes(bare), `${k.key}: ${sel}`);
+    const bare = sel.replace(/:not\([^)]*\)/g, "").trim();
+    assert.ok(STYLE_CSS.includes(bare) || STYLE_CSS.includes(bare.split(" ").slice(-1)[0]), `${k.key}: ${sel}`);
   }
   // Today's defaults: script for the titles, gold bold for the Schedule dates, Cinzel elsewhere, Cormorant for paragraphs.
   assert.match(STYLE_CSS, /\.page-title \{ font: 400 [^;]*var\(--script\)/);
