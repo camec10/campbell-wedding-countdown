@@ -139,6 +139,6 @@ test("WS-PG-15: the menu script adds a Vendors link after Things To Do only when
 test("WS-LK-2: typed text and the admin pages stay in a plain serif, not Cinzel", () => {
   const css = read("style.css");
   assert.match(css, /--plain: Georgia/);
-  assert.match(css, /input, textarea, select \{ font-family: var\(--plain\)/);
+  assert.match(css, /input:not\(#_\), textarea:not\(#_\), select:not\(#_\) \{ font-family: var\(--plain\)/);
   assert.match(css, /main:has\(\.admin-bar\)[^{]*\{[^}]*--serif: var\(--plain\)/);
 });

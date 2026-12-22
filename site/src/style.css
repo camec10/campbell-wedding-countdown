@@ -216,5 +216,6 @@ fieldset.guest label { margin-right: 24px; }
 .vendor-photo { height: auto; }
 
 /* Cinzel draws lowercase as small capitals, so text a person types or checks stays in a plain serif: every box a guest types in and the admin pages (WS-LK-2). */
-input, textarea, select { font-family: var(--plain); }
+/* :not(#_) raises the specificity above the form rules that say font: inherit. */
+input:not(#_), textarea:not(#_), select:not(#_) { font-family: var(--plain); }
 main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --serif: var(--plain); --sans: var(--plain); font-family: var(--plain); }
