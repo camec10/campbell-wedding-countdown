@@ -142,3 +142,19 @@ test("WS-LK-3/WS-PG-10: the not-found page (a 404 from the static files) gets th
   assert.equal(r.status, 404);
   assert.match(await r.text(), /<img class="header-crest [^"]*" src="\/api\/crest" alt="Our crest">/);
 });
+
+test("WS-LK-4: the open menu shows the crest at its top right when one is uploaded, nothing when none, and the close button stays", async () => {
+  const s = await setup();
+  const cookie = await s.guest();
+  const menu = async () => (await (await s.call("/api/rsvp/new", { cookie })).text());
+  const before = await menu();
+  assert.doesNotMatch(before, /menu-crest/, "no crest uploaded: no picture, no marker left over");
+  assert.match(before, /class="menu-close"/);
+  await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "Our crest", now: NOW });
+  const after = await menu();
+  assert.match(after, /<img class="menu-crest" src="\/api\/crest" alt="" aria-hidden="true">/);
+  assert.ok(after.indexOf("menu-close") < after.indexOf('class="menu-crest"') && after.indexOf('class="menu-crest"') < after.indexOf('class="menu-head"'));
+  const css = (await import("node:fs")).readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.js \.menu-crest \{[^}]*position: absolute; top: 76px; right: 32px/, "pinned under the close button, top right");
+  assert.match(css, /\.menu-button, \.menu-close, \.menu-head, \.menu-crest \{ display: none; \}/, "hidden on desktop and without scripts");
+});

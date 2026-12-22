@@ -49,6 +49,10 @@ export const crestHeader = list => list.length
   ? `<a class="site-title crest-link" href="/"><img class="header-crest fx-${step(list[0].focus?.x ?? 50)} fy-${step(list[0].focus?.y ?? 50)}" src="/api/crest" alt="${esc(list[0].alt || "")}"></a>`
   : `<a class="site-title" href="/">${esc(SITE_TITLE)}</a>`;
 
+// The crest in the top right of the open mobile menu (WS-LK-4): decorative (the page's own crest or title already names the site), nothing when none is uploaded.
+export const menuCrest = list => list.length
+  ? `<img class="menu-crest" src="/api/crest" alt="" aria-hidden="true">` : "";
+
 // An accommodation block's photos (the Villa, WS-PG-4): nothing with none, one plain picture with one, and with more the first as the
 // big picture over a row of small ones. Without scripts each small one is a link that opens its photo; the page script
 // (gallery.js) makes a tap show it in the big spot instead.
@@ -78,6 +82,7 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
     if (slot === "home") return carousel(list, names);
     if (slot === "map") return mapPhoto(list);
     if (slot === "crest") return crestHeader(list);
+    if (slot === "menu-crest") return menuCrest(bySlot.crest || []);
     if (slot === "monogram") return footerMonogram(list);
     if (slot === "home-crest") return homeCrest(bySlot.crest || [], names);
     if (slot.startsWith("party:")) return partyPhoto(list);
@@ -90,5 +95,5 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
 }
 
 // The slots a page asks for (so the Worker reads only those).
-export const slotsIn = html => [...new Set([...html.matchAll(MARKER)].map(m => m[1] === "home-crest" ? "crest" : m[1]))].filter(s => s !== "attire-note");
+export const slotsIn = html => [...new Set([...html.matchAll(MARKER)].map(m => m[1] === "home-crest" || m[1] === "menu-crest" ? "crest" : m[1]))].filter(s => s !== "attire-note");
 export const hasMarkers = html => /<!--photos:/.test(html);

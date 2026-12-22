@@ -27,6 +27,7 @@ export function layout({ title, body, current = null, scripts = [], bare = false
   ${bare ? "" : `<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></button>
   <nav id="site-nav" aria-label="Main">
     <button class="menu-close" type="button" aria-label="Close menu"><span aria-hidden="true">&times;</span></button>
+    <!--photos:menu-crest-->
     <div class="menu-head"><p class="menu-name">${esc(MENU_NAME)}</p><p>${esc(MENU_DATES)}</p><p>${esc(MENU_PLACE)}</p></div>
     <ul>
       ${nav}
