@@ -9,6 +9,8 @@ import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
+import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS } from "./details.mjs";
+import { detailsPage } from "./details-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 
 const BODY_MAX = 110000;
@@ -44,6 +46,11 @@ async function passcodeScreen(env, { notice = "", error = "", status = 200 } = {
   return page(passcodePage({ gate: await loadGate(env.DB), bar: views.bar("passcode"), notice, error }), status, "Passcode");
 }
 
+// The Site details screen (WS-AD-6).
+async function detailsScreen(env, opts = {}) {
+  return page(detailsPage({ lists: await loadDetails(env.DB), ...opts }), opts.status ?? 200, "Site details");
+}
+
 // Handles one /api/admin request. Returns a Response. `deps` lets tests supply the Access signing keys.
 export async function handleAdmin(request, env, now, deps = {}) {
   const url = new URL(request.url);
@@ -57,6 +64,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     if (path === "/api/admin/responses") return responsesScreen(env, now, { filter: url.searchParams.get("filter") === "noreply" ? "noreply" : "", notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/responses.csv") return file(responsesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="responses.csv"' });
     if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/details") return detailsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/passcode") return passcodeScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin") return redirect("/api/admin/guests");
     if (path === "/api/admin/admin.js") return file(ADMIN_JS, "text/javascript; charset=utf-8");
@@ -101,6 +109,18 @@ export async function handleAdmin(request, env, now, deps = {}) {
   if (path === "/api/admin/settings") {
     const res = await saveSettings(env.DB, { deadline: String(body.deadline ?? ""), contact: body.contact });
     return res.error ? settingsScreen(env, { error: res.error, typed: body, status: 400 }) : redirect("/api/admin/settings?done=settings");
+  }
+  if (path === "/api/admin/details/import") {
+    const res = await importDetails(env.DB, String(body.json ?? ""));
+    return res.error ? detailsScreen(env, { error: res.error, importText: String(body.json ?? ""), status: 400 }) : redirect("/api/admin/details?done=imported_details");
+  }
+  const section = /^\/api\/admin\/details\/([a-z]+)$/.exec(path)?.[1];
+  if (section && FIELDS[section]) {
+    const rows = rowsFromForm(section, body);
+    const res = cleanSection(section, rows);
+    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: rows.filter(r => Object.values(r).some(v => String(v).trim())) }, status: 400 });
+    await saveSection(env.DB, section, res.list);
+    return redirect("/api/admin/details?done=details");
   }
   if (path === "/api/admin/passcode") {
     const res = await savePasscode(env.DB, body.passcode, now);

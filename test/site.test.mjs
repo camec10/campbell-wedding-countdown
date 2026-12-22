@@ -8,12 +8,14 @@ import { build } from "../site/build.mjs";
 import { PAGES } from "../site/pages.mjs";
 
 const out = build(mkdtempSync(join(tmpdir(), "site-")));
+// The pages the static build writes: Schedule, Guest Accommodation and Wedding Party are served by the Worker from the admin details (WS-AD-6).
+const BUILT = PAGES.filter(p => !["/schedule", "/accommodation", "/wedding-party"].includes(p.path));
 const read = f => readFileSync(join(out, f), "utf8");
 
 test("WS-PG-1: eight pages in order, each at its own address, site title links Home", () => {
   assert.deepEqual(PAGES.map(p => p.path), ["/", "/schedule", "/accommodation", "/wedding-party", "/attire", "/rsvp", "/things-to-do", "/faqs"]);
   assert.deepEqual(PAGES.map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Party", "Wedding Attire", "RSVP", "Things To Do", "FAQs"]);
-  for (const p of PAGES) {
+  for (const p of BUILT) {
     const html = read(p.file);
     const links = [...html.matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a><\/li>/g)];
     assert.deepEqual(links.map(m => m[3]), PAGES.map(q => q.nav), p.path);
@@ -27,14 +29,14 @@ test("WS-PG-10: the not-found page has a link Home", () => {
 });
 
 test("WS-INV-8: every page says noindex, robots.txt disallows all, headers say noindex", () => {
-  for (const f of [...PAGES.map(p => p.file), "404.html"]) assert.match(read(f), /<meta name="robots" content="noindex/, f);
+  for (const f of [...BUILT.map(p => p.file), "404.html"]) assert.match(read(f), /<meta name="robots" content="noindex/, f);
   assert.match(read("robots.txt"), /^User-agent: \*\nDisallow: \/\n/);
   assert.match(read("_headers"), /X-Robots-Tag: noindex/);
 });
 
 test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files", () => {
   const css = read("style.css");
-  for (const f of [...PAGES.map(p => p.file), "404.html", "style.css", "menu.js"])
+  for (const f of [...BUILT.map(p => p.file), "404.html", "style.css", "menu.js"])
     assert.doesNotMatch(read(f).replace(/<a [^>]*href="https?:[^"]*" target="_blank" rel="noopener">/g, ""), /(src|href)=["']https?:|url\(["']?https?:|@import/i, f); // only links a guest clicks may leave the site (WS-INV-6)
   const files = [...css.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)].map(m => m[1]);
   assert.equal(files.length, 4);
@@ -78,7 +80,7 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
 });
 
 test("WS-LK-6: a photo slot shows plain white, never a broken image", () => {
-  for (const p of PAGES) assert.doesNotMatch(read(p.file), /<img/);
+  for (const p of BUILT) assert.doesNotMatch(read(p.file), /<img/);
 });
 
 test("WS-SC-2: security headers on every page, and no inline script or style", () => {
@@ -88,7 +90,7 @@ test("WS-SC-2: security headers on every page, and no inline script or style", (
     /Referrer-Policy: /, /Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(\)/]) assert.match(h, re);
   assert.ok(Number(h.match(/max-age=(\d+)/)[1]) >= 31536000);
   assert.doesNotMatch(h, /unsafe-inline|unsafe-eval/);
-  for (const f of [...PAGES.map(p => p.file), "404.html"]) {
+  for (const f of [...BUILT.map(p => p.file), "404.html"]) {
     const html = read(f);
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, `${f}: inline script`);
     assert.doesNotMatch(html, /\sstyle=|<style|\son[a-z]+=/i, `${f}: inline style or handler`);

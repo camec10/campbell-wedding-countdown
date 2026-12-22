@@ -1,7 +1,7 @@
 // HTML for the RSVP pages (WS-RS-1 to WS-RS-5, WS-RS-8). Pure functions returning page bodies.
 // Every guest-supplied or guest-list value goes through esc(): it is text, never HTML (WS-SC-3).
 import { esc } from "./layout.mjs";
-import { CELEBRATION, EVENTS } from "../content/events.mjs";
+import { CELEBRATION } from "../content/site.mjs";
 
 export const DIETARY_MAX = 800;
 const NOT_FOUND = "If none of these are you, please reach out to the couple to see exactly how they entered your details.";
@@ -34,8 +34,8 @@ export const lookupNotFound = () => lookupStep({ message: NOT_FOUND });
 export const lookupSlowDown = seconds => lookupStep({ error: `Too many tries. Please wait about ${Math.max(1, Math.ceil(seconds / 60))} minute${seconds > 60 ? "s" : ""} and try again.` });
 
 // The card that says the answer covers the whole celebration (WS-RS-2).
-function celebrationCard() {
-  const events = EVENTS.map(day => `<h3>${esc(day.day)}</h3><ul>${day.items.map(e => `<li>${esc(e.time)} · ${esc(e.name)}</li>`).join("")}</ul>`).join("");
+function celebrationCard(days = []) {
+  const events = days.map(day => `<h3>${esc(day.day)}</h3><ul>${day.items.map(e => `<li>${esc(e.time)} · ${esc(e.name)}</li>`).join("")}</ul>`).join("");
   return `<section class="card" aria-labelledby="whole-stay">
 <h2 id="whole-stay">Your RSVP covers the whole celebration, ${esc(CELEBRATION.dates)}</h2>
 <p>${esc(CELEBRATION.place)}</p>${events}
@@ -50,7 +50,7 @@ const closedNotice = (closedOn, contactLines = []) => contactLines.length
 const forgetForm = `<form method="post" action="/api/rsvp/forget"><button class="link-button" type="submit">Not you? Search again</button></form>`;
 
 // The answer form. guests: [{ id, name }]; answers: { [guestId]: true|false }; error shown above the form.
-export function answerForm({ guests, answers = {}, dietary = "", error = "", deadlineText = "" }) {
+export function answerForm({ guests, answers = {}, dietary = "", error = "", deadlineText = "", days = [] }) {
   const rows = guests.map(g => {
     const a = answers[g.id];
     return `<fieldset class="guest">
@@ -60,7 +60,7 @@ export function answerForm({ guests, answers = {}, dietary = "", error = "", dea
 </fieldset>`;
   }).join("\n");
   return `<h1 class="page-title">RSVP</h1>
-${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}${celebrationCard()}
+${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}${celebrationCard(days)}
 ${deadlineText ? `<p class="hint">${esc(deadlineText)}</p>` : ""}<form class="rsvp-form" method="post" action="/api/rsvp">
 ${rows}
 <section class="shaded" aria-labelledby="couple-asks">
@@ -75,7 +75,7 @@ ${forgetForm}`;
 }
 
 // "Your RSVP Response" (WS-RS-4). canEdit: false after the deadline (WS-RS-5).
-export function summary({ guests, answers, dietary = "", canEdit, closedOn = "", contactLines = [], justSaved = false }) {
+export function summary({ guests, answers, dietary = "", canEdit, closedOn = "", contactLines = [], justSaved = false, days = [] }) {
   const mark = (g) => answers[g.id] === true
     ? `<span class="status yes"><span aria-hidden="true">✓</span> Will Attend</span>`
     : answers[g.id] === false
@@ -86,7 +86,7 @@ export function summary({ guests, answers, dietary = "", canEdit, closedOn = "",
     ? `<p><a class="button" href="/api/rsvp/edit">Edit RSVP</a></p>`
     : closedNotice(closedOn, contactLines);
   return `<h1 class="page-title">Your RSVP Response</h1>
-${justSaved ? `<p class="notice" role="status">Thank you! Your RSVP is saved.</p>` : ""}${celebrationCard()}
+${justSaved ? `<p class="notice" role="status">Thank you! Your RSVP is saved.</p>` : ""}${celebrationCard(days)}
 <ul class="answers">
 ${rows}
 </ul>

@@ -7,6 +7,7 @@ import { loadParty, openStatus, checkAnswers, saveResponse, deadlineSetting, con
 import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
+import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
@@ -61,9 +62,10 @@ async function rsvpRoute(request, env, now, { edit = false, justSaved = false } 
   const party = await currentParty(request, env, now);
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
-  if (party.answered && !edit) return page(views.summary({ guests: party.guests, answers: party.answers, dietary: party.dietary, canEdit: open, closedOn, contactLines, justSaved }), 200, {}, "Your RSVP Response");
+  const days = toDays((await loadDetails(env.DB)).events);
+  if (party.answered && !edit) return page(views.summary({ guests: party.guests, answers: party.answers, dietary: party.dietary, canEdit: open, closedOn, contactLines, justSaved, days }), 200, {}, "Your RSVP Response");
   if (!open) return party.answered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
-  return page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary }));
+  return page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary, days }));
 }
 
 // POST /api/rsvp: save the answers (a form post, or JSON {answers: {"<guestId>": true|false}, dietary}).
@@ -75,11 +77,12 @@ async function submitRoute(request, env, now) {
   if (!open) return kind === "json" ? json({ error: "closed" }, 403) : page(views.closedNoAnswer(closedOn, contactLines), 403);
 
   const body = await readBody(request, kind);
-  if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary, error: "Something went wrong. Please try again." }), 400);
+  const days = kind === "json" ? [] : toDays((await loadDetails(env.DB)).events);
+  if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary, days, error: "Something went wrong. Please try again." }), 400);
   const picked = kind === "json" ? body.answers : Object.fromEntries(party.guests.map(g => [g.id, body[`g${g.id}`] === "yes" ? true : body[`g${g.id}`] === "no" ? false : undefined]));
   const checked = checkAnswers(party, picked, body.dietary);
   if (checked.error) return kind === "json" ? json({ error: "invalid", message: checked.error }, 400)
-    : page(views.answerForm({ guests: party.guests, answers: checked.answers, dietary: typeof body.dietary === "string" ? body.dietary.slice(0, 2000) : "", error: checked.error }), 400);
+    : page(views.answerForm({ guests: party.guests, answers: checked.answers, dietary: typeof body.dietary === "string" ? body.dietary.slice(0, 2000) : "", days, error: checked.error }), 400);
   await saveResponse(env.DB, party, checked.answers, checked.dietary, now);
   return kind === "json" ? json({ ok: true }) : redirect("/api/rsvp?saved=1");
 }
@@ -168,6 +171,7 @@ export async function handleSite(request, env, now = Math.floor(Date.now() / 100
     return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
   }
   if (path.startsWith("/api/")) return handle(request, env, now, deps);
+  if (isDetailsPath(path)) return detailsResponse(env.DB, path, request.method);
   return origin(request);
 }
 

@@ -5,13 +5,13 @@ import { whenLabel, nudgeNames, MAX_REOPEN_DAYS } from "./responses.mjs";
 
 // Fixed notices shown after an action (never text taken from the address bar).
 export const NOTICES = { added: "Party added.", saved: "Party saved.", deleted: "Party deleted.", imported: "Parties added.",
-  reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved." };
+  reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved.", details: "Saved.", imported_details: "Details imported." };
 
 // The line-per-guest text of a party, as shown in its text box ("Name | alternate spelling").
 const partyText = p => p.guests.map(g => [g.name, ...g.spellings].join(" | ")).join("\n");
 
 // Top bar linking the admin screens.
-export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["guests", "Guests"], ["responses", "Responses"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
+export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["guests", "Guests"], ["responses", "Responses"], ["details", "Site details"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
   `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 // The Guests screen: add form, import link, export link and one editable row per party.

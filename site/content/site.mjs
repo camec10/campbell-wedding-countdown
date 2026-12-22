@@ -19,3 +19,6 @@ export const HOME = {
     ],
   },
 };
+
+// The dates and place on the RSVP card (WS-RS-2): the same public lines as the Home page.
+export const CELEBRATION = { dates: HOME.dates, place: HOME.place };
