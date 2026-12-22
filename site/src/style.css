@@ -76,3 +76,4 @@ fieldset.guest label { margin-right: 24px; }
 .status.yes { color: var(--ok); font-weight: 700; }
 .status.no { font-weight: 700; }
 .link-button { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .9rem; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.status.none { font-style: italic; }
