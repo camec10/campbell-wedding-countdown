@@ -1,0 +1,42 @@
+// Page shell shared by the static build (site/build.mjs) and the RSVP Worker (server-rendered RSVP pages).
+// Pure: no file access, so the Worker can bundle it.
+import { PAGES, SITE_TITLE, FOOTER } from "../pages.mjs";
+
+// Escapes text so it shows literally in HTML, including inside attributes.
+export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+// The page shell: header, nav, main content and footer around a page body.
+export function layout({ title, body, current = null, scripts = [] }) {
+  const nav = PAGES.map(p =>
+    `<li><a href="${p.path}"${p.path === current ? ' aria-current="page"' : ""}>${esc(p.nav)}</a></li>`).join("\n      ");
+  const heading = title === "Home" ? esc(SITE_TITLE) : `${esc(title)}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>${title === "Home" ? esc(SITE_TITLE) : `${esc(title)} · ${esc(SITE_TITLE)}`}</title>
+<link rel="preload" href="/fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/js-flag.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="site-title" href="/">${esc(SITE_TITLE)}</a>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <nav id="site-nav" aria-label="Main">
+    <ul>
+      ${nav}
+    </ul>
+  </nav>
+</header>
+<main>
+${body}
+</main>
+<footer class="site-footer"><p>${esc(FOOTER)}</p></footer>
+<script src="/menu.js" defer></script>${scripts.map(s => `\n<script src="${esc(s)}" defer></script>`).join("")}
+</body>
+</html>
+`;
+}

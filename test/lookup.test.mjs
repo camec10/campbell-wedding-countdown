@@ -121,7 +121,7 @@ test("WS-RS-11: old attempts are deleted and only a hash of the visitor is store
   assert.deepEqual(rows.map(r => r.at), [7400]);
 });
 
-const post = (body, ip = "203.0.113.7", raw) => new Request("https://x.test/api/lookup", { method: "POST", headers: { "cf-connecting-ip": ip }, body: raw ?? JSON.stringify(body) });
+const post = (body, ip = "203.0.113.7", raw) => new Request("https://x.test/api/lookup", { method: "POST", headers: { "cf-connecting-ip": ip, origin: "https://x.test", "content-type": "application/json" }, body: raw ?? JSON.stringify(body) });
 
 test("WS-RS-11: the endpoint answers found, not found, 400, 404, 405, 429 and stores no address", async () => {
   const db = seeded();
