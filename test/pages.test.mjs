@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "../site/build.mjs";
 import { eventIcs } from "../site/ics.mjs";
+import * as view from "../site/render.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
 import { THINGS_TO_DO, FAQS } from "../site/content/index.mjs";
 import { handle } from "../site/worker/index.mjs";
@@ -88,7 +89,7 @@ test("WS-PG-2: the carousel script has previous, next and pause, keys and swipe,
 });
 
 test("WS-PG-3: Schedule groups events under day headings with map links and calendar buttons", () => {
-  const h = read("schedule/index.html");
+  const h = view.schedule(SAMPLE);
   assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
   assert.match(h, /<h3>Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
   assert.match(h, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=The%20Test%20Villa%2C%201%20Sample%20Road%2C%20Testville" target="_blank" rel="noopener">Map/);
@@ -98,34 +99,30 @@ test("WS-PG-3: Schedule groups events under day headings with map links and cale
 });
 
 test("WS-PG-3: each event's .ics has the right time, Europe/Rome zone, title, location and notes", () => {
-  const ics = readFileSync(join(out, "calendar/welcome.ics"), "utf8").replace(/\r\n /g, "");
+  const ics = eventIcs(SAMPLE.EVENTS[0].items[0]).replace(/\r\n /g, "");
   assert.match(ics, /DTSTART;TZID=Europe\/Rome:20300601T170000\r\n/);
   assert.match(ics, /DTEND;TZID=Europe\/Rome:20300601T190000\r\n/); // default two hours
   assert.match(ics, /SUMMARY:Welcome Drinks/);
   assert.match(ics, /LOCATION:The Test Villa\\, 1 Sample Road\\, Testville/);
   assert.match(ics, /DESCRIPTION:Bring a \*\*jacket\*\*\\; it gets cool\\, and commas\\, too\\; yes\.\\nAttire: Casual\r\n/);
   assert.match(ics, /TZID:Europe\/Rome/);
-  assert.match(readFileSync(join(out, "calendar/dinner.ics"), "utf8"), /DTEND;TZID=Europe\/Rome:20300601T233000/);
+  assert.match(eventIcs(SAMPLE.EVENTS[0].items[1]), /DTEND;TZID=Europe\/Rome:20300601T233000/);
   assert.match(eventIcs({ id: "x", name: "Late", start: "2030-06-01T23:00" }), /DTEND;TZID=Europe\/Rome:20300602T010000/);
-  const raw = readFileSync(join(out, "calendar/welcome.ics"), "utf8");
+  const raw = eventIcs(SAMPLE.EVENTS[0].items[0]);
   assert.ok(raw.split("\r\n").every(l => l.length <= 75));
 });
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
-  const h = read("accommodation/index.html");
+  const h = view.accommodation(SAMPLE);
   assert.match(h, /<h2 class="section-title">House Or Rental<\/h2>\s*<p class="strong">The Test Villa<\/p>/);
   assert.match(h, /<a class="button" href="https:\/\/villa\.example\.com" target="_blank" rel="noopener">View<\/a>/);
 });
 
 test("WS-PG-5: Wedding Party lists the couple first, with photo slots and photos", () => {
-  const h = read("wedding-party/index.html");
+  const h = view.weddingParty(SAMPLE);
   assert.deepEqual([...h.matchAll(/class="person">([^<]+)</g)].map(m => m[1]), ["Alex Example", "Sam Example", "Pat Sample"]);
   assert.match(h, /<img class="party-photo" src="\/images\/sam\.jpg" alt="Sam">/);
   assert.match(h, /class="photo-slot" aria-hidden="true"/);
-  const r = readFileSync(join(real, "wedding-party/index.html"), "utf8");
-  const names = [...r.matchAll(/class="person">([^<]+)</g)].map(m => m[1].replace(/&amp;/g, "&"));
-  assert.deepEqual(names.slice(0, 4), ["Jenna", "Cameron", "Diane & Mark", "Theresa & Robert"]);
-  assert.equal(names.length, 9);
 });
 
 test("WS-PG-6: Wedding Attire has a block per event and the visuals note", () => {
@@ -168,32 +165,33 @@ test("WS-PG-9: content is escaped, so text can never become markup; no private d
   const h = read("index.html");
   assert.match(h, /&lt;script&gt;x&lt;\/script&gt;/);
   assert.match(h, /alt="Alex and Sam &lt;b&gt;laughing&lt;\/b&gt;"/);
-  for (const f of ["site.mjs", "events.mjs", "faqs.mjs", "wedding-party.mjs", "things-to-do.mjs", "accommodation.mjs", "attire.mjs"])
+  for (const f of ["site.mjs", "faqs.mjs", "things-to-do.mjs", "attire.mjs"])
     assert.doesNotMatch(readFileSync(new URL(`../site/content/${f}`, import.meta.url), "utf8"), /@[a-z0-9-]+\.[a-z]{2,}|\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}/i, f);
 });
 
-test("WS-PG-1/WS-LK-6: with no content every page still builds with its heading and no broken image", () => {
+test("WS-PG-1/WS-LK-6: with no content every built page still has its heading and no broken image; the details pages say coming soon", () => {
   const none = build(mkdtempSync(join(tmpdir(), "none-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, photos: [], loveStory: { subtitle: "", paragraphs: [] } },
-    EVENTS: [], ACCOMMODATION: [], WEDDING_PARTY: [], ATTIRE: [], FAQS: FAQS.map(f => ({ ...f, answer: null })) });
-  for (const f of ["index.html", "schedule/index.html", "accommodation/index.html", "wedding-party/index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
+    ATTIRE: [], FAQS: FAQS.map(f => ({ ...f, answer: null })) });
+  for (const f of ["index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
     const h = readFileSync(join(none, f), "utf8");
     assert.doesNotMatch(h, /<img/, f);
     assert.match(h, /<h1/, f);
   }
+  for (const h of [view.schedule({ EVENTS: [] }), view.accommodation({ ACCOMMODATION: [] }), view.weddingParty({ WEDDING_PARTY: [] })]) {
+    assert.doesNotMatch(h, /<img/);
+    assert.match(h, /<h1/);
+  }
+  assert.match(view.schedule({ EVENTS: [] }), /posted here soon/);
   assert.equal(existsSync(join(none, "calendar")), false);
   assert.match(readFileSync(join(none, "faqs/index.html"), "utf8"), /Answer coming soon/);
 });
 
-test("WS-PG-2 to WS-PG-8: the real content is in place (Zola text, schedule, villa, tourism links)", () => {
+test("WS-PG-2 to WS-PG-8: the real public content is in place (Zola text, tourism links); the schedule, villa and party are not in the repository (WS-PG-9)", () => {
   const rd = f => readFileSync(join(real, f), "utf8");
   assert.match(rd("index.html"), /It all started with a swipe…/);
   assert.match(rd("index.html"), /<p class="where">Tuscany, Italy<\/p>/);
-  const sch = rd("schedule/index.html");
-  assert.deepEqual([...sch.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]), ["Villa Check In", "Welcome Pizza Party", "Cooking Class", "Pool Party", "Al Fresco Dinner", "Wedding", "Farewell Brunch"]);
-  assert.equal([...sch.matchAll(/target="_blank" rel="noopener">Map/g)].length, 2);
-  assert.match(sch, /277 Via di Villa Gaia/);
-  assert.match(readFileSync(join(real, "calendar/wedding.ics"), "utf8"), /DTSTART;TZID=Europe\/Rome:20270714T170000/);
-  assert.match(rd("accommodation/index.html"), /href="https:\/\/www\.villabuonvisi\.com\/"/);
+  for (const f of ["schedule", "accommodation", "wedding-party"]) assert.equal(existsSync(join(real, f)), false, f);
+  assert.equal(existsSync(join(real, "calendar")), false);
   assert.equal([...rd("things-to-do/index.html").matchAll(/href="https:\/\/www\.italia\.it\/en\/[^"]+" target="_blank" rel="noopener">View/g)].length, 10);
   assert.equal([...rd("attire/index.html").matchAll(/<section class="block">/g)].length, 5);
 });

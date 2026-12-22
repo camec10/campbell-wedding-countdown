@@ -7,12 +7,10 @@ import { layout } from "./worker/layout.mjs";
 import { lookupStep } from "./worker/rsvp-views.mjs";
 import * as content from "./content/index.mjs";
 import * as view from "./render.mjs";
-import { eventIcs } from "./ics.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The body of each static page, from content (WS-PG-9).
-const BODIES = { "/": view.home, "/schedule": view.schedule, "/accommodation": view.accommodation, "/wedding-party": view.weddingParty,
-  "/attire": view.attire, "/things-to-do": view.thingsToDo, "/faqs": view.faqs };
+const BODIES = { "/": view.home, "/attire": view.attire, "/things-to-do": view.thingsToDo, "/faqs": view.faqs };
 const SCRIPTS = { "/": ["/countdown.js", "/carousel.js"], "/faqs": ["/faqs.js"] };
 
 export function build(out = join(here, "dist"), c = content) {
@@ -21,10 +19,11 @@ export function build(out = join(here, "dist"), c = content) {
   mkdirSync(out, { recursive: true });
   const put = (rel, text) => { mkdirSync(dirname(join(out, rel)), { recursive: true }); writeFileSync(join(out, rel), text); };
 
-  for (const p of PAGES) put(p.file, p.path === "/rsvp"
+  // The Schedule, Guest Accommodation and Wedding Party pages and the calendar files are not built: the Worker serves them
+  // from the details saved in the admin page (WS-AD-7), so no addresses or names are in the repository (WS-INV-3).
+  for (const p of PAGES.filter(p => p.path in BODIES || p.path === "/rsvp")) put(p.file, p.path === "/rsvp"
     ? layout({ title: p.title, current: p.path, body: lookupStep() })
     : layout({ title: p.title, current: p.path, body: BODIES[p.path](c), scripts: SCRIPTS[p.path] || [] }));
-  for (const day of c.EVENTS) for (const e of day.items) put(`calendar/${e.id}.ics`, eventIcs(e));
   put("404.html", layout({ title: "Page not found", body:
     `<h1 class="page-title">Page not found</h1>\n<p class="coming">We couldn’t find that page.</p>\n<p class="coming"><a class="button" href="/">Back to Home</a></p>` }));
   // robots.txt must NOT disallow: a crawler blocked there never fetches a page, so it never sees noindex (WS-INV-8).

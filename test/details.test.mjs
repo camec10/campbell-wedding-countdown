@@ -1,0 +1,137 @@
+// Tests for the site details edited in the admin page: WS-AD-7, WS-PG-3 to WS-PG-5, WS-PG-9, WS-RS-2 (made-up data only).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleSite } from "../site/worker/index.mjs";
+import { cleanSection, rowsFromForm, toDays, importDetails, loadDetails, saveSection, isDetailsPath } from "../site/worker/details.mjs";
+import { savePasscode } from "../site/worker/gate.mjs";
+import { makeDb, makeAccess } from "./helpers.mjs";
+
+const ORIGIN = "https://wedding.test";
+const NOW = 1_800_000_000;
+
+const EV = { name: "Welcome Drinks", date: "2030-06-01", time: "17:00", venue: "The Test Villa", address: "1 Sample Road, Testville", attire: "Casual", notes: "Bring a jacket" };
+
+async function setup() {
+  const access = await makeAccess();
+  const db = makeDb();
+  const env = { DB: db, VISITOR_SALT: "salt", ...access.env };
+  await savePasscode(db, "Test Passcode 1", NOW);
+  const deps = { ...access.deps, origin: async () => new Response("static", { status: 200 }) };
+  const token = await access.sign();
+  const call = (path, { method = "GET", data, headers = {} } = {}) => handleSite(new Request(ORIGIN + path, { method,
+    body: data === undefined ? undefined : new URLSearchParams(data).toString(),
+    headers: { ...(data !== undefined ? { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN } : {}), ...headers } }), env, NOW, deps);
+  const admin = (path, o = {}) => call(path, { ...o, headers: { ...(o.headers || {}), "cf-access-jwt-assertion": token } });
+  const unlock = await call("/api/unlock", { method: "POST", data: { passcode: "Test Passcode 1" } });
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const guest = path => call(path, { headers: { cookie } });
+  return { db, call, admin, guest };
+}
+
+test("WS-AD-7: rows are checked: needed fields, dates, times, links, lengths; nothing is accepted half-way", () => {
+  assert.equal(cleanSection("events", [EV]).list.length, 1);
+  for (const [bad, what] of [[{ ...EV, name: "" }, /“Event name” is needed/], [{ ...EV, date: "2030-02-30" }, /date like/], [{ ...EV, time: "5pm" }, /time like/],
+    [{ ...EV, endTime: "16:00" }, /end time must be after/], [{ ...EV, mapUrl: "javascript:alert(1)" }, /https/], [{ ...EV, name: "x".repeat(121) }, /too long/],
+    [{ ...EV, venue: "a\u0000b" }, /aren’t allowed/], [{ ...EV, venue: "two\nlines" }, /aren’t allowed/]])
+    assert.match(cleanSection("events", [bad]).error, what);
+  assert.match(cleanSection("accommodation", [{ heading: "H", name: "N", url: "http://insecure.example.com" }]).error, /https/);
+  assert.match(cleanSection("party", [{ name: "A" }]).error, /“Role” is needed/);
+  assert.deepEqual(cleanSection("party", [{}, { name: " ", role: "" }]).list, [], "empty rows are skipped");
+  assert.ok(cleanSection("events", Array.from({ length: 61 }, (_, i) => ({ ...EV, name: `E${i}` }))).error);
+  assert.ok(cleanSection("nope", []).error);
+});
+
+test("WS-PG-3: events get unique ids, are sorted, and group under a day heading with a 12-hour time (Italy local time, no conversion)", () => {
+  const { list } = cleanSection("events", [{ ...EV, name: "Dinner", time: "20:00" }, EV, { ...EV, name: "Welcome Drinks", time: "09:05" }, { ...EV, name: "Next day", date: "2030-06-02", time: "00:30" }]);
+  assert.deepEqual(list.map(e => e.id), ["2030-06-01-welcome-drinks-2", "2030-06-01-welcome-drinks", "2030-06-01-dinner", "2030-06-02-next-day"]);
+  assert.equal(new Set(list.map(e => e.id)).size, 4);
+  const days = toDays(list);
+  assert.deepEqual(days.map(d => d.day), ["Saturday, June 1, 2030", "Sunday, June 2, 2030"]);
+  assert.deepEqual(days[0].items.map(e => e.time), ["9:05 am", "5:00 pm", "8:00 pm"]);
+  assert.equal(days[1].items[0].time, "12:30 am");
+  assert.equal(days[0].items[1].start, "2030-06-01T17:00");
+});
+
+test("WS-AD-7: the form reads rows in order, skips ticked Remove rows and keeps the party order typed", () => {
+  const rows = rowsFromForm("party", { "0_name": "B", "0_role": "r", "0_order": "2", "1_name": "A", "1_role": "r", "1_order": "1", "2_name": "Gone", "2_role": "r", "2_remove": "1", "3_name": "C", "3_role": "r" });
+  assert.deepEqual(rows.filter(r => r.name).map(r => r.name), ["A", "B", "C"]);
+});
+
+test("WS-AD-7: the admin screen saves each section, shows errors with what was typed, and refuses without Access or from another site", async () => {
+  const s = await setup();
+  assert.equal((await s.call("/api/admin/details")).status, 401);
+  assert.equal((await s.call("/api/admin/details/events", { method: "POST", data: {} })).status, 401);
+  const page = await (await s.admin("/api/admin/details")).text();
+  for (const t of ["Schedule", "Guest Accommodation", "Wedding Party", "Paste all details at once"]) assert.match(page, new RegExp(t));
+  const form = { "0_name": "Dinner <b>x</b>", "0_date": "2030-06-01", "0_time": "19:00", "0_venue": "Hall" };
+  const bad = await s.admin("/api/admin/details/events", { method: "POST", data: { ...form, "0_date": "soon" } });
+  assert.equal(bad.status, 400);
+  const badHtml = await bad.text();
+  assert.match(badHtml, /must be a date like/);
+  assert.match(badHtml, /Dinner &lt;b&gt;x&lt;\/b&gt;/, "what was typed comes back, escaped");
+  assert.deepEqual((await loadDetails(s.db)).events, []);
+  const ok = await s.admin("/api/admin/details/events", { method: "POST", data: form });
+  assert.equal(ok.status, 303);
+  assert.equal((await loadDetails(s.db)).events[0].venue, "Hall");
+  const other = await handleSite(new Request(ORIGIN + "/api/admin/details/events", { method: "POST", body: new URLSearchParams(form).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://evil.test", "cf-access-jwt-assertion": await (await makeAccess()).sign() } }), { DB: s.db, VISITOR_SALT: "s", ...(await makeAccess()).env }, NOW);
+  assert.ok(other.status >= 400);
+});
+
+test("WS-AD-7: pasting all details checks everything first and saves nothing when any part is wrong", async () => {
+  const db = makeDb();
+  const good = { events: [EV], accommodation: [{ heading: "House", name: "The Villa", url: "https://villa.example.com" }], party: [{ name: "A", role: "Bride" }] };
+  assert.match((await importDetails(db, "nope")).error, /valid JSON/);
+  assert.match((await importDetails(db, JSON.stringify({ ...good, party: [{ name: "A" }] }))).error, /party/);
+  assert.deepEqual(await loadDetails(db), { events: [], accommodation: [], party: [] });
+  assert.ok((await importDetails(db, JSON.stringify(good))).ok);
+  const saved = await loadDetails(db);
+  assert.equal(saved.events[0].id, "2030-06-01-welcome-drinks");
+  assert.equal(saved.party[0].role, "Bride");
+  assert.ok((await importDetails(db, "{}")).error);
+});
+
+test("WS-PG-3/4/5, WS-GT-1: the pages and calendar files come from the saved details, only after the passcode, with the security headers", async () => {
+  const s = await setup();
+  for (const p of ["/schedule", "/accommodation", "/wedding-party", "/calendar/x.ics"]) assert.equal((await s.call(p)).status, 303, p);
+  const empty = await (await s.guest("/schedule")).text();
+  assert.match(empty, /posted here soon/);
+  await importDetails(s.db, JSON.stringify({ events: [EV], accommodation: [{ heading: "House Or Rental", name: "The Test Villa", address: "1 Sample Road" }], party: [{ name: "Alex <i>E</i>", role: "Bride" }] }));
+  const res = await s.guest("/schedule");
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-security-policy"), /default-src 'self'/);
+  assert.equal(res.headers.get("cache-control"), "private, no-store");
+  const html = await res.text();
+  assert.match(html, /noindex/);
+  assert.match(html, /<h2 class="day-title">Saturday, June 1, 2030<\/h2>/);
+  assert.match(html, /<p class="time">5:00 pm<\/p>/);
+  assert.match(html, /href="\/calendar\/2030-06-01-welcome-drinks\.ics" download/);
+  assert.match(html, /aria-current="page">Schedule/);
+  assert.match(await (await s.guest("/accommodation")).text(), /The Test Villa/);
+  assert.match(await (await s.guest("/wedding-party")).text(), /Alex &lt;i&gt;E&lt;\/i&gt;/);
+  const ics = await s.guest("/calendar/2030-06-01-welcome-drinks.ics");
+  assert.equal(ics.status, 200);
+  assert.match(ics.headers.get("content-type"), /text\/calendar/);
+  assert.match(await ics.text(), /DTSTART;TZID=Europe\/Rome:20300601T170000/);
+  assert.equal((await s.guest("/calendar/nope.ics")).status, 404);
+  assert.equal((await s.call("/schedule", { method: "POST", data: {}, headers: { cookie: "x" } })).status, 401);
+  assert.ok(isDetailsPath("/schedule") && !isDetailsPath("/faqs") && !isDetailsPath("/calendar/../x.ics"));
+});
+
+test("WS-RS-2: the RSVP card lists the saved events, and nothing is listed before any are saved", async () => {
+  const db = makeDb();
+  const { summary } = await import("../site/worker/rsvp-views.mjs");
+  await saveSection(db, "events", cleanSection("events", [EV]).list);
+  const days = toDays((await loadDetails(db)).events);
+  const withEvents = summary({ guests: [{ id: 1, name: "A" }], answers: { 1: true }, canEdit: true, days });
+  assert.match(withEvents, /5:00 pm · Welcome Drinks/);
+  assert.doesNotMatch(summary({ guests: [{ id: 1, name: "A" }], answers: { 1: true }, canEdit: true }), /Welcome Drinks/);
+});
+
+test("WS-INV-3/WS-PG-9: the schedule, addresses, accommodation and wedding party are not in the repository's content files", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../site/content/", import.meta.url);
+  const files = readdirSync(dir);
+  for (const f of ["events.mjs", "accommodation.mjs", "wedding-party.mjs"]) assert.ok(!files.includes(f), f);
+  for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /Via di Villa|EVENTS|WEDDING_PARTY|ACCOMMODATION/, f);
+});

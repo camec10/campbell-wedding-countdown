@@ -64,8 +64,8 @@ test("WS-GT-2: the right passcode lets a guest in, whatever its case or spacing,
   assert.match(set, /^__Host-guest=/);
   for (const a of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"]) assert.match(set, new RegExp(a));
   const cookie = s.cookieOf(r);
-  assert.equal((await s.call("/schedule", { cookie })).status, 200);
-  assert.deepEqual(s.asked, ["/schedule"]);
+  assert.equal((await s.call("/faqs", { cookie })).status, 200);
+  assert.deepEqual(s.asked, ["/faqs"]);
   assert.equal((await s.call("/api/rsvp", { cookie })).status, 303, "an RSVP route answers once past the gate (no party yet)");
   assert.equal((await s.call("/api/site-settings", { cookie })).status, 200);
   assert.equal((await s.call("/unlock", { cookie })).status, 303, "already in: the unlock page goes on");

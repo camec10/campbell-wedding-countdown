@@ -1,0 +1,144 @@
+// Site details the couple edit in the admin page (WS-AD-7): the schedule, the accommodation blocks and the wedding party.
+// They live in the D1 `settings` table (keys details_events, details_accommodation, details_party), never in Git (WS-INV-3).
+// Pure helpers plus small D1 reads/writes; `db` is a D1 binding.
+import { layout } from "./layout.mjs";
+import * as view from "../render.mjs";
+import { eventIcs } from "../ics.mjs";
+import { SECURITY_HEADERS } from "./security.mjs";
+
+export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party" };
+export const LIMITS = { events: 60, accommodation: 10, party: 40 };
+export const BLANK_ROWS = 3;
+// The form fields of each section, in order: [name, label, max length, kind]. `kind` is "text", "date", "time", "url" or "long".
+export const FIELDS = {
+  events: [["name", "Event name", 120, "text"], ["date", "Date (YYYY-MM-DD)", 10, "date"], ["time", "Starts (24-hour, like 17:00)", 5, "time"], ["endTime", "Ends (optional)", 5, "time"],
+    ["venue", "Venue (optional)", 120, "text"], ["address", "Address (optional)", 250, "text"], ["mapUrl", "Map link (optional, https://…)", 500, "url"],
+    ["attire", "Attire note (optional)", 300, "text"], ["notes", "Notes (optional)", 1000, "long"]],
+  accommodation: [["heading", "Heading", 120, "text"], ["name", "Name", 120, "text"], ["address", "Address (optional)", 250, "text"],
+    ["text", "Short text (optional)", 600, "long"], ["url", "Website (optional, https://…)", 500, "url"]],
+  party: [["name", "Name", 120, "text"], ["role", "Role", 120, "text"]],
+};
+const REQUIRED = { events: ["name", "date", "time"], accommodation: ["heading", "name"], party: ["name", "role"] };
+
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
+const isTime = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+const isHttps = s => { try { const u = new URL(s); return u.protocol === "https:" && !!u.hostname; } catch { return false; } };
+const CHECKS = { date: isDate, time: isTime, url: isHttps };
+const WHAT = { date: "a date like 2027-07-12", time: "a time like 17:00", url: "a link starting with https://" };
+
+// One cleaned row of a section, or { error }. `raw` is what was typed; unknown keys are dropped.
+function cleanRow(section, raw, n) {
+  const row = {};
+  for (const [key, label, max, kind] of FIELDS[section]) {
+    const v = typeof raw[key] === "string" ? raw[key].replace(/\r\n?/g, "\n").trim() : "";
+    if ([...v].length > max) return { error: `Row ${n}: “${label}” is too long (at most ${max} characters).` };
+    if (CONTROL.test(v) || (kind !== "long" && v.includes("\n"))) return { error: `Row ${n}: “${label}” has characters that aren’t allowed.` };
+    if (v && CHECKS[kind] && !CHECKS[kind](v)) return { error: `Row ${n}: “${label}” must be ${WHAT[kind]}.` };
+    row[key] = v;
+  }
+  for (const key of REQUIRED[section]) if (!row[key]) return { error: `Row ${n}: “${FIELDS[section].find(f => f[0] === key)[1]}” is needed.` };
+  if (section === "events" && row.endTime && row.endTime <= row.time) return { error: `Row ${n}: the end time must be after the start time.` };
+  return { row };
+}
+
+// A short address-safe id from an event's date and name.
+const slug = e => `${e.date}-${e.name}`.toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+
+// Checks a whole section (a list of typed rows; all-blank rows are ignored). Returns { list } or { error }; nothing is saved here.
+export function cleanSection(section, rows) {
+  if (!FIELDS[section] || !Array.isArray(rows)) return { error: "That isn’t a list of rows." };
+  const list = [];
+  for (const [i, raw] of rows.entries()) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: `Row ${i + 1} isn’t a row.` };
+    if (FIELDS[section].every(([k]) => !String(raw[k] ?? "").trim())) continue;
+    const res = cleanRow(section, raw, i + 1);
+    if (res.error) return res;
+    list.push(res.row);
+  }
+  if (list.length > LIMITS[section]) return { error: `At most ${LIMITS[section]} rows here.` };
+  if (section === "events") {
+    const used = new Set();
+    for (const e of list) { let id = slug(e) || "event", n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); e.id = id; }
+    list.sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+  }
+  return { list };
+}
+
+// Reads the rows typed in an admin form: fields named `<n>_<key>` (n from 0) and an optional `<n>_remove` tick.
+// Wedding party rows keep the order typed in their `<n>_order` boxes (then their place in the form).
+export function rowsFromForm(section, body) {
+  const rows = [];
+  for (let n = 0; n < LIMITS[section] + BLANK_ROWS + 1; n++) {
+    if (body[`${n}_remove`]) continue;
+    const o = Number(String(body[`${n}_order`] ?? "").trim());
+    rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])) });
+  }
+  if (section === "party") rows.sort((a, b) => a.o - b.o || a.n - b.n);
+  return rows.map(r => r.row);
+}
+
+// ---- Storage ----
+export async function loadDetails(db) {
+  const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('details_events', 'details_accommodation', 'details_party')").all();
+  const m = new Map(results.map(r => [r.key, r.value]));
+  const read = k => { try { const v = JSON.parse(m.get(k) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
+  return { events: read(KEYS.events), accommodation: read(KEYS.accommodation), party: read(KEYS.party) };
+}
+export async function saveSection(db, section, list) {
+  await db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(KEYS[section], JSON.stringify(list)).run();
+}
+
+// Imports a pasted JSON text { events?, accommodation?, party? }. Every section given is checked first; nothing is saved when any is wrong.
+export async function importDetails(db, text) {
+  let data;
+  try { data = JSON.parse(text); } catch { return { error: "That isn’t valid JSON. Paste the whole text you were given." }; }
+  if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Expected an object with events, accommodation and party lists." };
+  const clean = {};
+  for (const section of Object.keys(KEYS)) {
+    if (!(section in data)) continue;
+    const res = cleanSection(section, data[section]);
+    if (res.error) return { error: `${section}: ${res.error}` };
+    clean[section] = res.list;
+  }
+  if (!Object.keys(clean).length) return { error: "Nothing to import: expected events, accommodation or party." };
+  for (const [section, list] of Object.entries(clean)) await saveSection(db, section, list);
+  return { ok: true, sections: Object.keys(clean) };
+}
+
+// ---- Turning saved rows into what the page renderers expect (the same shapes as the sample content) ----
+const dayLabel = date => new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const timeLabel = t => { const [h, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`; };
+
+// Saved events to [{ day, items }] in date and time order.
+export function toDays(events) {
+  const days = [];
+  for (const e of [...events].sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`))) {
+    let d = days.find(x => x.date === e.date);
+    if (!d) days.push(d = { date: e.date, day: dayLabel(e.date), items: [] });
+    d.items.push({ id: e.id, name: e.name, time: timeLabel(e.time), start: `${e.date}T${e.time}`, ...(e.endTime ? { end: `${e.date}T${e.endTime}` } : {}),
+      ...Object.fromEntries(["venue", "address", "mapUrl", "attire", "notes"].filter(k => e[k]).map(k => [k, e[k]])) });
+  }
+  return days.map(({ date, ...d }) => d);
+}
+
+// The three pages and the calendar files (WS-PG-3 to WS-PG-5) answered from the saved details. null when the path is not one of them.
+const PAGES = { "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
+  "/accommodation": ["Guest Accommodation", d => view.accommodation({ ACCOMMODATION: d.accommodation })],
+  "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })] };
+export const isDetailsPath = path => path in PAGES || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
+
+export async function detailsResponse(db, path, method) {
+  if (method !== "GET" && method !== "HEAD") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", allow: "GET, HEAD" } });
+  const details = await loadDetails(db);
+  const headers = { ...SECURITY_HEADERS, "cache-control": "private, no-store" };
+  if (path in PAGES) {
+    const [title, body] = PAGES[path];
+    return new Response(layout({ title, current: path, body: body(details) }), { status: 200, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+  }
+  const id = path.slice("/calendar/".length, -".ics".length);
+  const event = toDays(details.events).flatMap(d => d.items).find(e => e.id === id);
+  if (!event) return new Response(layout({ title: "Page not found", body: `<h1 class="page-title">Page not found</h1>\n<p class="coming">We couldn’t find that page.</p>\n<p class="coming"><a class="button" href="/">Back to Home</a></p>` }),
+    { status: 404, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+  return new Response(eventIcs(event), { status: 200, headers: { ...headers, "content-type": "text/calendar; charset=utf-8", "content-disposition": `attachment; filename="${id}.ics"` } });
+}
