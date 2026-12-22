@@ -150,7 +150,7 @@ test("WS-LK-2: paragraphs and typed text use Cormorant Garamond; the admin pages
   assert.match(css, /--plain: Georgia/);
   assert.match(css, /input:not\(#_\), textarea:not\(#_\), select:not\(#_\) \{ font-family: var\(--body\)/);
   assert.match(css, /main:has\(\.admin-bar\)[^{]*\{[^}]*--body: var\(--plain\)/);
-  assert.match(css, /\.subtitle, \.region \{ font-style: italic/);
+  assert.match(css, /\.subtitle \{ font-style: italic/);
 });
 
 test("WS-LK-2: the Villa name and address, attire event titles (bold) and RSVP step headings are in Cinzel", () => {

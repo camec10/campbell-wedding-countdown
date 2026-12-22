@@ -33,10 +33,10 @@ export const FIELDS = {
   faqs: [["question", "Question", 200, "text"], ["answer", "Answer", 4000, "long"]],
   attire: [["event", "Event", 120, "text"], ["date", "Date (optional, like July 12)", 40, "text"], ["look", "Look (optional, like Black Tie)", 120, "text"],
     ["ladies", "Ladies (optional)", 300, "text"], ["gentlemen", "Gentlemen (optional)", 300, "text"], ["line", "One line for everyone (optional; used instead of the two above)", 300, "text"]],
-  things: [["name", "Place", 120, "text"], ["region", "Region", 120, "text"], ["blurb", "One-line description", 300, "text"], ["attractions", "Main attractions", 400, "text"],
+  things: [["name", "Place", 120, "text"], ["blurb", "One-line description", 300, "text"], ["attractions", "Main attractions", 400, "text"],
     ["url", "Tourism page (optional, https://…)", 500, "url"]],
 };
-const REQUIRED = { events: ["name", "date", "time"], accommodation: ["heading", "name"], party: ["name", "role"], vendors: ["type", "name"], story: [], faqs: ["question"], attire: ["event"], things: ["name", "region"] };
+const REQUIRED = { events: ["name", "date", "time"], accommodation: ["heading", "name"], party: ["name", "role"], vendors: ["type", "name"], story: [], faqs: ["question"], attire: ["event"], things: ["name"] };
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);

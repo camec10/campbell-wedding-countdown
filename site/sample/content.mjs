@@ -13,8 +13,8 @@ export const SAMPLE = {
   WEDDING_PARTY: [{ name: "Alex Example", role: "Bride" }, { name: "Sam Example", role: "Groom" }, { name: "Pat Sample", role: "Best Man" }],
   ATTIRE: [{ event: "Welcome Drinks", look: "Cocktail", ladies: "Cocktail dress", gentlemen: "Jacket, no tie" }, { event: "Ceremony", look: "Formal", line: "Black tie optional" }],
   THINGS_TO_DO: [
-    { name: "Testville", region: "Nowhere", blurb: "The wedding town", attractions: "The Old Wall, The Sample Square", url: "https://tourism.example.com/testville" },
-    { name: "Sample City", region: "Elsewhere", blurb: "Food & <b>markets</b>", attractions: "The Market Hall", url: null }],
+    { name: "Testville", blurb: "The wedding town", attractions: "The Old Wall, The Sample Square", url: "https://tourism.example.com/testville" },
+    { name: "Sample City", blurb: "Food & <b>markets</b>", attractions: "The Market Hall", url: null }],
   FAQS: [
     { id: "expenses", q: "What should I plan for?", answer: ["Guests pay for their own travel.", "**Everything at the villa is covered** by us."] },
     { id: "dress-code", q: "What is the dress code?", answer: ["Each event has a look. See the [Attire page](/attire).", { dress: true }, "Have fun with it!"] },
