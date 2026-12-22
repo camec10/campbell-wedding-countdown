@@ -5,6 +5,7 @@ import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
 import { loadParty, openStatus, checkAnswers, saveResponse } from "./rsvp.mjs";
 import * as views from "./rsvp-views.mjs";
+import { handleAdmin } from "./admin.mjs";
 
 const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" };
 // A JSON response with the security headers.
@@ -80,10 +81,11 @@ async function submitRoute(request, env, now) {
   return kind === "json" ? json({ ok: true }) : redirect("/api/rsvp?saved=1");
 }
 
-// Routes one request: checks method, origin and body type, then calls the route for its path.
-export async function handle(request, env, now = Math.floor(Date.now() / 1000)) {
+// Routes one request (admin pages go to admin.mjs, which checks the Access sign-in first): checks method, origin and body type, then calls the route for its path.
+export async function handle(request, env, now = Math.floor(Date.now() / 1000), deps = {}) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "");
+  if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
   const posts = { "/api/lookup": lookupRoute, "/api/rsvp": submitRoute, "/api/rsvp/forget": null };
   const gets = { "/api/rsvp": null, "/api/rsvp/edit": null };
   if (!(path in posts) && !(path in gets)) return json({ error: "not_found" }, 404);

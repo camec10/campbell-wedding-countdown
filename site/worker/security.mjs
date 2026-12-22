@@ -32,11 +32,11 @@ export function bodyKind(request) {
   return null;
 }
 
-// Reads a small body (at most 20,000 characters) as JSON or form fields. Returns null when it cannot.
-export async function readBody(request, kind = bodyKind(request)) {
+// Reads a small body (at most `max` characters, 20,000 unless told otherwise) as JSON or form fields. Returns null when it cannot.
+export async function readBody(request, kind = bodyKind(request), max = 20000) {
   if (!kind) return null;
   const text = await request.text();
-  if (text.length > 20000) return null;
+  if (text.length > max) return null;
   try {
     if (kind === "json") { const v = JSON.parse(text); return v && typeof v === "object" && !Array.isArray(v) ? v : null; }
     return Object.fromEntries(new URLSearchParams(text));

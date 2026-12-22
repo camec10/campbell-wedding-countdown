@@ -77,3 +77,17 @@ fieldset.guest label { margin-right: 24px; }
 .status.no { font-weight: 700; }
 .link-button { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .9rem; color: var(--ink); text-decoration: underline; cursor: pointer; }
 .status.none { font-style: italic; }
+
+/* Admin pages (WS-AD-2): plain, wide enough for a table, no scripts needed. */
+.admin-bar { margin: 0 0 20px; }
+.admin-bar a { margin: 0 12px; }
+.admin-form, .admin-add, .admin-links, .admin-parties, .hint { max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
+.admin-form textarea, .admin-form input[type="text"], .admin-party textarea, .admin-party input[type="text"] { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 8px 10px; }
+.admin-parties { list-style: none; padding: 0; }
+.admin-party { border-top: 1px solid var(--ink); padding: 14px 0; }
+.admin-party form > * { margin-bottom: 8px; }
+.button.small { padding: 8px 18px; font-size: .75rem; border: 0; cursor: pointer; }
+.link-button.danger { color: var(--error); }
+.admin-table { border-collapse: collapse; margin: 0 auto 20px; text-align: left; }
+.admin-table th, .admin-table td { border: 1px solid var(--ink); padding: 6px 10px; vertical-align: top; }
+.admin-table .row-error td { color: var(--error); font-weight: 700; }
