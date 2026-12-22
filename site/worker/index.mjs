@@ -110,7 +110,8 @@ async function siteSettingsRoute(request, env) {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
   const deadline = await deadlineSetting(env.DB);
   const label = `${deadlineLabel(deadline)}, ${deadline.slice(0, 4)}`;
-  return json({ deadline: label, contactLines: await contactLinesSetting(env.DB) }, 200, { "cache-control": "no-store" });
+  const vendors = (await loadDetails(env.DB)).vendors.length > 0; // the menu script adds the Vendors link only once one is saved (WS-PG-15)
+  return json({ deadline: label, contactLines: await contactLinesSetting(env.DB), vendors }, 200, { "cache-control": "no-store" });
 }
 
 // GET /api/photos?slot=... and GET /api/photos/<name> (WS-PH-5, WS-PH-6): public and read only; the list is cached for a minute, a picture for good.

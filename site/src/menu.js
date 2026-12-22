@@ -2,7 +2,20 @@
 (function () {
   var button = document.querySelector(".menu-button");
   var nav = document.getElementById("site-nav");
-  if (!button || !nav) return;
+  if (!nav) return;
+  // The Vendors page is in the menu only once at least one vendor is saved (WS-PG-15); the page itself is built by the Worker, so this asks it.
+  var list = nav.querySelector("ul");
+  if (list && window.fetch) fetch("/api/site-settings", { headers: { accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
+    if (!s || !s.vendors) return;
+    var li = document.createElement("li"), a = document.createElement("a");
+    a.href = "/vendors"; a.textContent = "Vendors";
+    if (location.pathname.replace(/\/$/, "") === "/vendors") a.setAttribute("aria-current", "page");
+    li.appendChild(a);
+    var items = list.querySelectorAll("li"), after = null;
+    for (var i = 0; i < items.length; i++) { var l = items[i].querySelector("a"); if (l && l.getAttribute("href") === "/things-to-do") after = items[i]; }
+    list.insertBefore(li, after ? after.nextSibling : null);
+  }).catch(function () {});
+  if (!button) return;
   var close = nav.querySelector(".menu-close");
   var backdrop = document.createElement("div");
   backdrop.className = "menu-backdrop";

@@ -157,3 +157,12 @@ test("WS-AD-6: a picture narrower than its place needs gets a plain warning, a b
   assert.match(page("party:jenna", 300), /only 300 px wide/);
   assert.doesNotMatch(page("party:jenna", 800), /only \d+ px wide/);
 });
+
+test("WS-PH-7, WS-PG-15: each saved vendor gets one photo place named after its id", async () => {
+  const s = await setup();
+  await saveSection(s.env.DB, "vendors", [{ type: "Florist", name: "Test Blooms", id: "test-blooms" }]);
+  const slot = (await knownSlots(s.env.DB)).find(x => x.id === "vendor:test-blooms");
+  assert.deepEqual([slot.limit, slot.label], [1, "Vendors: Test Blooms (Florist)"]);
+  assert.equal((await s.upload(jpeg(), { slot: "vendor:test-blooms" })).status, 303);
+  assert.equal((await s.upload(jpeg(), { slot: "vendor:test-blooms" })).status, 400, "a vendor holds one photo");
+});

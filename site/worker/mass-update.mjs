@@ -5,9 +5,9 @@ import { KEYS, FIELDS, LIMITS, ID_FROM, SECTIONS, cleanSection, withKnownIds } f
 
 // The longest reply accepted, in characters (the same as the box on the page).
 export const REPLY_MAX = 100000;
-export const SECTION_TITLES = { story: "Home: Love Story", events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", attire: "Wedding Attire", things: "Things To Do", faqs: "FAQs" };
-export const SECTION_ORDER = ["story", "events", "accommodation", "party", "attire", "things", "faqs"];
-const KINDS = { date: "a date like 2027-07-12", time: "24-hour time like 17:00", url: "empty or a link starting with https://", icon: `empty (automatic, from the event name), "none" (no icon), or exactly one of: ${ICON_KEYS.join(", ")}`, long: "text; a blank line (\\n\\n) starts a new paragraph" };
+export const SECTION_TITLES = { story: "Home: Love Story", events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", vendors: "Vendors", attire: "Wedding Attire", things: "Things To Do", faqs: "FAQs" };
+export const SECTION_ORDER = ["story", "events", "accommodation", "party", "vendors", "attire", "things", "faqs"];
+const KINDS = { instagram: "empty, or an Instagram name like @ourflorist", date: "a date like 2027-07-12", time: "24-hour time like 17:00", url: "empty or a link starting with https://", icon: `empty (automatic, from the event name), "none" (no icon), or exactly one of: ${ICON_KEYS.join(", ")}`, long: "text; a blank line (\\n\\n) starts a new paragraph" };
 
 // The saved rows as they go into the sample payload: only the fields the admin shows, plus the id where a row keeps one (event ids are made again from the date and name).
 export function samplePayload(details, sections = SECTIONS) {

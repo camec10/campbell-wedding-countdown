@@ -15,6 +15,7 @@ export async function knownSlots(db, showParty = SHOW_WEDDING_PARTY) {
     { id: "home", label: "Home carousel", limit: slotLimit("home") },
     ...d.accommodation.map(b => ({ id: `accommodation:${b.id}`, label: `Guest Accommodation: ${b.name}`, limit: slotLimit("accommodation:x") })),
     ...(showParty ? d.party : []).map(p => ({ id: `party:${p.id}`, label: `Wedding Party: ${p.name} (${p.role})`, limit: 1 })),
+    ...d.vendors.map(v => ({ id: `vendor:${v.id}`, label: `Vendors: ${v.name} (${v.type})`, limit: 1 })),
     ...d.attire.map(a => ({ id: `attire:${a.id}`, label: `Wedding Attire: ${a.event}${a.date ? ` (${a.date})` : ""}`, limit: slotLimit("attire:x") })),
     { id: "map", label: "Things To Do: map of the places", limit: slotLimit("map") },
   ];
