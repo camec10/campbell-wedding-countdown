@@ -9,7 +9,7 @@ export const NOTICES = { deleted: "Party deleted.",
   reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved." };
 
 // Top bar linking the admin screens.
-export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
+export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["photos", "Photos"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
   `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 // A bare message page (not signed in, not set up, not found).

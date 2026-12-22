@@ -8,6 +8,7 @@ import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
+import { handlePhotosAdmin } from "./photos-admin.mjs";
 
 const BODY_MAX = 20000;
 // An HTML page in the site's layout with the security headers (admin pages are never cached).
@@ -44,6 +45,8 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const who = await verifyAccess(request, env, now, deps);
   if (!who) return fail(401, "sign_in_required");
 
+  const photoRes = await handlePhotosAdmin(request, env, now, path, url);
+  if (photoRes) return photoRes;
   const method = request.method;
   if (method === "GET") {
     if (path === "/api/admin/parties") return partiesScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
