@@ -171,3 +171,28 @@ test("move swaps neighbours and ignores the ends", async () => {
   assert.deepEqual((await listSlot(env.DB, "home")).map(p => p.alt), ["a", "c", "b"]);
   assert.equal(await movePhoto(env.DB, "missing", "up"), false);
 });
+
+test("the Worker fills photo markers in pages it serves, and fails to plain white (WS-PH-6, WS-LK-6)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  const a = await addPhoto(env, { bytes: jpeg(), slot: "home", alt: "Florence <i>walk</i>", now: NOW });
+  await addPhoto(env, { bytes: png(), slot: "home", alt: "Terrace", now: NOW + 1 });
+  const page = '<main><!--photos:home--><h1>Hi</h1><ul><li><!--photos:party:jenna--></li></ul></main>';
+  const origin = path => async () => path.endsWith(".js") ? new Response("var a;", { headers: { "content-type": "text/javascript" } })
+    : new Response(page, { headers: { "content-type": "text/html", etag: '"x"', "content-length": String(page.length), "cache-control": "public, max-age=0, must-revalidate" } });
+  const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const call = (path, e = env) => handleSite(new Request("https://wedding.test" + path, { headers: { cookie } }), e, NOW, { origin: origin(path) });
+  const res = await call("/");
+  const html = await res.text();
+  assert.match(html, new RegExp(`<div class="carousel"[\\s\\S]*src="/api/photos/${a.name}" alt="Florence &lt;i&gt;walk&lt;/i&gt;"`));
+  assert.match(html, /<li><span class="photo-slot" aria-hidden="true"><\/span><\/li>/);
+  assert.ok(!html.includes("<!--photos:"));
+  assert.equal(res.headers.get("cache-control"), "no-cache"); assert.equal(res.headers.get("etag"), null); assert.equal(res.headers.get("content-length"), null);
+  assert.match(res.headers.get("content-security-policy"), /img-src 'self'/);
+  assert.equal(await (await call("/x.js")).text(), "var a;", "other files are untouched");
+  const broken = { ...env, DB: { prepare: q => q.includes("FROM photos") ? { bind: () => ({ all: async () => { throw new Error("down"); } }) } : env.DB.prepare(q) } };
+  const plain = await (await call("/", broken)).text();
+  assert.ok(!plain.includes("<img") && !plain.includes("<!--photos:"), "a failed read leaves the slots plain white");
+});

@@ -3,9 +3,8 @@
 import { WEDDING_PARTY } from "../content/wedding-party.mjs";
 import { ATTIRE } from "../content/attire.mjs";
 import { slotLimit } from "./photos.mjs";
-
-// A short, safe id from a name: lower case letters, digits and single dashes.
-export const slug = text => String(text).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+import { slug } from "../slug.mjs";
+export { slug };
 
 // Every slot with a readable label, in the order the admin lists them: [{ id, label, limit }].
 export function knownSlots() {

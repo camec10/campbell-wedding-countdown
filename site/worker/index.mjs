@@ -7,7 +7,9 @@ import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, cre
 import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
-import { servePhoto, listSlot, SLOT_RE } from "./photos.mjs";
+import { servePhoto, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
+import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
+import { HOME } from "../content/site.mjs";
 import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
@@ -199,7 +201,20 @@ export async function handleSite(request, env, now = Math.floor(Date.now() / 100
     return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
   }
   if (path.startsWith("/api/")) return handle(request, env, now, deps);
-  return withSecurityHeaders(await origin(request));
+  return withSecurityHeaders(await withPhotos(await origin(request), env));
+}
+
+// A page that asks for photos (markers from site/photo-html.mjs) gets them filled in from the saved list, so they show at once and without
+// scripts (WS-PH-6). If the list cannot be read the slots stay plain white (WS-LK-6). Anything else is returned untouched.
+async function withPhotos(res, env) {
+  if (res.status !== 200 || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+  const html = await res.clone().text();
+  if (!hasMarkers(html)) return res;
+  let lists = {};
+  try { lists = await listSlots(env.DB, slotsIn(html)); } catch { /* plain white */ }
+  const out = new Response(fillPhotos(html, lists, HOME.names), res);
+  out.headers.delete("content-length"); out.headers.delete("etag"); out.headers.set("cache-control", "no-cache");
+  return out;
 }
 
 // A static file's response with the site's security headers added where the file did not set its own (WS-SC-2).
