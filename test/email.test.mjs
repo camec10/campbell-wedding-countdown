@@ -30,11 +30,14 @@ test("WS-RS-13: a new sign-up emails the party a confirmation with the guests an
   const m = s.sent.find(x => x.to === "ana@example.com");
   assert.ok(m, "the party gets a message");
   assert.equal(m.subject, SUBJECTS.new);
+  assert.equal(SUBJECTS.new, "Your RSVP for The Campbell Wedding");
+  assert.ok(FROM.startsWith("The Campbell Wedding <"), "sent as The Campbell Wedding");
+  assert.match(m.html, />The Campbell Wedding</);
   assert.match(m.text, /Ana Test: Rare \(dietary note saved\)/);
   assert.match(m.text, /Ben Test: I won't be having steak/);
   assert.match(m.text, /ignore this email/);
   assert.match(m.text, /https:\/\/wedding\.test\/rsvp/);
-  assert.match(m.text, /March 14, 2027/);
+  assert.match(m.text, /March 15, 2027/);
   for (const part of [m.text, m.html]) assert.ok(!part.includes("SECRET-NUT-ALLERGY"), "dietary text stays out");
   assert.match(m.html, /<html lang="en">/);
   assert.match(m.html, /Ana Test/);
@@ -206,7 +209,7 @@ test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addres
   const m = s.sent.find(x => x.to === "ana@example.com");
   assert.match(m.text, /^Hello <b>friends<\/b>!/);
   assert.match(m.html, /Hello &lt;b&gt;friends&lt;\/b&gt;!/, "wording is shown as text, never as HTML");
-  assert.match(m.text, /Change it by March 14, 2027 at https:\/\/wedding\.test\/rsvp/);
+  assert.match(m.text, /Change it by March 15, 2027 at https:\/\/wedding\.test\/rsvp/);
   assert.equal(m.replyTo, "reply@example.com");
   assert.equal(s.sent.filter(x => x.to === "couple@example.com").length, 1, "duplicate addresses are saved once");
 

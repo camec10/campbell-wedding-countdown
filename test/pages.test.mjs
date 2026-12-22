@@ -238,7 +238,7 @@ test("WS-PG-8, WS-PG-9: /api/site-settings gives the deadline and saved contact 
   const get = () => handle(new Request("https://wedding.test/api/site-settings"), { DB: db });
   let r = await get();
   assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await r.json(), { deadline: "March 14, 2027", contactLines: [], vendors: false });
+  assert.deepEqual(await r.json(), { deadline: "March 15, 2027", contactLines: [], vendors: false });
   db.sql.prepare("INSERT INTO settings (key, value) VALUES ('contact_lines', ?)").run("Jenna 555-0100\nCameron 555-0101");
   db.sql.prepare("INSERT INTO settings (key, value) VALUES ('rsvp_deadline', '2027-04-01')").run();
   assert.deepEqual(await (await get()).json(), { deadline: "April 1, 2027", contactLines: ["Jenna 555-0100", "Cameron 555-0101"], vendors: false });

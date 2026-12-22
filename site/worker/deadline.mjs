@@ -1,5 +1,5 @@
 // The RSVP deadline and reopen rule (WS-RS-5). Times are unix seconds.
-export const DEFAULT_DEADLINE = "2027-03-14"; // a setting in D1 (`rsvp_deadline`) overrides it; closes at 11:59 pm US Eastern that day
+export const DEFAULT_DEADLINE = "2027-03-15"; // a setting in D1 (`rsvp_deadline`) overrides it; closes at 11:59 pm US Eastern that day
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -26,7 +26,7 @@ export function rsvpOpen({ now, deadline = DEFAULT_DEADLINE, reopenedUntil = 0 }
   return now <= deadlineEnd(deadline) || reopenedUntil > now;
 }
 
-// "March 14" for the closed message.
+// "March 15" for the closed message.
 export function deadlineLabel(dateStr) {
   const [, m, d] = dateStr.split("-").map(Number);
   return `${MONTHS[m - 1]} ${d}`;
