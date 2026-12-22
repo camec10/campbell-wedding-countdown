@@ -186,3 +186,6 @@ fieldset.guest label { margin-right: 24px; }
 .attire-photos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 12px 0 0; }
 .attire-photo { width: 100%; max-width: 360px; aspect-ratio: 3 / 2; object-fit: cover; }
 .villa-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0 12px; }
+
+/* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */
+.slide-photo, .hero-photo, .attire-photo, .villa-photo { height: auto; }
