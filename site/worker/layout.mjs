@@ -17,7 +17,7 @@ export function layout({ title, body, current = null, scripts = [], bare = false
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>${title === "Home" ? esc(SITE_TITLE) : `${esc(title)} · ${esc(SITE_TITLE)}`}</title>
-<link rel="preload" href="/fonts/great-vibes-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/pinyon-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
 <script src="/js-flag.js"></script>
 </head>

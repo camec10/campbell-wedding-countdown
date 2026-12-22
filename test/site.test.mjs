@@ -44,7 +44,7 @@ test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files
   for (const f of [...BUILT.map(p => p.file), "404.html", "style.css", "menu.js"])
     assert.doesNotMatch(read(f).replace(/<a [^>]*href="https?:[^"]*" target="_blank" rel="noopener">/g, ""), /(src|href)=["']https?:|url\(["']?https?:|@import/i, f); // only links a guest clicks may leave the site (WS-INV-6)
   const files = [...css.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)].map(m => m[1]);
-  assert.equal(files.length, 5); // two script/serif families plus Figtree for the open mobile menu (WS-LK-2)
+  assert.equal(files.length, 4); // Pinyon Script for the cursive parts and Cinzel (three weights) for everything else (WS-LK-2)
   for (const f of files) assert.ok(existsSync(join(out, f)), f);
   assert.match(css, /--script:[^;]*cursive/);
   assert.match(css, /--serif:[^;]*serif/);
@@ -80,7 +80,7 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
   // The open menu's small header, then the links in bold sans-serif, like Zola's (WS-LK-4).
   assert.match(html, /<div class="menu-head"><p class="menu-name">The Campbell Wedding<\/p><p>July 12 – 15, 2027<\/p><p>Tuscany, Italy<\/p><\/div>/);
   assert.match(css, /\.js #site-nav a \{[^}]*font: 600 [^}]*var\(--sans\)/);
-  assert.match(css, /--sans: "Figtree"/);
+  assert.match(css, /--sans: "Cinzel"/);
   assert.match(css, /#site-nav \{[^}]*overflow-y: auto/);
   const js = read("menu.js");
   assert.match(js, /Escape/);
@@ -134,4 +134,11 @@ test("WS-PG-15: the menu script adds a Vendors link after Things To Do only when
   const no = runMenu({ vendors: false });
   await new Promise(r => setTimeout(r, 5));
   assert.equal(no.list.kids.length, 3);
+});
+
+test("WS-LK-2: typed text and the admin pages stay in a plain serif, not Cinzel", () => {
+  const css = read("style.css");
+  assert.match(css, /--plain: Georgia/);
+  assert.match(css, /input, textarea, select \{ font-family: var\(--plain\)/);
+  assert.match(css, /main:has\(\.admin-bar\)[^{]*\{[^}]*--serif: var\(--plain\)/);
 });
