@@ -1,7 +1,7 @@
 // A sample content set of made-up people and places for tests (WS-PG-9). Nothing here is real.
 import { THINGS_TO_DO, FAQS } from "../content/index.mjs";
 export const SAMPLE = {
-  HOME: { names: ["Alex", "Sam"], dates: "June 1–3, 2030", place: "Testville, Nowhere", countdownTo: "2030-06-01T15:00:00Z",
+  HOME: { names: ["Alex", "Sam"], dates: "June 1–3, 2030", place: "Testville, Nowhere", countdownDate: "2030-06-01",
     hero: { src: "/images/hero.jpg", alt: "Alex and Sam <b>laughing</b>" },
     loveStory: { subtitle: "How we met", paragraphs: ["First paragraph with **bold** and <script>x</script>.", "Second paragraph."] } },
   CELEBRATION: { dates: "June 1–3, 2030", place: "Testville, Nowhere" },
