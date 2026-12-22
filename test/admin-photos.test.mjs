@@ -31,7 +31,7 @@ const loc = r => r.headers.get("location");
 
 test("slots come from the saved details and the content files: Home, each accommodation block, each person, each attire event", async () => {
   const s = await setup();
-  const slots = await knownSlots(s.env.DB), ids = slots.map(x => x.id);
+  const slots = await knownSlots(s.env.DB, true), ids = slots.map(x => x.id);
   assert.equal(ids[0], "home");
   assert.deepEqual(ids.slice(1, 4), ["accommodation:villa-test", "party:jenna", "party:alex-sam"]);
   assert.ok(ids.includes("attire:wedding-day"));
@@ -40,7 +40,9 @@ test("slots come from the saved details and the content files: Home, each accomm
   const limit = id => slots.find(x => x.id === id).limit;
   assert.deepEqual([limit("home"), limit("accommodation:villa-test"), limit("party:jenna"), limit("attire:wedding-day")], [8, 1, 1, 8]);
   await saveSection(s.env.DB, "party", [{ name: "Zed", role: "Friend" }]);
-  assert.ok((await knownSlots(s.env.DB)).some(x => x.id === "party:zed") && !(await knownSlots(s.env.DB)).some(x => x.id === "party:jenna"), "a saved change shows at once");
+  assert.ok((await knownSlots(s.env.DB, true)).some(x => x.id === "party:zed") && !(await knownSlots(s.env.DB, true)).some(x => x.id === "party:jenna"), "a saved change shows at once");
+  assert.equal((await knownSlots(s.env.DB)).some(x => x.id.startsWith("party:")), false, "no party places while the Wedding Party page is hidden (WS-PG-12)");
+  assert.equal((await knownSlots(s.env.DB, false)).length, ids.length - 2, "switch off drops only the party places");
 });
 test("one Villa photo: the accommodation place takes one picture and then asks for Replace", async () => {
   const s = await setup();
@@ -66,7 +68,7 @@ test("upload through the form: cleaned, stored, listed with previews under the a
   assert.equal(has(s.env.PHOTOS.m.get(`p/${row.name}`).v, "GPSLAT"), false);
   const page = await (await s.call("/api/admin/photos?done=added")).text();
   assert.match(page, /Photo uploaded\. Location and camera details were removed\./);
-  assert.match(page, /Home carousel/); assert.match(page, /Wedding Party: Jenna/);
+  assert.match(page, /Home carousel/); assert.doesNotMatch(page, /Wedding Party/, "hidden while the page is hidden");
   assert.match(page, new RegExp(`/api/admin/photos/file/${row.name}`));
   assert.match(page, /enctype="multipart\/form-data"/);
   const pic = await s.call(`/api/admin/photos/file/${row.name}`);
@@ -86,8 +88,9 @@ test("refusals show a plain message and store nothing", async () => {
   const big = new FormData(); big.set("slot", "home"); big.set("alt", "x"); big.set("photo", new Blob([jpeg()]), "a.jpg");
   await msg(await s.call("/api/admin/photos/upload", { method: "POST", form: big, headers: { "content-length": String(30 * 1024 * 1024) } }), /over 25 MB/, 413);
   assert.equal(s.env.PHOTOS.m.size, 0); assert.equal((await listAll(s.env.DB)).length, 0);
-  await s.upload(jpeg(), { slot: "party:jenna" });
-  await msg(await s.upload(jpeg(), { slot: "party:jenna" }), /holds one photo/);
+  await msg(await s.upload(jpeg(), { slot: "party:jenna" }), /where the photo goes/);
+  await s.upload(jpeg(), { slot: "accommodation:villa-test" });
+  await msg(await s.upload(jpeg(), { slot: "accommodation:villa-test" }), /holds one photo/);
   assert.equal(s.env.PHOTOS.m.size, 1);
 });
 test("edit alt text and focus, move up and down, delete (WS-PH-8)", async () => {
