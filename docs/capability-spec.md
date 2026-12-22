@@ -264,7 +264,7 @@ Added Dec 22 (Cameron and Jenna: “password protect the site for all guests, si
 | --- | --- | --- |
 | WS-CK-1 | Tests | `npm test` covers the pure logic (name matching and its rate limit, .ics output, countdown, the RSVP deadline and reopen rule, the email text, the secrets and guest-file check) with made-up data only |
 | WS-CK-2 | CI | A GitHub Actions job (public repo, free runners) runs the tests, builds the site and runs the WS-INV-3 check on every pull request |
-| WS-CK-3 | Deploy | The Worker and the pages it serves deploy together from `main` only (the workflow builds `site/dist`, then deploys the Worker with it); a pull request gets a preview deployment that sends `noindex` and is not linked from the site (a later step). There is no other address that serves the pages: no Pages project, no `*.pages.dev` address, and the `*.workers.dev` address answers through the same gate (WS-GT-1) |
+| WS-CK-3 | Deploy | The Worker and the pages it serves deploy together from `main` only: the workflow builds `site/dist`, then deploys the Worker with it. There is no other deploy and no other address that serves the pages: no Pages project (no workflow creates or deploys one) and no `*.pages.dev` address, and the `*.workers.dev` address answers through the same gate (WS-GT-1). Per-pull-request preview deployments are not part of this row; they come with the separate development-site step |
 | WS-CK-4 | Lighthouse | Accessibility and best-practices scores of 95 or more on each page at mobile size, on the sample content |
 
 ## Validation process
