@@ -180,14 +180,13 @@ fieldset.guest label { margin-right: 24px; }
 .faqs summary { cursor: pointer; display: block; position: relative; padding: 18px 44px 18px 4px; list-style: none; }
 .faqs summary::-webkit-details-marker { display: none; }
 .faqs summary::marker { content: ""; }
-.faqs summary::before, .faqs summary::after { content: ""; position: absolute; right: 12px; top: 50%; width: 14px; height: 1px; background: var(--ink); transition: transform .2s ease, opacity .2s ease; }
+.faqs summary::before, .faqs summary::after { content: ""; position: absolute; right: 12px; top: 50%; width: 14px; height: 1px; background: var(--ink); }
 .faqs summary::after { transform: rotate(90deg); }
 .faqs details[open] > summary::after { transform: rotate(0deg); opacity: 0; }
 .faqs summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .faqs summary h2 { display: inline; font: 700 1rem/1.6 var(--serif); }
 .faqs .answer { padding: 0 44px 22px 4px; line-height: 1.75; }
 .faqs .answer p { margin: 0 0 12px; }
-@media (prefers-reduced-motion: reduce) { .faqs summary::before, .faqs summary::after { transition: none; } }
 .contact-line { display: block; margin-bottom: 6px; }
 
 /* Admin Photos screen (WS-AD-6) */
