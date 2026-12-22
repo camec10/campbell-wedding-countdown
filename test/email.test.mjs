@@ -1,4 +1,4 @@
-// Tests for the RSVP emails: WS-RS-9, WS-RS-10, WS-RS-13 to WS-RS-16, WS-AD-9, WS-SC-6 (made-up names and addresses only; nothing is ever sent).
+// Tests for the RSVP emails: WS-RS-9, WS-RS-10, WS-RS-13 to WS-RS-16, WS-AD-10, WS-SC-6 (made-up names and addresses only; nothing is ever sent).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../site/worker/index.mjs";
@@ -181,7 +181,7 @@ test("WS-SC-6: the Resend call goes to its own address with a bearer key and one
   assert.ok(!("cc" in body) && !("bcc" in body));
 });
 
-test("WS-AD-9/WS-RS-14: the Emails screen needs the admin sign-in, saves addresses and wording, and the confirmation uses it", async () => {
+test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addresses and wording, and the confirmation uses it", async () => {
   const s = setup({ notify: "" });
   const access = await makeAccess();
   const env = { ...s.env, ...access.env };

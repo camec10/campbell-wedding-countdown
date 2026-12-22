@@ -1,4 +1,4 @@
-// The admin Emails screen (WS-AD-9): the couple's notice addresses, the wording of the confirmation, a preview and a test button.
+// The admin Emails screen (WS-AD-10): the couple's notice addresses, the wording of the confirmation, a preview and a test button.
 import { esc } from "./layout.mjs";
 import { bar } from "./admin-views.mjs";
 import { DEFAULT_WORDING, WORDING_MAX, NOTIFY_MAX, LIMITS } from "./email.mjs";
