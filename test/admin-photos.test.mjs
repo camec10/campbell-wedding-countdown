@@ -33,15 +33,15 @@ const loc = r => r.headers.get("location");
 test("slots come from the saved details: Home, each accommodation block, each person, each attire event", async () => {
   const s = await setup();
   const slots = await knownSlots(s.env.DB, true), ids = slots.map(x => x.id);
-  assert.equal(ids[0], "home");
-  assert.deepEqual(ids.slice(1, 4), ["accommodation:villa-test", "party:jenna", "party:alex-sam"]);
+  assert.deepEqual(ids.slice(0, 3), ["home", "crest", "monogram"]);
+  assert.deepEqual(ids.slice(3, 6), ["accommodation:villa-test", "party:jenna", "party:alex-sam"]);
   assert.ok(ids.includes("attire:wedding-day"));
   assert.equal(ids.filter(id => id === "map").length, 1, "one Things To Do map place (WS-PH-7)");
   assert.equal(slots.find(x => x.id === "map").limit, 1);
   assert.equal(new Set(ids).size, ids.length, "ids are unique");
   assert.equal(slug("Al Fresco Dinner & Wine Tasting"), "al-fresco-dinner-wine-tasting");
   const limit = id => slots.find(x => x.id === id).limit;
-  assert.deepEqual([limit("home"), limit("accommodation:villa-test"), limit("party:jenna"), limit("attire:wedding-day")], [8, 1, 1, 8]);
+  assert.deepEqual([limit("home"), limit("crest"), limit("monogram"), limit("accommodation:villa-test"), limit("party:jenna"), limit("attire:wedding-day")], [8, 1, 1, 1, 1, 8]);
   await saveSection(s.env.DB, "party", [{ name: "Zed", role: "Friend" }]);
   assert.ok((await knownSlots(s.env.DB, true)).some(x => x.id === "party:zed") && !(await knownSlots(s.env.DB, true)).some(x => x.id === "party:jenna"), "a saved change shows at once");
   assert.equal((await knownSlots(s.env.DB)).some(x => x.id.startsWith("party:")), false, "no party places while the Wedding Party page is hidden (WS-PG-12)");

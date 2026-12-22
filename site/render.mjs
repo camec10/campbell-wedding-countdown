@@ -16,6 +16,7 @@ export function home(c) {
   const h = c.HOME, story = h.loveStory;
   return `<section class="hero">
 ${marker("home")}
+${marker("monogram")}
 <h1 class="couple"><span>${esc(h.names[0])}</span><span class="amp">&amp;</span><span>${esc(h.names[1])}</span></h1>
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
