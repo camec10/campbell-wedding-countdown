@@ -9,7 +9,7 @@ export function unlockPage({ error = "", closed = false, next = "/", crest = "" 
   if (closed) return `<h1 class="page-title">Coming soon</h1>
 <p class="lead">Our wedding website isn’t open yet. Please check back soon.</p>`;
   return `${crest ? `<img class="crest" src="/api/crest" alt="${esc(crest)}">\n` : ""}<h1 class="page-title">Welcome</h1>
-${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}<form class="rsvp-form" method="post" action="/api/unlock">
+${error ? `<p class="form-error unlock-error" role="alert">${esc(error)}</p>` : ""}<form class="rsvp-form unlock-form" method="post" action="/api/unlock">
 <p class="lead">Please enter the passcode from your invitation to see our wedding website.</p>
 <input type="hidden" name="next" value="${esc(next)}">
 <p><label for="passcode">Passcode</label><br>
