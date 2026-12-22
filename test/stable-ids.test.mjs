@@ -1,0 +1,51 @@
+// Photo places keep their id when a name is edited: WS-PH-7, WS-AD-7, WS-AD-8 (made-up content only).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { makeDb } from "./helpers.mjs";
+import { saveSection, loadDetails, cleanSection, importDetails } from "../site/worker/details.mjs";
+import { knownSlots } from "../site/worker/photo-slots.mjs";
+import * as view from "../site/render.mjs";
+import { SAMPLE } from "../site/sample/content.mjs";
+
+const ids = async (db, show = true) => (await knownSlots(db, show)).map(s => s.id);
+
+test("WS-PH-7: rows saved before ids existed get the id their photo place already had, and keep it when the name is edited", async () => {
+  const db = makeDb();
+  await saveSection(db, "accommodation", [{ heading: "House", name: "Villa Test" }]);
+  await saveSection(db, "attire", [{ event: "Welcome Drinks", look: "Cocktail" }]);
+  await saveSection(db, "party", [{ name: "Jenna Test", role: "Bride" }]);
+  assert.deepEqual((await ids(db)).slice(1), ["accommodation:villa-test", "party:jenna-test", "attire:welcome-drinks"]);
+  // The admin form carries each id back; the name is edited.
+  for (const [section, field, name] of [["accommodation", "name", "Villa Renamed"], ["attire", "event", "Welcome Party"], ["party", "name", "Jenna Renamed"]]) {
+    const row = (await loadDetails(db))[section][0];
+    const res = cleanSection(section, [{ ...row, [field]: name }]);
+    assert.equal(res.list[0].id, row.id);
+    await saveSection(db, section, res.list);
+  }
+  assert.deepEqual((await ids(db)).slice(1), ["accommodation:villa-test", "party:jenna-test", "attire:welcome-drinks"]);
+  assert.match((await knownSlots(db, true)).map(s => s.label).join("|"), /Villa Renamed.*Jenna Renamed.*Welcome Party/);
+});
+
+test("WS-PH-7: a new row gets an id from its name, a repeated name gets -2, and the page markers use the saved ids", () => {
+  const { list } = cleanSection("accommodation", [{ heading: "H", name: "Villa" }, { heading: "H", name: "Villa" }]);
+  assert.deepEqual(list.map(r => r.id), ["villa", "villa-2"]);
+  const h = view.accommodation({ ACCOMMODATION: [{ heading: "H", name: "Renamed", id: "old-name" }] });
+  assert.match(h, /<!--photos:accommodation:old-name-->/);
+  assert.match(view.attire({ ATTIRE: [{ event: "New Name", look: "x", id: "old-event" }] }), /<!--photos:attire:old-event-->/);
+  assert.match(view.weddingParty({ WEDDING_PARTY: [{ name: "New", role: "r", id: "old-person" }] }), /<!--photos:party:old-person-->/);
+});
+
+test("WS-AD-7: a mass update keeps the ids: by the id given, or by the name of a saved row", async () => {
+  const db = makeDb();
+  await saveSection(db, "accommodation", [{ heading: "H", name: "Renamed Villa", id: "villa" }]);
+  await saveSection(db, "attire", [{ event: "Dinner", look: "Black Tie", id: "dinner-old" }]);
+  const r = await importDetails(db, JSON.stringify({
+    accommodation: [{ heading: "H", name: "Renamed Villa" }],                    // no id: matched by name
+    attire: [{ id: "dinner-old", event: "Gala Dinner", look: "Black Tie" }],     // id given: kept through a rename
+  }), ["accommodation", "attire"]);
+  assert.ok(r.ok);
+  const d = await loadDetails(db);
+  assert.equal(d.accommodation[0].id, "villa");
+  assert.equal(d.attire[0].id, "dinner-old");
+  assert.equal(d.attire[0].event, "Gala Dinner");
+});

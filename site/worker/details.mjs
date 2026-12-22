@@ -16,8 +16,8 @@ export const sectionsFor = show => Object.keys(KEYS).filter(s => show || s !== "
 export const SECTIONS = sectionsFor(SHOW_WEDDING_PARTY);
 // A section can grow by one blank row per press of "Add row" (the Love Story is one fixed entry), up to its limit.
 export const canAdd = (section, rowCount) => section !== "story" && rowCount < LIMITS[section];
-// Sections whose rows keep an id (the anchor of a FAQ, the photo slot of a person) and what the first id is made from.
-export const ID_FROM = { party: "name", faqs: "question" };
+// Sections whose rows keep an id (the anchor of a FAQ, the photo slot of a person, a Villa or an attire event) and what the first id is made from.
+export const ID_FROM = { accommodation: "name", party: "name", faqs: "question", attire: "event" };
 // The form fields of each section, in order: [name, label, max length, kind]. `kind` is "text", "date", "time", "url" or "long".
 export const FIELDS = {
   events: [["name", "Event name", 120, "text"], ["date", "Date (YYYY-MM-DD)", 10, "date"], ["time", "Starts (24-hour, like 17:00)", 5, "time"], ["endTime", "Ends (optional)", 5, "time"],
@@ -62,6 +62,18 @@ const slug = e => `${e.date}-${e.name}`.toLowerCase().normalize("NFD").replace(/
 
 const slugName = n => String(n).toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
+// Gives every row of an id section the id it has, or a new one made from its name or question (the same short form the photo places used before
+// they had ids, so photos uploaded then keep their place); a repeated id gets -2, -3.
+export function giveIds(section, list) {
+  const used = new Set(list.map(r => r.id).filter(Boolean)), seen = new Set();
+  for (const r of list) {
+    let id = r.id;
+    if (!id || seen.has(id)) { const base = slugName(r[ID_FROM[section]]) || "item"; id = base; for (let n = 2; used.has(id) || seen.has(id); n++) id = `${base}-${n}`; used.add(id); }
+    seen.add(id); r.id = id;
+  }
+  return list;
+}
+
 // Checks a whole section (a list of typed rows; all-blank rows are ignored). Returns { list } or { error }; nothing is saved here.
 export function cleanSection(section, rows) {
   if (!FIELDS[section] || !Array.isArray(rows)) return { error: "That isn’t a list of rows." };
@@ -77,8 +89,7 @@ export function cleanSection(section, rows) {
   if (list.length > LIMITS[section]) return { error: `At most ${LIMITS[section]} rows here.` };
   if (ID_FROM[section]) {
     // A row keeps the id it was saved with (so a person's photo slot, WS-PH-7, and a FAQ's address stay theirs when the text is edited); a new one gets it from the name or question.
-    const used = new Set();
-    for (const r of list) { let id = r.id || slugName(r[ID_FROM[section]]) || "item", n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); r.id = id; }
+    giveIds(section, list);
   }
   if (section === "events") {
     const used = new Set();
@@ -106,10 +117,17 @@ export async function loadDetails(db) {
   const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('details_events', 'details_accommodation', 'details_party', 'text_story', 'text_faqs', 'text_attire', 'text_things')").all();
   const m = new Map(results.map(r => [r.key, r.value]));
   const read = k => { try { const v = JSON.parse(m.get(k) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-  return Object.fromEntries(Object.keys(KEYS).map(k => [k, read(KEYS[k])]));
+  return Object.fromEntries(Object.keys(KEYS).map(k => [k, ID_FROM[k] ? giveIds(k, read(KEYS[k])) : read(KEYS[k])]));
 }
 export async function saveSection(db, section, list) {
   await db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(KEYS[section], JSON.stringify(list)).run();
+}
+
+// A pasted row with no id but the name of a saved row keeps that row's id, so a mass update never moves a photo place (WS-PH-7).
+function withKnownIds(section, rows, saved) {
+  if (!ID_FROM[section] || !Array.isArray(rows)) return rows;
+  const key = r => String(r?.[ID_FROM[section]] ?? "").trim().toLowerCase(), byName = new Map(saved.map(r => [key(r), r.id]));
+  return rows.map(r => r && typeof r === "object" && !Array.isArray(r) && !r.id && byName.has(key(r)) ? { ...r, id: byName.get(key(r)) } : r);
 }
 
 // Imports a pasted JSON text { events?, accommodation?, party? }. Every section given is checked first; nothing is saved when any is wrong.
@@ -117,10 +135,10 @@ export async function importDetails(db, text, sections = SECTIONS) {
   let data;
   try { data = JSON.parse(text); } catch { return { error: "That isn’t valid JSON. Paste the whole text you were given." }; }
   if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Expected an object with events, accommodation and party lists." };
-  const clean = {};
+  const clean = {}, existing = await loadDetails(db);
   for (const section of sections) {
     if (!(section in data)) continue;
-    const res = cleanSection(section, data[section]);
+    const res = cleanSection(section, withKnownIds(section, data[section], existing[section]));
     if (res.error) return { error: `${section}: ${res.error}` };
     clean[section] = res.list;
   }
@@ -151,7 +169,7 @@ const paras = t => String(t ?? "").split(/\n{2,}/).map(x => x.trim()).filter(Boo
 export const toStory = rows => ({ subtitle: rows[0]?.subtitle ?? "", paragraphs: paras(rows[0]?.story) });
 // FAQs: an answer paragraph that is just {{dress}} becomes the dress-code list; an empty answer shows "Answer coming soon".
 export const toFaqs = rows => rows.map(r => ({ id: r.id, q: r.question, answer: paras(r.answer).length ? paras(r.answer).map(x => x === "{{dress}}" ? { dress: true } : x) : null }));
-export const toAttire = rows => rows.map(({ date, event, look, ladies, gentlemen, line }) => ({ date, event, look, ladies, gentlemen, line }));
+export const toAttire = rows => rows.map(({ id, date, event, look, ladies, gentlemen, line }) => ({ id, date, event, look, ladies, gentlemen, line }));
 export const toThings = rows => rows.map(r => ({ ...r, url: r.url || null }));
 
 // The pages and the calendar files answered from the saved details: [title, body(details), scripts].

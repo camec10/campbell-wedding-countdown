@@ -42,7 +42,7 @@ export function accommodation(c) {
   if (!c.ACCOMMODATION.length) return `<h1 class="page-title">Guest Accommodation</h1>\n<p class="coming">Details about where we’ll stay are coming soon.</p>`;
   return `<h1 class="page-title">Guest Accommodation</h1>\n${c.ACCOMMODATION.map(b => `<section class="block">
 <h2 class="section-title">${esc(b.heading)}</h2>
-${marker(`accommodation:${slug(b.name)}`)}
+${marker(`accommodation:${b.id || slug(b.name)}`)}
 <p class="strong">${esc(b.name)}</p>${b.address ? `\n<p>${esc(b.address)}</p>` : ""}${b.text ? `\n<p>${rich(b.text)}</p>` : ""}${b.url ? `\n<p><a class="button" href="${esc(b.url)}" target="_blank" rel="noopener">View</a></p>` : ""}
 </section>`).join("\n")}`;
 }
@@ -51,7 +51,7 @@ ${marker(`accommodation:${slug(b.name)}`)}
 export function weddingParty(c) {
   return `<h1 class="page-title">Wedding Party</h1>
 <ul class="party-grid">
-${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${slug(p.name)}`)}<span class="person">${esc(p.name)}</span><span class="role">${esc(p.role)}</span></li>`).join("\n")}
+${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${p.id || slug(p.name)}`)}<span class="person">${esc(p.name)}</span><span class="role">${esc(p.role)}</span></li>`).join("\n")}
 </ul>`;
 }
 
@@ -62,7 +62,7 @@ const attireLines = a => a.line ? `<p>${esc(a.line)}</p>` : `<p><strong>Ladies:<
 export function attire(c) {
   if (!c.ATTIRE.length) return `<h1 class="page-title">Wedding Attire</h1>\n<p class="coming">What to wear will be posted here soon.</p>`;
   return `<h1 class="page-title">Wedding Attire</h1>
-${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}\n${marker(`attire:${slug(a.event)}`)}</section>`).join("\n")}
+${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}\n${marker(`attire:${a.id || slug(a.event)}`)}</section>`).join("\n")}
 ${marker("attire-note")}`;
 }
 
