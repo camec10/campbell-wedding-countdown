@@ -249,7 +249,8 @@ test("WS-AD-8: the admin edits each text section; a FAQ keeps its address when i
   const bad = await s.admin("/api/admin/details/things", { method: "POST", data: { "0_name": "A", "0_region": "B", "0_url": "http://insecure.example.com" } });
   assert.equal(bad.status, 400);
   assert.match(await bad.text(), /must be a link starting with https:\/\//);
-  assert.equal((await s.admin("/api/admin/details/attire", { method: "POST", data: { "0_event": "Only an event" } })).status, 400, "the look is needed");
+  assert.equal((await s.admin("/api/admin/details/attire", { method: "POST", data: { "0_event": "Only an event" } })).status, 303, "the look is optional");
+  assert.equal((await s.admin("/api/admin/details/attire", { method: "POST", data: { "0_look": "No event" } })).status, 400, "the event is needed");
   const story = await s.admin("/api/admin/details/story", { method: "POST", data: { "0_subtitle": "", "0_story": "x".repeat(8001) } });
   assert.equal(story.status, 400);
   assert.match(await story.text(), /too long/);
