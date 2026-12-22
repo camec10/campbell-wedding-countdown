@@ -4,12 +4,14 @@ name: Deploy RSVP Worker
 # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (set by Cameron).
 # Token permissions: Account > D1 > Edit, Account > Workers R2 Storage > Edit, Account > Workers Scripts > Edit, Zone > Workers Routes > Edit
 # (zone thecampbellwedding2027.com). Zone > Zone > Read helps wrangler find the zone from the route.
+# The static pages are built here (site/dist) and served by the Worker itself as static assets, so the Worker is the only
+# way in (WS-GT-1); a change anywhere under site/ redeploys it.
 # Safe to re-run: the database is created once, migrations are applied once each, and VISITOR_SALT
 # is generated here only if the Worker has none yet (it is never committed, printed or rotated).
 on:
   push:
     branches: [main]
-    paths: ["site/worker/**", ".github/workflows/deploy-worker.yml"]
+    paths: ["site/**", ".github/workflows/deploy-worker.yml"]
   workflow_dispatch:
 
 permissions:
@@ -39,6 +41,8 @@ jobs:
           node-version: 22
       - name: Test
         run: npm test
+      - name: Build the static pages into site/dist (served by the Worker as assets)
+        run: node site/build.mjs site/dist
       - name: Find or create the D1 database
         run: |
           api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
