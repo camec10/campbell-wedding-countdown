@@ -184,7 +184,7 @@ test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tappi
   assert.equal(fillPhotos("<!--photos:map-->", {}), "");
   const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
   assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
-  assert.deepEqual(slotsIn(h), ["crest", "map"], "the header asks for the crest too (WS-LK-3)");
+  assert.deepEqual(slotsIn(h), ["crest", "map", "monogram"], "the header asks for the crest and the footer for the monogram (WS-LK-3)");
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
 });
@@ -318,4 +318,13 @@ test("WS-PG-8: FAQ questions show a CSS plus that becomes a minus when open, wit
   assert.match(rule(".faqs summary::after"), /rotate\(90deg\)/);
   assert.match(rule(".faqs details[open] > summary::after"), /opacity: 0/);
   assert.doesNotMatch(faq.join("\n"), /transition|animation/);
+});
+
+test("WS-LK-2/WS-PG-2: the dates and place under the crest are in Cinzel, each on one line", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  const rule = css.match(/\.when, \.where \{([^}]*)\}/)[1];
+  assert.match(rule, /var\(--serif\)/);
+  assert.doesNotMatch(rule, /var\(--script\)/);
+  assert.match(rule, /white-space: nowrap/);
+  assert.match(css, /--serif: "Cinzel"/);
 });

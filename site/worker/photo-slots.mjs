@@ -14,7 +14,7 @@ export async function knownSlots(db, showParty = SHOW_WEDDING_PARTY) {
   return [
     { id: "home", label: "Home carousel", limit: slotLimit("home") },
     { id: "crest", label: "Wedding crest (centrepiece of the Welcome page, header of the other pages and sign-in page; shown to anyone who opens the site)", limit: slotLimit("crest") },
-    { id: "monogram", label: "Monogram (JC) — not shown on the site right now", limit: slotLimit("monogram") },
+    { id: "monogram", label: "Monogram (JC, footer of every page after sign-in)", limit: slotLimit("monogram") },
     ...d.accommodation.map(b => ({ id: `accommodation:${b.id}`, label: `Guest Accommodation: ${b.name}`, limit: slotLimit("accommodation:x") })),
     ...(showParty ? d.party : []).map(p => ({ id: `party:${p.id}`, label: `Wedding Party: ${p.name} (${p.role})`, limit: 1 })),
     ...d.vendors.map(v => ({ id: `vendor:${v.id}`, label: `Vendors: ${v.name} (${v.type})`, limit: 1 })),

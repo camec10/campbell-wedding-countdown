@@ -36,7 +36,7 @@ export function layout({ title, body, current = null, scripts = [], bare = false
 <main>
 ${body}
 </main>
-<footer class="site-footer"><p>${esc(FOOTER)}</p></footer>
+<footer class="site-footer">${bare ? `<p>${esc(FOOTER)}</p>` : "<!--photos:monogram-->"}</footer>
 ${bare ? "" : `<script src="/menu.js" defer></script>`}${scripts.map(s => `\n<script src="${esc(s)}" defer></script>`).join("")}
 </body>
 </html>

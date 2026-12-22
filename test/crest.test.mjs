@@ -84,16 +84,32 @@ test("WS-PH-11: the Home page shows the full crest in place of the names, only w
   const page = home(sample.SAMPLE);
   assert.ok(page.indexOf("<!--photos:home-crest-->") > page.indexOf("<!--photos:home-->") && page.indexOf("<!--photos:home-crest-->") < page.indexOf('class="when"'));
   assert.doesNotMatch(page, /photos:monogram/, "no monogram marker any more");
-  assert.equal(fillPhotos("<!--photos:monogram-->", {}), "", "a stray monogram marker shows nothing");
+  assert.equal(fillPhotos("<!--photos:monogram-->", {}), "<p>The Campbell Wedding</p>", "no monogram: the footer text");
 });
 
-test("WS-PH-11: the admin offers a crest place and a monogram place (one photo each); the monogram is not shown on any page", async () => {
+test("WS-LK-3/WS-PH-11: the footer shows the JC monogram on every page behind the passcode, the text line when none is uploaded, and the sign-in page keeps the text", async () => {
+  const { layout } = await import("../site/worker/layout.mjs");
+  const page = layout({ title: "Home", body: "<p>x</p>" });
+  assert.match(page, /<footer class="site-footer"><!--photos:monogram--><\/footer>/);
+  assert.match(fillPhotos(page, {}), /<footer class="site-footer"><p>The Campbell Wedding<\/p><\/footer>/, "none uploaded: the text line");
+  const filled = fillPhotos(page, { monogram: [{ src: "/api/photos/" + "a".repeat(32) + ".png", alt: "JC", width: 500, height: 500, focus: { x: 50, y: 50 } }] });
+  assert.match(filled, /<footer class="site-footer"><p class="footer-mono"><img class="footer-monogram" src="\/api\/photos\/a{32}\.png" alt="The Campbell Wedding" width="500" height="500"><\/p><\/footer>/);
+  const bare = layout({ title: "Welcome", body: "", bare: true });
+  assert.doesNotMatch(bare, /photos:monogram/);
+  assert.match(bare, /<footer class="site-footer"><p>The Campbell Wedding<\/p><\/footer>/, "the sign-in page keeps the text footer, so the monogram stays behind the passcode");
+  const s = await setup();
+  await addPhoto(s.env, { bytes: png(), slot: "monogram", alt: "JC", now: NOW });
+  assert.equal((await s.call("/")).status, 303, "pages stay behind the passcode");
+  assert.equal((await s.call("/api/photos?slot=monogram")).status, 401);
+});
+
+test("WS-PH-11: the admin offers a crest place and a monogram place (one photo each); the monogram is the footer of every page behind the passcode", async () => {
   const s = await setup();
   const slots = await knownSlots(s.db);
   assert.equal(slots.find(x => x.id === "crest").limit, 1);
   const mono = slots.find(x => x.id === "monogram");
   assert.equal(mono.limit, 1);
-  assert.match(mono.label, /not shown on the site/);
+  assert.match(mono.label, /footer/);
   assert.ok(SLOT_RE.test("crest") && SLOT_RE.test("monogram"));
   await addPhoto(s.env, { bytes: jpeg(), slot: "crest", alt: "A", now: NOW });
   await assert.rejects(addPhoto(s.env, { bytes: jpeg(), slot: "crest", alt: "B", now: NOW }), /holds one photo/);
