@@ -1,5 +1,5 @@
 name: Deploy RSVP Worker
-# WS-INV-2 / WS-RS-11: the RSVP Worker (site/worker/) goes live from `main` only, after a merge.
+# WS-INV-2 / WS-RS-11 / WS-GT-1: the RSVP Worker (site/worker/) goes live from `main` only, after a merge.
 # Never on pull requests, so no pull request code ever runs with the Cloudflare token.
 # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (set by Cameron).
 # Token permissions: Account > D1 > Edit, Account > Workers Scripts > Edit, Zone > Workers Routes > Edit
@@ -60,10 +60,10 @@ jobs:
       - name: Apply migrations
         working-directory: site/worker
         run: npx --yes wrangler@4 d1 migrations apply "$DB_NAME" --remote
-      - name: Deploy the Worker on /api/*
+      - name: Deploy the Worker on every address of the domain (guest passcode gate, WS-GT-1)
         working-directory: site/worker
         run: |
-          if ! npx --yes wrangler@4 deploy --route "$DOMAIN/api/*"; then
+          if ! npx --yes wrangler@4 deploy --route "$DOMAIN/*"; then
             echo "::error::Worker deploy failed. Token needs Account > Workers Scripts > Edit and Zone > Workers Routes > Edit on $DOMAIN (plus Zone > Zone > Read if wrangler cannot find the zone)."
             exit 1
           fi
@@ -77,13 +77,14 @@ jobs:
             echo "::add-mask::$salt"
             printf '%s' "$salt" | npx --yes wrangler@4 secret put VISITOR_SALT
           fi
-      - name: Check /api/lookup answers
+      - name: Check the Worker answers (/api/lookup, or the passcode gate in front of it)
         run: |
           for i in 1 2 3 4 5 6; do
             code=$(curl -s -o /tmp/out.json -w '%{http_code}' -X POST "https://$DOMAIN/api/lookup" \
               -H "Content-Type: application/json" -H "Origin: https://$DOMAIN" --data '{"name":"zz deploy check"}')
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ] && jq -e '.found == false' /tmp/out.json >/dev/null; then echo "OK: /api/lookup is live"; exit 0; fi
+            if [ "$code" = "401" ] && jq -e '.error == "passcode_required"' /tmp/out.json >/dev/null; then echo "OK: the passcode gate is live"; exit 0; fi
             sleep 10
           done
-          echo "::error::/api/lookup did not answer {found:false} with HTTP 200 (last: $code)"; cat /tmp/out.json; exit 1
+          echo "::error::/api/lookup did not answer {found:false} with HTTP 200 or the passcode gate with HTTP 401 (last: $code)"; cat /tmp/out.json; exit 1
