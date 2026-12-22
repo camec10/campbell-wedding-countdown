@@ -173,7 +173,7 @@ test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tappi
   assert.equal(fillPhotos("<!--photos:map-->", {}), "");
   const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
   assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
-  assert.deepEqual(slotsIn(h), ["map"]);
+  assert.deepEqual(slotsIn(h), ["crest", "map"], "the header asks for the crest too (WS-LK-3)");
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
 });

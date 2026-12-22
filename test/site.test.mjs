@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fillPhotos } from "../site/photo-html.mjs";
 import { build } from "../site/build.mjs";
 import { PAGES, pagesFor, SHOW_WEDDING_PARTY } from "../site/pages.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
@@ -24,8 +25,13 @@ test("WS-PG-1/WS-PG-12: the pages in order (seven while Wedding Party is switche
     const links = [...html.matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a><\/li>/g)];
     assert.deepEqual(links.map(m => m[3]), PAGES.map(q => q.nav), p.path);
     assert.deepEqual(links.filter(m => m[2]).map(m => m[1]), [p.path], `current page on ${p.path}`);
-    assert.match(html, /<a class="site-title" href="\/">/);
+    if (p.path === "/") assert.match(html, /<a class="site-title" href="\/">The Campbell Wedding<\/a>/);
+    else assert.match(html, /<header class="site-header">\s*<!--photos:crest-->/, `crest marker in the header on ${p.path}`);
   }
+  // WS-LK-3: the crest links Home with its alt text; with none uploaded the header is the text title.
+  const crest = [{ src: "/api/photos/c.png", alt: "Our crest", focus: { x: 50, y: 50 }, width: 900, height: 900 }];
+  assert.equal(fillPhotos("<!--photos:crest-->", { crest }), '<a class="site-title crest-link" href="/"><img class="header-crest fx-50 fy-50" src="/api/crest" alt="Our crest"></a>');
+  assert.equal(fillPhotos("<!--photos:crest-->", {}), '<a class="site-title" href="/">The Campbell Wedding</a>');
 });
 
 test("WS-PG-10: the not-found page has a link Home", () => {
@@ -85,7 +91,7 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
   const js = read("menu.js");
   assert.match(js, /Escape/);
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
-  assert.match(html, /<footer class="site-footer">/);
+  assert.match(html, /<footer class="site-footer"><p>The Campbell Wedding<\/p><\/footer>/, "WS-LK-3: the footer line");
   assert.doesNotMatch(html, /zola/i);
 });
 

@@ -23,7 +23,7 @@ export function layout({ title, body, current = null, scripts = [], bare = false
 </head>
 <body>
 <header class="site-header">
-  <a class="site-title" href="/">${esc(SITE_TITLE)}</a>
+  ${bare || title === "Home" ? `<a class="site-title" href="/">${esc(SITE_TITLE)}</a>` : "<!--photos:crest-->"}
   ${bare ? "" : `<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></button>
   <nav id="site-nav" aria-label="Main">
     <button class="menu-close" type="button" aria-label="Close menu"><span aria-hidden="true">&times;</span></button>

@@ -2,6 +2,7 @@
 // The static pages carry markers like <!--photos:home-->; the Worker fills them in when it serves the page, so photos show
 // at once and without scripts, and a slot with no photo stays plain white.
 import { esc } from "./worker/layout.mjs";
+import { SITE_TITLE } from "./pages.mjs";
 
 export const MARKER = /<!--photos:([a-z0-9:-]+)-->/g;
 export const marker = slot => `<!--photos:${slot}-->`;
@@ -35,6 +36,11 @@ export const attireGallery = list => list.length ? `<div class="attire-photos">$
 // The monogram above the couple's names on the Home page (WS-PG-2), or nothing when none is uploaded.
 export const monogramPhoto = list => list.length ? img(list[0], "monogram", false) : "";
 
+// The header of every page but Home (WS-LK-3): the full crest linking to Home, or the text title when no crest is uploaded.
+export const crestHeader = list => list.length
+  ? `<a class="site-title crest-link" href="/"><img class="header-crest fx-${step(list[0].focus?.x ?? 50)} fy-${step(list[0].focus?.y ?? 50)}" src="/api/crest" alt="${esc(list[0].alt || "")}"></a>`
+  : `<a class="site-title" href="/">${esc(SITE_TITLE)}</a>`;
+
 // An accommodation block's one picture (the Villa), or nothing.
 export const accommodationPhoto = list => list.length ? img(list[0], "villa-photo", true) : "";
 
@@ -52,6 +58,7 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
     const list = bySlot[slot] || [];
     if (slot === "home") return carousel(list, names);
     if (slot === "map") return mapPhoto(list);
+    if (slot === "crest") return crestHeader(list);
     if (slot === "monogram") return monogramPhoto(list);
     if (slot.startsWith("party:")) return partyPhoto(list);
     if (slot.startsWith("accommodation:")) return accommodationPhoto(list);
