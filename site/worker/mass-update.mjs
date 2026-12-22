@@ -1,6 +1,6 @@
 // Mass update of the Site details (WS-AD-9): a ready-made AI prompt with the saved details inside, and a checked, previewed paste-back.
 // Pure helpers. Nothing here reads or writes guests, RSVPs, contact lines or the passcode, so none of that can reach the prompt.
-import { KEYS, FIELDS, LIMITS, ID_FROM, SECTIONS, cleanSection } from "./details.mjs";
+import { KEYS, FIELDS, LIMITS, ID_FROM, SECTIONS, cleanSection, withKnownIds } from "./details.mjs";
 
 // The longest reply accepted, in characters (the same as the box on the page).
 export const REPLY_MAX = 100000;
@@ -54,8 +54,8 @@ export function extractJson(text) {
   return a >= 0 && b > a ? inner.slice(a, b + 1) : inner;
 }
 
-// Checks a pasted payload. Returns { sections: { name: cleanedList } } or { error }. Sections it does not mention are not touched.
-export function parsePayload(text, shown = SECTIONS) {
+// Checks a pasted payload. Returns { sections: { name: cleanedList } } or { error }. Sections it does not mention are not touched. A row with no id but the name of a saved row keeps that row's id (WS-PH-7).
+export function parsePayload(text, shown = SECTIONS, saved = {}) {
   if (String(text ?? "").length > REPLY_MAX) return { error: `That reply is too long (more than ${REPLY_MAX.toLocaleString("en-US")} characters). Ask your assistant for only the lists that change.` };
   let data;
   try { data = JSON.parse(extractJson(text)); } catch { return { error: "That isn’t valid JSON. Paste the whole reply from your assistant." }; }
@@ -65,7 +65,7 @@ export function parsePayload(text, shown = SECTIONS) {
   const sections = {};
   for (const section of SECTION_ORDER.filter(x => shown.includes(x))) {
     if (!(section in data)) continue;
-    const res = cleanSection(section, data[section]);
+    const res = cleanSection(section, withKnownIds(section, data[section], saved[section]));
     if (res.error) return { error: `${SECTION_TITLES[section]}: ${res.error}` };
     sections[section] = res.list;
   }
@@ -94,7 +94,7 @@ export function diffSections(details, sections) {
       else d.same++;
     }
     for (const r of prev) if (!nextKeys.has(key(section, r))) d.removed.push(label(section, r));
-    // A row without a stable id (attire, things, accommodation) that changed shows up as one removed and one added row; the order may also change.
+    // A row without a stable id (things) that changed shows up as one removed and one added row; the order may also change.
     d.reordered = !d.added.length && !d.removed.length && !d.changed.length && prev.map(r => plain(section, r)).join("|") !== next.map(r => plain(section, r)).join("|");
     out[section] = d;
   }
