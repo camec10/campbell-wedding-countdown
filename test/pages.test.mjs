@@ -61,6 +61,32 @@ test("WS-PG-2: the countdown script counts down, stops at zero and respects redu
   assert.match(js, /Math\.max\(0,/); assert.match(js, /clearInterval/); assert.match(js, /prefers-reduced-motion/);
 });
 
+test("WS-PG-2/WS-LK-6: the Home photo carousel has every photo with alt text, escaped, and only the first loads at once", () => {
+  const h = read("index.html");
+  assert.match(h, /<div class="carousel" role="group" aria-roledescription="carousel" aria-label="Photos of Alex and Sam">/);
+  const imgs = [...h.matchAll(/<li class="slide"[^>]*><img src="([^"]+)" alt="([^"]*)"( loading="lazy")?>/g)];
+  assert.deepEqual(imgs.map(m => m[1]), ["/images/home-1.jpg", "/images/home-2.jpg", "/images/home-3.jpg"]);
+  assert.equal(imgs[0][2], "Alex and Sam &lt;b&gt;laughing&lt;/b&gt;");
+  assert.deepEqual(imgs.map(m => !!m[3]), [false, true, true]);
+  assert.match(h, /src="\/carousel\.js"/);
+  assert.ok(h.indexOf('class="carousel"') < h.indexOf('class="couple"'));
+});
+
+test("WS-PG-2/WS-LK-6: no photos shows nothing, one photo shows a plain picture without controls", () => {
+  const one = build(mkdtempSync(join(tmpdir(), "one-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, photos: SAMPLE.HOME.photos.slice(0, 1) } });
+  const h = readFileSync(join(one, "index.html"), "utf8");
+  assert.match(h, /<img class="hero-photo" src="\/images\/home-1\.jpg"/);
+  assert.doesNotMatch(h, /class="carousel"/);
+  assert.doesNotMatch(real_home(), /<img|class="carousel"/);
+});
+const real_home = () => readFileSync(join(real, "index.html"), "utf8");
+
+test("WS-PG-2: the carousel script has previous, next and pause, keys and swipe, and never moves itself with reduced motion", () => {
+  const js = readFileSync(new URL("../site/src/carousel.js", import.meta.url), "utf8");
+  for (const re of [/Previous photo/, /Next photo/, /Pause slideshow/, /ArrowLeft/, /ArrowRight/, /touchend/, /prefers-reduced-motion/, /focusin/, /mouseenter/, /6000/]) assert.match(js, re);
+  assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
+});
+
 test("WS-PG-3: Schedule groups events under day headings with map links and calendar buttons", () => {
   const h = read("schedule/index.html");
   assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
@@ -147,7 +173,7 @@ test("WS-PG-9: content is escaped, so text can never become markup; no private d
 });
 
 test("WS-PG-1/WS-LK-6: with no content every page still builds with its heading and no broken image", () => {
-  const none = build(mkdtempSync(join(tmpdir(), "none-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, hero: null, loveStory: { subtitle: "", paragraphs: [] } },
+  const none = build(mkdtempSync(join(tmpdir(), "none-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, photos: [], loveStory: { subtitle: "", paragraphs: [] } },
     EVENTS: [], ACCOMMODATION: [], WEDDING_PARTY: [], ATTIRE: [], FAQS: FAQS.map(f => ({ ...f, answer: null })) });
   for (const f of ["index.html", "schedule/index.html", "accommodation/index.html", "wedding-party/index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
     const h = readFileSync(join(none, f), "utf8");

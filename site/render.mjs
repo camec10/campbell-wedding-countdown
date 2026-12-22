@@ -8,13 +8,24 @@ const faqText = s => rich(s).replace("{{deadline}}", '<span id="faq-deadline">th
 const paragraphs = list => list.map(p => `<p>${rich(p)}</p>`).join("\n");
 // A photo slot: the picture when supplied, otherwise nothing (plain white, WS-LK-6).
 const photo = (p, cls) => p ? `<img class="${cls}" src="${esc(p.src)}" alt="${esc(p.alt || "")}">` : "";
+// The Home photo carousel (WS-PG-2, WS-LK-6): nothing with no photos, one plain picture with one, a carousel with more.
+// Without scripts only the first picture shows; carousel.js adds the controls and the slow fade.
+function carousel(list, names) {
+  if (!list.length) return "";
+  if (list.length === 1) return photo(list[0], "hero-photo");
+  return `<div class="carousel" role="group" aria-roledescription="carousel" aria-label="Photos of ${esc(names.join(" and "))}">
+<ul class="slides">
+${list.map((p, i) => `<li class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}"><img src="${esc(p.src)}" alt="${esc(p.alt || "")}"${i ? ' loading="lazy"' : ""}></li>`).join("\n")}
+</ul>
+</div>`;
+}
 const mapUrl = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
 // Home (WS-PG-2).
 export function home(c) {
   const h = c.HOME, story = h.loveStory;
   return `<section class="hero">
-${photo(h.hero, "hero-photo")}
+${carousel(h.photos || [], h.names)}
 <h1 class="couple"><span>${esc(h.names[0])}</span><span class="amp">&amp;</span><span>${esc(h.names[1])}</span></h1>
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
