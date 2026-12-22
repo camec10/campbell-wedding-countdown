@@ -149,7 +149,7 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, bold gold dates, no lines between events", () => {
+test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, regular-weight gold dates, no lines between events", () => {
   const h = view.schedule(SAMPLE);
   const days = (h.match(/<h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
@@ -161,10 +161,10 @@ test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, bold go
   assert.equal((h.match(/id="day-gold"/g) || []).length, 1);
   assert.doesNotMatch(h, /<image|href=/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 700/);
+  assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 400[^}]*margin-bottom: 0/);
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
-  // More room above the line (26 px) than below it (the first event's icon sits 12 px under it).
-  assert.match(css, /\.day-rule \{[^}]*margin: 26px auto 0/);
+  // The line sits snug under the date, with more room below it than above (the first event's icon sits 12 px under it).
+  assert.match(css, /\.day-rule \{[^}]*margin: 0 auto;/);
   assert.match(css, /\.day-rule \+ \.event \.event-icon \{ margin-top: 12px/);
 });
 
