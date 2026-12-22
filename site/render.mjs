@@ -19,7 +19,7 @@ ${marker("monogram")}
 <h1 class="couple"><span>${esc(h.names[0])}</span><span class="amp">&amp;</span><span>${esc(h.names[1])}</span></h1>
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
-<p class="countdown" id="countdown" data-date="${esc(h.countdownDate)}" aria-live="off"><span data-unit="days">0</span> days <span data-unit="hours">0</span> hours <span data-unit="minutes">0</span> minutes <span data-unit="seconds">0</span> seconds</p>
+<div class="countdown" id="countdown" data-date="${esc(h.countdownDate)}" aria-live="off"><p class="cd-line"><span class="cd-n" data-unit="days">0</span> <span class="cd-l" data-label="days">Days</span></p><p class="cd-line"><span class="cd-n" data-unit="hours">0</span> <span class="cd-l" data-label="hours">Hours</span></p><p class="cd-line"><span class="cd-n" data-unit="minutes">0</span> <span class="cd-l" data-label="minutes">Minutes</span></p><p class="cd-line"><span class="cd-n" data-unit="seconds">0</span> <span class="cd-l" data-label="seconds">Seconds</span></p></div>
 <p><a class="button" href="/rsvp">RSVP</a></p>
 </section>${story.paragraphs.length ? `
 <section class="story"><h2 class="section-title">Love Story</h2>${story.subtitle ? `\n<p class="subtitle">${esc(story.subtitle)}</p>` : ""}
