@@ -174,7 +174,7 @@ test("WS-AD-7: an error names the row as the redrawn form shows it: rows ticked 
   const html = await bad.text();
   assert.match(html, /Row 1: “Role” is needed/);
   assert.match(html, /<legend>Row 1<\/legend>/);
-  assert.equal([...html.matchAll(/id="party-\d+-name"/g)].length, 1 + 3, "only the typed row comes back, plus the blank rows to add");
+  assert.equal([...html.matchAll(/id="party-\d+-name"/g)].length, 1, "only the typed row comes back");
 });
 
 const TEXT = {
@@ -238,4 +238,28 @@ test("WS-AD-8: the repository no longer holds the Love Story, FAQ, attire or Thi
   const dir = new URL("../site/content/", import.meta.url);
   assert.deepEqual(readdirSync(dir).sort(), ["index.mjs", "site.mjs"]);
   assert.doesNotMatch(readFileSync(new URL("site.mjs", dir), "utf8"), /loveStory|paragraphs/);
+});
+
+test("WS-AD-7: there are no blank rows; Add row shows one more, keeps what was typed, saves nothing, and an empty added row never blocks saving", async () => {
+  const s = await setup();
+  const blanks = html => [...html.matchAll(/id="party-\d+-name" name="\d+_name" type="text" maxlength="\d+" value=""/g)].length;
+  const page = await (await s.admin("/api/admin/details")).text();
+  assert.equal(blanks(page), 0, "no blank rows to start with");
+  assert.match(page, /name="add" value="1"[^>]*>Add row/);
+  assert.doesNotMatch(page.slice(page.indexOf('id="d-story"'), page.indexOf('id="d-events"')), /Add row/, "the Love Story is one fixed entry");
+  const typed = { "0_name": "Alex", "0_role": "Bride", extra: "0" };
+  const one = await (await s.admin("/api/admin/details/party", { method: "POST", data: { ...typed, add: "1" } })).text();
+  assert.equal(blanks(one), 1);
+  assert.match(one, /value="Alex"/);
+  assert.match(one, /name="extra" value="1"/);
+  assert.deepEqual((await loadDetails(s.db)).party, [], "Add row saves nothing");
+  const two = await (await s.admin("/api/admin/details/party", { method: "POST", data: { ...typed, "1_name": "", "1_role": "", extra: "1", add: "1" } })).text();
+  assert.equal(blanks(two), 2);
+  const saved = await s.admin("/api/admin/details/party", { method: "POST", data: { ...typed, "1_name": "", "1_role": "", "2_name": "", "2_role": "", extra: "2" } });
+  assert.equal(saved.status, 303, "added rows left empty are skipped");
+  assert.deepEqual((await loadDetails(s.db)).party.map(p => p.name), ["Alex"]);
+  const full = {};
+  for (let n = 0; n < 40; n++) Object.assign(full, { [`${n}_name`]: `P${n}`, [`${n}_role`]: "r" });
+  const atLimit = await (await s.admin("/api/admin/details/party", { method: "POST", data: { ...full, extra: "0", add: "1" } })).text();
+  assert.doesNotMatch(atLimit.slice(atLimit.indexOf('id="d-party"'), atLimit.indexOf('id="d-attire"')), /Add row/, "no Add row at the limit");
 });

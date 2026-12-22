@@ -1,12 +1,12 @@
 // The admin "Site details" screen (WS-AD-7): one form per section, each row a small group of boxes. Every value goes through esc() (WS-SC-3).
 import { esc } from "./layout.mjs";
-import { FIELDS, blankRows, ID_FROM } from "./details.mjs";
+import { FIELDS, LIMITS, canAdd, ID_FROM } from "./details.mjs";
 import { bar } from "./admin-views.mjs";
 
 const TITLES = { events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", story: "Home: Love Story", faqs: "FAQs", attire: "Wedding Attire", things: "Things To Do" };
 const ORDER = ["story", "events", "accommodation", "party", "attire", "things", "faqs"];
 const HINTS = {
-  events: "One event per row. Days and the “Add to calendar” files are made from the date and time (Italy time). Tick Remove to delete an event; leave a row empty to skip it.",
+  events: "One event per row. Days and the “Add to calendar” files are made from the date and time (Italy time). Tick Remove to delete an event; press Add row for another one (an added row left empty is skipped when you save).",
   accommodation: "Each row is one block on the Guest Accommodation page.",
   party: "Shown in the order of the Order boxes (1 first). The couple first, then parents, then the rest.",
   story: "The text under “Love Story” on the Home page. Leave it empty to hide the section.",
@@ -27,18 +27,21 @@ function row(section, n, r, hidden) {
   return `<li class="admin-party"><fieldset><legend>${hidden ? "New" : `Row ${n + 1}`}</legend>\n${idField}${order}${boxes}\n${remove}</fieldset></li>`;
 }
 
-// `lists` are the saved rows; `typed` (section + rows) replaces one section's rows after a refused save.
+// `lists` are the saved rows; `typed` (section, rows, extra) replaces one section's rows after a refused save or an "Add row", and `extra` is how many blank rows to show.
 export function detailsPage({ lists, notice = "", error = "", typed = null, importText = "" }) {
   const sections = ORDER.map(section => {
     const rows = typed?.section === section ? typed.rows : lists[section];
     const shown = rows.map((r, n) => row(section, n, r, false));
-    for (let i = 0; i < blankRows(section); i++) shown.push(row(section, rows.length + i, {}, true));
+    const extra = typed?.section === section ? Math.min(typed.extra ?? 0, LIMITS[section] - rows.length) : 0;
+    for (let i = 0; i < extra; i++) shown.push(row(section, rows.length + i, {}, true));
+    const add = canAdd(section, rows.length + extra) ? ` <button class="button small" type="submit" name="add" value="1" formnovalidate>Add row</button>` : "";
     return `<section class="admin-add" aria-labelledby="d-${section}">
 <h2 id="d-${section}">${TITLES[section]}</h2>
 <p class="hint">${HINTS[section]}</p>
-<form method="post" action="/api/admin/details/${section}" class="admin-form">
-<ul class="admin-parties">\n${shown.join("\n")}\n</ul>
-<p><button class="button" type="submit">Save ${TITLES[section]}</button></p>
+<form method="post" action="/api/admin/details/${section}#d-${section}" class="admin-form">
+<input type="hidden" name="extra" value="${extra}">
+<ul class="admin-parties">\n${shown.join("\n") || '<li class="hint">Nothing here yet.</li>'}\n</ul>
+<p><button class="button" type="submit">Save ${TITLES[section]}</button>${add}</p>
 </form>
 </section>`;
   }).join("\n");

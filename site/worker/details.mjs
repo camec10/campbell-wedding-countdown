@@ -10,9 +10,8 @@ import { SECURITY_HEADERS } from "./security.mjs";
 export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party",
   story: "text_story", faqs: "text_faqs", attire: "text_attire", things: "text_things" };
 export const LIMITS = { events: 60, accommodation: 10, party: 40, story: 1, faqs: 30, attire: 15, things: 20 };
-export const BLANK_ROWS = 3;
-// Blank rows offered to add more: none for the Love Story, which is one fixed entry.
-export const blankRows = section => section === "story" ? 0 : BLANK_ROWS;
+// A section can grow by one blank row per press of "Add row" (the Love Story is one fixed entry), up to its limit.
+export const canAdd = (section, rowCount) => section !== "story" && rowCount < LIMITS[section];
 // Sections whose rows keep an id (the anchor of a FAQ, the photo slot of a person) and what the first id is made from.
 export const ID_FROM = { party: "name", faqs: "question" };
 // The form fields of each section, in order: [name, label, max length, kind]. `kind` is "text", "date", "time", "url" or "long".
@@ -89,7 +88,7 @@ export function cleanSection(section, rows) {
 // Wedding party rows keep the order typed in their `<n>_order` boxes (then their place in the form).
 export function rowsFromForm(section, body) {
   const rows = [];
-  for (let n = 0; n < LIMITS[section] + blankRows(section) + 1; n++) {
+  for (let n = 0; n < 2 * LIMITS[section] + 1; n++) {
     if (body[`${n}_remove`]) continue;
     const o = Number(String(body[`${n}_order`] ?? "").trim());
     rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: { ...Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])), ...(ID_FROM[section] ? { id: String(body[`${n}_id`] ?? "") } : {}) } });
