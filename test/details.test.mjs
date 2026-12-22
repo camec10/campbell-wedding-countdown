@@ -459,7 +459,7 @@ test("WS-PG-15: /vendors shows each vendor with type, name, description, Instagr
   assert.match(html, /href="https:\/\/www\.instagram\.com\/test\.blooms\/" target="_blank" rel="noopener">Instagram @test\.blooms/);
   assert.match(html, /<img class="vendor-photo fx-50 fy-50" src="\/api\/photos\/a{32}\.jpg" alt="Bouquets on a table" loading="lazy">/);
   assert.equal(html.match(/<img/g).length, 1, "only the vendor with a photo has one");
-  assert.equal(html.match(/<span class="photo-slot"/g).length, 2, "the other two vendors have the plain round slot");
+  assert.doesNotMatch(html, /photo-slot/, "a vendor without a photo shows nothing, no blank gap");
   assert.ok(html.indexOf("Test Blooms") < html.indexOf("Sample Studio"));
   assert.doesNotMatch(html, /<script>x/);
   assert.equal(isDetailsPath("/vendors"), true);
