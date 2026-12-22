@@ -132,7 +132,7 @@ fieldset.guest label { margin-right: 24px; }
 .slide-photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 520px; object-fit: cover; }
 .slide:not(:first-child) { display: none; } /* without scripts only the first picture shows */
 /* With scripts the photos form one continuous strip (WS-PG-2): a scrolling row with its bar hidden, every photo at one height in its own shape. */
-.js .slides { --strip-h: clamp(240px, 45vw, 460px); display: flex; gap: 8px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.js .slides { --strip-h: clamp(240px, 45vw, 460px); display: flex; gap: 0; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .js .slides::-webkit-scrollbar { display: none; }
 .js .slide { display: block; flex: none; }
 .js .slides .slide-photo { height: var(--strip-h); width: auto; min-width: calc(var(--strip-h) * .6); max-width: calc(var(--strip-h) * 1.8); max-height: none; aspect-ratio: auto; }

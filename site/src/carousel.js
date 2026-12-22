@@ -78,7 +78,7 @@
     write();
   }
   function go(dir) {
-    var step = slides[0].offsetWidth + 8;
+    var step = slides[0].offsetWidth;
     pos = strip.scrollLeft; busyUntil = performance.now() + 2500;
     strip.scrollBy({ left: dir * step, behavior: reduced ? "auto" : "smooth" });
   }
