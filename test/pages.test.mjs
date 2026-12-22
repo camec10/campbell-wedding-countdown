@@ -296,3 +296,16 @@ test("WS-PG-2: a resize that only changes the height (a phone's address bar) doe
   resize();
   assert.ok(writes > w0);
 });
+
+test("WS-PG-8: FAQ questions show a CSS plus that becomes a minus when open, with the native triangle hidden and no animation", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  const faq = css.split("\n").filter(l => l.startsWith(".faqs"));
+  const rule = sel => faq.find(l => l.startsWith(sel + " {"));
+  assert.match(rule(".faqs summary"), /list-style: none/);
+  assert.match(rule(".faqs summary::-webkit-details-marker"), /display: none/);
+  assert.match(rule(".faqs summary::marker"), /content: ""/);
+  assert.match(faq.find(l => l.startsWith(".faqs summary::before, .faqs summary::after")), /content: ""[^}]*right: \d+px[^}]*height: 1px/);
+  assert.match(rule(".faqs summary::after"), /rotate\(90deg\)/);
+  assert.match(rule(".faqs details[open] > summary::after"), /opacity: 0/);
+  assert.doesNotMatch(faq.join("\n"), /transition|animation/);
+});
