@@ -254,3 +254,21 @@ test("WS-PG-13: /api/site-settings reports whether any vendor is saved, so the m
   await saveSection(s.db, "vendors", cleanSection("vendors", VEN).list);
   assert.equal((await (await s.guest("/api/site-settings")).json()).vendors, true);
 });
+
+test("WS-PH-7, WS-PG-13: a vendor keeps its id, so its photo, when the name is edited in the form or in a pasted import", async () => {
+  const s = await setup();
+  await saveSection(s.db, "vendors", cleanSection("vendors", [{ type: "Florist", name: "Test Blooms" }, { type: "Photographer", name: "Sample Studio" }]).list);
+  const ids = () => loadDetails(s.db).then(d => d.vendors.map(v => [v.name, v.id]));
+  // The admin form carries each vendor's id in a hidden box.
+  const page = await (await s.admin("/api/admin/details")).text();
+  assert.match(page, /name="0_id" value="test-blooms"/);
+  await s.admin("/api/admin/details/vendors", { method: "POST", data: { "0_id": "test-blooms", "0_type": "Florist", "0_name": "Renamed Blooms", "1_id": "sample-studio", "1_type": "Photographer", "1_name": "Sample Studio" } });
+  assert.deepEqual(await ids(), [["Renamed Blooms", "test-blooms"], ["Sample Studio", "sample-studio"]]);
+  // A pasted import has no ids: a new name for a type that has one saved takes its id; the same name keeps it; a new type gets a new one.
+  const imp = await importDetails(s.db, JSON.stringify({ vendors: [{ type: "Florist", name: "Blooms Again" }, { type: "Photographer", name: "Sample Studio" }, { type: "Catering", name: "New Kitchen" }] }));
+  assert.equal(imp.ok, true);
+  assert.deepEqual(await ids(), [["Blooms Again", "test-blooms"], ["Sample Studio", "sample-studio"], ["New Kitchen", "new-kitchen"]]);
+  // An id given in the import is kept as typed.
+  await importDetails(s.db, JSON.stringify({ vendors: [{ id: "sample-studio", type: "Photographer", name: "Other Name" }] }));
+  assert.deepEqual(await ids(), [["Other Name", "sample-studio"]]);
+});

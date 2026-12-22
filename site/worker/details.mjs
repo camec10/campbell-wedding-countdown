@@ -115,6 +115,21 @@ export async function saveSection(db, section, list) {
   await db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(KEYS[section], JSON.stringify(list)).run();
 }
 
+// An imported vendor row with no id of its own takes the id of the saved vendor with the same name, or else the only unclaimed saved vendor of
+// the same type, so editing a name and importing again keeps the vendor's photo place (`vendor:<id>`, WS-PH-7).
+export function keepVendorIds(rows, saved) {
+  if (!Array.isArray(rows)) return rows;
+  const taken = new Set(rows.map(r => r?.id).filter(Boolean)), norm = x => String(x ?? "").trim().toLowerCase();
+  const free = saved.filter(v => !taken.has(v.id)), out = rows.map(r => ({ ...r }));
+  const claim = (row, v) => { row.id = v.id; free.splice(free.indexOf(v), 1); };
+  for (const r of out) if (r && typeof r === "object" && !r.id) { const v = free.find(v => norm(v.name) === norm(r.name)); if (v) claim(r, v); }
+  for (const r of out) if (r && typeof r === "object" && !r.id) {
+    const same = free.filter(v => norm(v.type) === norm(r.type));
+    if (same.length === 1 && out.filter(o => o && !o.id && norm(o.type) === norm(r.type)).length === 1) claim(r, same[0]);
+  }
+  return out;
+}
+
 // Imports a pasted JSON text { events?, accommodation?, party?, vendors? }. Every section given is checked first; nothing is saved when any is wrong.
 export async function importDetails(db, text, sections = SECTIONS) {
   let data;
@@ -123,7 +138,7 @@ export async function importDetails(db, text, sections = SECTIONS) {
   const clean = {};
   for (const section of sections) {
     if (!(section in data)) continue;
-    const res = cleanSection(section, data[section]);
+    const res = cleanSection(section, section === "vendors" ? keepVendorIds(data[section], (await loadDetails(db)).vendors) : data[section]);
     if (res.error) return { error: `${section}: ${res.error}` };
     clean[section] = res.list;
   }
