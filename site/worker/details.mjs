@@ -54,7 +54,7 @@ export function cleanSection(section, rows) {
   for (const [i, raw] of rows.entries()) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: `Row ${i + 1} isn’t a row.` };
     if (FIELDS[section].every(([k]) => !String(raw[k] ?? "").trim())) continue;
-    const res = cleanRow(section, raw, i + 1);
+    const res = cleanRow(section, raw, list.length + 1); // the number the redrawn form shows: empty and removed rows are not shown again
     if (res.error) return res;
     if (section === "party") res.row.id = typeof raw.id === "string" && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : "";
     list.push(res.row);

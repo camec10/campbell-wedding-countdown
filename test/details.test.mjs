@@ -166,3 +166,13 @@ test("WS-AD-7/WS-PH-7: each wedding party person gets an id from their name, kee
   await s.admin("/api/admin/details/party", { method: "POST", data: { "0_name": "Zoe Smith", "0_role": "r", "0_id": "zoe-example" } });
   assert.equal((await loadDetails(s.db)).party[0].id, "zoe-example");
 });
+
+test("WS-AD-7: an error names the row as the redrawn form shows it: rows ticked Remove or left empty are not counted", async () => {
+  const s = await setup();
+  const bad = await s.admin("/api/admin/details/party", { method: "POST", data: { "0_name": "Gone", "0_role": "r", "0_remove": "1", "1_name": "", "1_role": "", "2_name": "No role", "2_role": "" } });
+  assert.equal(bad.status, 400);
+  const html = await bad.text();
+  assert.match(html, /Row 1: “Role” is needed/);
+  assert.match(html, /<legend>Row 1<\/legend>/);
+  assert.equal([...html.matchAll(/id="party-\d+-name"/g)].length, 1 + 3, "only the typed row comes back, plus the blank rows to add");
+});

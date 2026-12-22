@@ -90,7 +90,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
   if (section && FIELDS[section]) {
     const rows = rowsFromForm(section, body);
     const res = cleanSection(section, rows);
-    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: rows.filter(r => Object.values(r).some(v => String(v).trim())) }, status: 400 });
+    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim())) }, status: 400 });
     await saveSection(env.DB, section, res.list);
     return redirect("/api/admin/details?done=details");
   }
