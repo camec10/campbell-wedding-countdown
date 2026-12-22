@@ -102,3 +102,38 @@ fieldset.guest label { margin-right: 24px; }
 .nudge-box textarea, #nudge-names { width: 100%; font: inherit; }
 .reopen-form input[type="number"] { width: 4.5em; font: inherit; }
 [hidden] { display: none !important; }
+
+/* Content pages (WS-PG-2 to WS-PG-8). */
+.hero { padding-bottom: 24px; }
+.hero-photo { display: block; width: 100%; max-height: 520px; object-fit: cover; margin: 0 0 32px; }
+.couple { font: 400 clamp(3.4rem, 15vw, 110px)/1.05 var(--script); margin: 0 0 16px; display: flex; flex-direction: column; align-items: center; }
+.couple .amp { font-size: .6em; }
+.when, .where { font: 400 clamp(1.8rem, 6vw, 2.6rem)/1.3 var(--script); margin: 0; }
+.countdown { margin: 28px 0; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .08em; }
+.countdown span { font-size: 1.6rem; font-weight: 700; }
+.section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
+.story { max-width: 700px; margin: 32px auto 0; }
+.subtitle, .region { font-style: italic; }
+.strong { font-weight: 700; }
+.event, .block, .answer, .places li { max-width: 640px; margin-left: auto; margin-right: auto; }
+.event { border-top: 1px solid var(--ink); padding: 8px 0 16px; }
+.event h3 { font: 700 1.05rem/1.4 var(--serif); margin: 12px 0 4px; }
+.event p, .block p { margin: 0 0 8px; }
+.party-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 24px; }
+.party-grid li { display: flex; flex-direction: column; align-items: center; }
+.party-photo, .photo-slot { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; margin-bottom: 12px; }
+.person { font: 700 1rem/1.4 var(--serif); }
+.role { font-style: italic; }
+.places { list-style: none; margin: 0; padding: 0; counter-reset: place; }
+.places li { counter-increment: place; border-top: 1px solid var(--ink); padding: 8px 0 20px; }
+.places h2 { font: 400 clamp(1.8rem, 5vw, 2.4rem)/1.2 var(--script); margin: 12px 0 4px; }
+.places h2::before { content: counter(place) ". "; }
+.places p { margin: 0 0 8px; }
+.faqs { max-width: 700px; margin: 0 auto; text-align: left; }
+.faqs details { border-top: 1px solid var(--ink); }
+.faqs details:last-child { border-bottom: 1px solid var(--ink); }
+.faqs summary { cursor: pointer; padding: 14px 0; list-style-position: outside; }
+.faqs summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.faqs summary h2 { display: inline; font: 700 1rem/1.5 var(--serif); }
+.faqs .answer { padding: 0 0 12px; }
+.contact-line { display: block; margin-bottom: 6px; }
