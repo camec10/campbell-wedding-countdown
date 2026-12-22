@@ -42,7 +42,7 @@ export function accommodation(c) {
   return `<h1 class="page-title">Guest Accommodation</h1>\n${c.ACCOMMODATION.map(b => `<section class="block">
 <h2 class="section-title">${esc(b.heading)}</h2>
 ${marker(`accommodation:${b.id || slug(b.name)}`)}
-<p class="strong">${esc(b.name)}</p>${b.address ? `\n<p>${esc(b.address)}</p>` : ""}${b.text ? `\n<p>${rich(b.text)}</p>` : ""}${b.url ? `\n<p><a class="button" href="${esc(b.url)}" target="_blank" rel="noopener">View</a></p>` : ""}
+<p class="strong cinzel-line">${esc(b.name)}</p>${b.address ? `\n<p class="cinzel-line">${esc(b.address)}</p>` : ""}${b.text ? `\n<p>${rich(b.text)}</p>` : ""}${b.url ? `\n<p><a class="button" href="${esc(b.url)}" target="_blank" rel="noopener">View</a></p>` : ""}
 </section>`).join("\n")}`;
 }
 
@@ -73,7 +73,7 @@ const attireLines = a => a.line ? `<p>${esc(a.line)}</p>` : `<p><strong>Ladies:<
 export function attire(c) {
   if (!c.ATTIRE.length) return `<h1 class="page-title">Wedding Attire</h1>\n<p class="coming">What to wear will be posted here soon.</p>`;
   return `<h1 class="page-title">Wedding Attire</h1>
-${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n${marker(`attire:${a.id || slug(a.event)}`)}\n${a.look ? `<p class="strong">${esc(a.look)}</p>\n` : ""}${attireLines(a)}</section>`).join("\n")}
+${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title attire-title">${esc(a.event)}</h2>\n${marker(`attire:${a.id || slug(a.event)}`)}\n${a.look ? `<p class="strong">${esc(a.look)}</p>\n` : ""}${attireLines(a)}</section>`).join("\n")}
 ${marker("attire-note")}`;
 }
 
