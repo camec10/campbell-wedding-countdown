@@ -10,6 +10,8 @@ export const SLOT_RE = /^(home|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|acco
 export { PhotoError };
 
 // How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 1, an attire event 8.
+// The narrowest picture, in pixels, that still looks sharp in its place on a 3x phone or a 2x laptop screen (WS-AD-6); the admin warns below it.
+export const minWidth = slot => slot === "home" ? 2400 : slot.startsWith("accommodation:") ? 1400 : slot.startsWith("attire:") ? 1100 : 500;
 export const slotLimit = slot => slot.startsWith("party:") || slot.startsWith("accommodation:") ? 1 : HOME_LIMIT;
 
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");

@@ -229,3 +229,8 @@ test("WS-PG-8: the FAQ script builds tel: and sms: links from contact lines as t
   const js = readFileSync(new URL("../site/src/faqs.js", import.meta.url), "utf8");
   assert.match(js, /"tel:"/); assert.match(js, /"sms:"/); assert.match(js, /textContent|createTextNode/); assert.doesNotMatch(js, /innerHTML/);
 });
+
+test("WS-PH-6: photos with width and height attributes still take the shape the style sheet gives them (the attributes must not set the height)", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.slide-photo, \.hero-photo, \.attire-photo, \.villa-photo \{ height: auto; \}/);
+});
