@@ -12,6 +12,9 @@ import { detailsPage, promptPage, previewPage } from "./details-views.mjs";
 import { buildPrompt, parsePayload, diffSections, SECTION_TITLES } from "./mass-update.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 import { handlePhotosAdmin } from "./photos-admin.mjs";
+import { loadWording, cleanEmailSettings, saveEmailSettings, confirmationEmail, emailContext, deliver, SUBJECTS } from "./email.mjs";
+import { emailsPage } from "./email-views.mjs";
+import { loadParty } from "./rsvp.mjs";
 
 const BODY_MAX = 20000;
 // The Site details forms are bigger (up to 60 events, or a pasted reply of 100,000 characters (WS-AD-9), which can grow to three times that once form-encoded; WS-AD-7).
@@ -47,6 +50,16 @@ async function detailsScreen(env, opts = {}) {
   return page(detailsPage({ lists: await loadDetails(env.DB), ...opts }), opts.status ?? 200, "Site details");
 }
 
+// The sample guests of the preview and the test email (made up).
+const SAMPLE_GUESTS = [{ name: "Alex Sample", steak: "medium-rare", dietary: "" }, { name: "Sam Sample", steak: "none", dietary: "Vegetarian" }];
+// The Emails screen (WS-AD-10): the saved settings (or the values just typed, when they were refused) and a preview of the confirmation.
+async function emailsScreen(env, origin, { notice = "", error = "", typed = null, status = 200 } = {}) {
+  const cfg = await loadWording(env.DB);
+  const wording = typed ? Object.fromEntries(Object.keys(cfg.wording).map(k => [k, String(typed[k] ?? "").trim() || cfg.wording[k]])) : cfg.wording;
+  const mail = confirmationEmail({ guests: SAMPLE_GUESTS, wording, ctx: await emailContext(env.DB, origin), isNew: true });
+  return page(emailsPage({ cfg, preview: mail, sending: Boolean(env.RESEND_API_KEY), notice, error, typed }), status, "Emails");
+}
+
 // Handles one /api/admin request. Returns a Response. `deps` lets tests supply the Access signing keys.
 export async function handleAdmin(request, env, now, deps = {}) {
   const url = new URL(request.url);
@@ -65,6 +78,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     if (path === "/api/admin/details/prompt") return page(promptPage({ prompt: buildPrompt(await loadDetails(env.DB), SECTIONS) }), 200, "Mass update prompt");
     if (path === "/api/admin/details") return detailsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/passcode") return passcodeScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/emails") return emailsScreen(env, url.origin, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin") return redirect("/api/admin/parties");
     if (path === "/api/admin/admin.js") return file(ADMIN_JS, "text/javascript; charset=utf-8");
     return fail(404, "not_found");
@@ -82,6 +96,29 @@ export async function handleAdmin(request, env, now, deps = {}) {
     const days = /^\d{1,3}$/.test(String(body.days ?? "").trim()) ? Number(body.days) : NaN;
     const res = await reopenParty(env.DB, String(body.id ?? ""), days, now);
     return res.error ? partiesScreen(env, { error: res.error, status: 400 }) : redirect(`/api/admin/parties?done=${days ? "reopened" : "closed"}`);
+  }
+  if (path === "/api/admin/emails") {
+    const res = cleanEmailSettings(body);
+    if (res.error) return emailsScreen(env, url.origin, { error: res.error, typed: body, status: 400 });
+    await saveEmailSettings(env.DB, res.rows);
+    return redirect("/api/admin/emails?done=emails");
+  }
+  if (path === "/api/admin/emails/test") {
+    // One sample confirmation, to the signed-in admin's own address only (WS-RS-15).
+    if (!env.RESEND_API_KEY && !deps.sendEmail) return emailsScreen(env, url.origin, { error: "Sending is not switched on yet.", status: 400 });
+    const cfg = await loadWording(env.DB);
+    const mail = confirmationEmail({ guests: SAMPLE_GUESTS, wording: cfg.wording, ctx: await emailContext(env.DB, url.origin), isNew: true });
+    const res = await deliver(env, deps, { kind: "test", to: who.email, ...mail, subject: SUBJECTS.test, replyTo: cfg.replyTo, now });
+    return redirect(`/api/admin/emails?done=${res === "sent" ? "test_sent" : res === "failed" ? "test_failed" : "test_limit"}`);
+  }
+  if (path === "/api/admin/parties/resend") {
+    // The admin's own resend of a party's confirmation, after a failure (WS-RS-16).
+    const party = await loadParty(env.DB, String(body.id ?? ""));
+    if (!party || !party.registered || (!env.RESEND_API_KEY && !deps.sendEmail)) return partiesScreen(env, { error: "That confirmation could not be sent.", status: 400 });
+    const cfg = await loadWording(env.DB);
+    const mail = confirmationEmail({ guests: party.guests, wording: cfg.wording, ctx: await emailContext(env.DB, url.origin), isNew: false });
+    const res = await deliver(env, deps, { kind: "party", partyId: party.id, to: party.email, ...mail, replyTo: cfg.replyTo, now, force: true });
+    return redirect(`/api/admin/parties?done=${res === "sent" ? "resent" : "resend_failed"}`);
   }
   if (path === "/api/admin/settings") {
     const res = await saveSettings(env.DB, { deadline: String(body.deadline ?? ""), contact: body.contact });

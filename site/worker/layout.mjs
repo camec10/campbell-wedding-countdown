@@ -1,6 +1,6 @@
 // Page shell shared by the static build (site/build.mjs) and the RSVP Worker (server-rendered RSVP pages).
 // Pure: no file access, so the Worker can bundle it.
-import { PAGES, SITE_TITLE, FOOTER } from "../pages.mjs";
+import { PAGES, SITE_TITLE, FOOTER, MENU_NAME, MENU_DATES, MENU_PLACE } from "../pages.mjs";
 
 // Escapes text so it shows literally in HTML, including inside attributes.
 export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -27,6 +27,7 @@ export function layout({ title, body, current = null, scripts = [], bare = false
   ${bare ? "" : `<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></button>
   <nav id="site-nav" aria-label="Main">
     <button class="menu-close" type="button" aria-label="Close menu"><span aria-hidden="true">&times;</span></button>
+    <div class="menu-head"><p class="menu-name">${esc(MENU_NAME)}</p><p>${esc(MENU_DATES)}</p><p>${esc(MENU_PLACE)}</p></div>
     <ul>
       ${nav}
     </ul>

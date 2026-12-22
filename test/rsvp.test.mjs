@@ -60,7 +60,7 @@ test("WS-RS-2/4/6: registering a party saves its guests with their own steak and
   const e = setup();
   const res = await register(e, "Sarah@Example.com", SARAH);
   assert.equal(res.status, 303);
-  assert.equal(res.headers.get("location"), "/api/rsvp?saved=1");
+  assert.equal(res.headers.get("location"), "/api/rsvp?saved=new");
   const full = res.headers.get("set-cookie");
   for (const part of ["__Host-rsvp=", "Path=/", "Secure", "HttpOnly", "SameSite=Lax", "Max-Age=7200"]) assert.ok(full.includes(part), part);
   const rows = e.db.sql.prepare("SELECT name, steak_temp, dietary, position FROM guests ORDER BY position").all();
@@ -68,7 +68,7 @@ test("WS-RS-2/4/6: registering a party saves its guests with their own steak and
   const p = e.db.sql.prepare("SELECT email, email_key, registered_at FROM parties").get();
   assert.deepEqual([p.email, p.email_key, p.registered_at], ["Sarah@Example.com", "sarah@example.com", NOW]);
   assert.equal(count(e.db, "party_history"), 1);
-  const html = await text(await handle(get("/api/rsvp?saved=1", cookieOf(res)), e.env, NOW));
+  const html = await text(await handle(get("/api/rsvp?saved=new", cookieOf(res)), e.env, NOW));
   assert.match(html, /Your RSVP Response/);
   assert.match(html, /Thank you! Your party is registered\./);
   assert.match(html, /Medium rare/);
@@ -325,7 +325,7 @@ test("WS-RS-2/6: a party from the earlier guest list is found by name, is asked 
 test("WS-INV-3: the migrations hold structure only, add to the earlier tables without removing any, and nothing is written to Git", () => {
   const dir = new URL("../site/worker/migrations/", import.meta.url);
   const files = readdirSync(dir).sort();
-  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0003_guest_passcode.sql", "0004_party_signup.sql", "0005_photos.sql"]);
+  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0003_guest_passcode.sql", "0004_party_signup.sql", "0005_photos.sql", "0007_email_log.sql"]);
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /INSERT\s+INTO|DROP\s+(TABLE|COLUMN)|DELETE\s+FROM/i, f);
 });
 
