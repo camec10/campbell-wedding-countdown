@@ -190,7 +190,7 @@ export const toThings = rows => rows.map(r => ({ ...r, url: r.url || null }));
 const pagesFor = show => ({
   "/": ["Home", d => view.home({ HOME: { ...HOME, photos: [], loveStory: toStory(d.story) } }), ["/countdown.js", "/carousel.js"]],
   "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
-  "/accommodation": ["Guest Accommodation", d => view.accommodation({ ACCOMMODATION: d.accommodation })],
+  "/accommodation": ["Guest Accommodation", d => view.accommodation({ ACCOMMODATION: d.accommodation }), ["/gallery.js"]],
   ...(show ? { "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })] } : {}),
   "/vendors": ["Vendors", d => view.vendors({ VENDORS: d.vendors })],
   "/attire": ["Wedding Attire", d => view.attire({ ATTIRE: toAttire(d.attire) })],

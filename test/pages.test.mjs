@@ -147,10 +147,19 @@ test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, 
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
   const h = view.accommodation(SAMPLE);
-  assert.match(h, /<h2 class="section-title">House Or Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong">The Test Villa<\/p>/);
+  assert.match(h, /<h2 class="section-title">Villa Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong">The Test Villa<\/p>/);
   assert.match(h, /<!--photos:accommodation:the-test-villa-->/);
   assert.match(fillPhotos(h, { "accommodation:the-test-villa": [{ src: "/api/photos/v.jpg", alt: "The villa", focus: { x: 50, y: 50 } }] }), /<img class="villa-photo fx-50 fy-50" src="\/api\/photos\/v\.jpg" alt="The villa" loading="lazy">/);
   assert.doesNotMatch(fillPhotos(h, {}), /<img|<!--photos/);
+  const three = [1, 2, 3].map(n => ({ src: `/api/photos/v${n}.jpg`, alt: `Villa ${n}`, focus: { x: 50, y: 50 } }));
+  const g = fillPhotos(h, { "accommodation:the-test-villa": three });
+  assert.match(g, /<div class="villa-gallery"[^>]*>\s*<img class="villa-photo fx-50 fy-50" src="\/api\/photos\/v1\.jpg"/);
+  assert.equal([...g.matchAll(/<a class="villa-thumb" href="\/api\/photos\/v\d\.jpg" target="_blank" rel="noopener"/g)].length, 3);
+  assert.equal([...g.matchAll(/aria-current="true"/g)].length, 1);
+  assert.match(g, /aria-label="Photo 1 of 3: Villa 1" aria-current="true"/);
+  const js = readFileSync(new URL("../site/src/gallery.js", import.meta.url), "utf8");
+  for (const re of [/ArrowRight/, /ArrowLeft/, /pointerup/, /preventDefault/, /aria-current/]) assert.match(js, re);
+  assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
   assert.match(h, /<a class="button" href="https:\/\/villa\.example\.com" target="_blank" rel="noopener">View<\/a>/);
 });
 
@@ -252,7 +261,7 @@ test("WS-PG-8: the FAQ script builds tel: and sms: links from contact lines as t
 
 test("WS-PH-6: photos with width and height attributes still take the shape the style sheet gives them (the attributes must not set the height)", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.slide-photo, \.hero-photo, \.attire-photo, \.villa-photo \{ height: auto; \}/);
+  assert.match(css, /\.slide-photo, \.hero-photo, \.attire-photo, \.villa-photo, \.villa-thumb-photo \{ height: auto; \}/);
 });
 
 test("WS-PG-2: a resize that only changes the height (a phone's address bar) does not restart the carousel; a width change keeps the same photo", async () => {

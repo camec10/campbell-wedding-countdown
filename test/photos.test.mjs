@@ -206,10 +206,17 @@ test("the map slot is a valid slot holding one photo; a second is refused (WS-PH
   await assert.rejects(() => addPhoto(env, { bytes: jpeg(), slot: "map", alt: "Again", now: NOW }), /holds one photo/);
 });
 
+test("an accommodation slot holds five photos and refuses a sixth (WS-PH-7)", async () => {
+  const env = setup();
+  assert.equal(slotLimit("accommodation:the-test-villa"), 5);
+  for (let i = 0; i < 5; i++) await addPhoto(env, { bytes: jpeg(), slot: "accommodation:the-test-villa", alt: `Villa ${i}`, now: NOW });
+  await assert.rejects(() => addPhoto(env, { bytes: jpeg(), slot: "accommodation:the-test-villa", alt: "Sixth", now: NOW }), /holds/);
+});
+
 test("the Villa photo shows on the Worker-rendered accommodation page, and the page stays uncached (WS-PG-4, WS-PH-6)", async () => {
   const env = setup();
   await savePasscode(env.DB, "Tuscan Sun 27", NOW);
-  await importDetails(env.DB, JSON.stringify({ accommodation: [{ heading: "House Or Rental", name: "The Test Villa", address: "1 Sample Road" }] }), ["accommodation"]);
+  await importDetails(env.DB, JSON.stringify({ accommodation: [{ heading: "Villa Rental", name: "The Test Villa", address: "1 Sample Road" }] }), ["accommodation"]);
   const v = await addPhoto(env, { bytes: jpeg(), slot: "accommodation:the-test-villa", alt: "The villa", now: NOW });
   const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
     headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});

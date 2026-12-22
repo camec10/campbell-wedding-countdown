@@ -16,7 +16,7 @@ const BODIES = { "/": view.home, "/schedule": view.schedule, "/accommodation": v
 // so a page is only built when the content it is given has its part; tests build every page from the sample set.
 const NEEDS = { "/": c => c.HOME?.loveStory, "/schedule": c => c.EVENTS, "/accommodation": c => c.ACCOMMODATION, "/wedding-party": c => c.WEDDING_PARTY,
   "/attire": c => c.ATTIRE, "/things-to-do": c => c.THINGS_TO_DO, "/faqs": c => c.FAQS };
-const SCRIPTS = { "/": ["/countdown.js", "/carousel.js"], "/faqs": ["/faqs.js"] };
+const SCRIPTS = { "/": ["/countdown.js", "/carousel.js"], "/faqs": ["/faqs.js"], "/accommodation": ["/gallery.js"] };
 
 export function build(out = join(here, "dist"), c = content) {
   out = resolve(out);
@@ -52,6 +52,7 @@ export function build(out = join(here, "dist"), c = content) {
   put("style.css", readFileSync(join(here, "src/style.css"), "utf8"));
   put("countdown.js", readFileSync(join(here, "src/countdown.js"), "utf8"));
   put("carousel.js", readFileSync(join(here, "src/carousel.js"), "utf8"));
+  put("gallery.js", readFileSync(join(here, "src/gallery.js"), "utf8"));
   put("faqs.js", readFileSync(join(here, "src/faqs.js"), "utf8"));
   put("menu.js", readFileSync(join(here, "src/menu.js"), "utf8"));
   cpSync(join(here, "fonts"), join(out, "fonts"), { recursive: true });

@@ -104,7 +104,7 @@ test("WS-PG-3/4/5, WS-GT-1: the pages come from the saved details, only after th
   assert.equal(SHOW_WEDDING_PARTY, false);
   const empty = await (await s.guest("/schedule")).text();
   assert.match(empty, /posted here soon/);
-  await importDetails(s.db, JSON.stringify({ events: [EV], accommodation: [{ heading: "House Or Rental", name: "The Test Villa", address: "1 Sample Road" }], party: [{ name: "Alex <i>E</i>", role: "Bride" }] }), sectionsFor(true));
+  await importDetails(s.db, JSON.stringify({ events: [EV], accommodation: [{ heading: "Villa Rental", name: "The Test Villa", address: "1 Sample Road" }], party: [{ name: "Alex <i>E</i>", role: "Bride" }] }), sectionsFor(true));
   const res = await s.guest("/schedule");
   assert.equal(res.status, 200);
   assert.match(res.headers.get("content-security-policy"), /default-src 'self'/);
