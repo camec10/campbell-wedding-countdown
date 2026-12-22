@@ -1,19 +1,21 @@
 // Cloudflare Worker entry for the RSVP service (WS-RS-1 to WS-RS-7, WS-RS-11, WS-RS-12, WS-SC-2, WS-SC-4).
 // Bindings (see wrangler.toml): DB (D1) and the secret VISITOR_SALT (also keys the party cookie). Nothing is written to logs.
-import { lookup, MAX_NAME_LENGTH } from "./lookup.mjs";
+import { lookup, MAX_QUERY_LENGTH } from "./lookup.mjs";
 import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
-import { loadParty, openStatus, checkAnswers, saveResponse, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
+import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, createParty, saveParty, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
+import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
+import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
 const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" };
 // A JSON response with the security headers.
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...jsonHeaders, ...extra } });
 // An HTML page in the site's layout, with the security headers.
 const page = (body, status = 200, extra = {}, title = "RSVP") => new Response(
-  layout({ title, body, current: "/rsvp", scripts: ["/rsvp.js"] }),
+  layout({ title, body, current: "/rsvp" }),
   { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
 // A 303 redirect with the security headers.
 const redirect = (to, extra = {}) => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to, ...extra } });
@@ -33,11 +35,11 @@ async function lookupRoute(request, env, now) {
   const kind = bodyKind(request);
   const body = await readBody(request, kind);
   const asPage = kind === "form";
-  const bad = () => asPage ? page(views.lookupStep({ error: "Please enter the first and last name of one member of your party." }), 400) : json({ error: "bad_request" }, 400);
-  if (!body || typeof body.name !== "string" || body.name.length > MAX_NAME_LENGTH) return bad();
+  const bad = () => asPage ? page(views.lookupStep({ error: "Please enter a guest’s full name or the party’s email address." }), 400) : json({ error: "bad_request" }, 400);
+  if (!body || typeof body.query !== "string" || body.query.length > MAX_QUERY_LENGTH) return bad();
 
   const visitor = await visitorId(request, env.VISITOR_SALT);
-  const result = await lookup(env.DB, { name: body.name, visitor, now });
+  const result = await lookup(env.DB, { query: body.query, visitor, now });
   if (result.limited) {
     const extra = { "retry-after": String(result.retryAfter) };
     return asPage ? page(views.lookupSlowDown(result.retryAfter), 429, extra) : json({ error: "slow_down", retryAfter: result.retryAfter }, 429, extra);
@@ -54,32 +56,47 @@ async function currentParty(request, env, now) {
   return id ? loadParty(env.DB, id) : null;
 }
 
-// GET /api/rsvp: the summary for an answered party, the form for a new one, the closed message after the deadline.
+const blankGuest = () => ({ id: "", name: "", dietary: "", steak: "" });
+
+// GET /api/rsvp: the summary for a signed-up party, the form for an earlier guest-list party that has not signed up, the closed message after the deadline.
 async function rsvpRoute(request, env, now, { edit = false, justSaved = false } = {}) {
   const party = await currentParty(request, env, now);
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
-  if (party.answered && !edit) return page(views.summary({ guests: party.guests, answers: party.answers, dietary: party.dietary, canEdit: open, closedOn, contactLines, justSaved }), 200, {}, "Your RSVP Response");
-  if (!open) return party.answered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
-  return page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary }));
+  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved }), 200, {}, "Your RSVP Response");
+  if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
+  return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests }));
 }
 
-// POST /api/rsvp: save the answers (a form post, or JSON {answers: {"<guestId>": true|false}, dietary}).
-async function submitRoute(request, env, now) {
+// GET /api/rsvp/new: a blank sign-up form, or the closed message after the deadline.
+async function newRoute(env, now) {
+  const { open, closedOn, contactLines } = await openStatus(env.DB, null, now);
+  return open ? page(views.partyForm({ action: "/api/rsvp/new", guests: [blankGuest()] })) : page(views.closedNoAnswer(closedOn, contactLines));
+}
+
+// POST /api/rsvp (change the party in the cookie) and POST /api/rsvp/new (sign up a new party).
+// A form post, or JSON {email, guests: [{id?, name, dietary, steak}]}. The "add" and "remove" buttons only redraw the form.
+async function submitRoute(request, env, now, { isNew }) {
   const kind = bodyKind(request);
-  const party = await currentParty(request, env, now);
-  if (!party) return kind === "json" ? json({ error: "no_party" }, 401) : redirect("/rsvp", setCookie(clearedCookie()));
+  const party = isNew ? null : await currentParty(request, env, now);
+  if (!isNew && !party) return kind === "json" ? json({ error: "no_party" }, 401) : redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
   if (!open) return kind === "json" ? json({ error: "closed" }, 403) : page(views.closedNoAnswer(closedOn, contactLines), 403);
 
+  const action = isNew ? "/api/rsvp/new" : "/api/rsvp";
   const body = await readBody(request, kind);
-  if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary, error: "Something went wrong. Please try again." }), 400);
-  const picked = kind === "json" ? body.answers : Object.fromEntries(party.guests.map(g => [g.id, body[`g${g.id}`] === "yes" ? true : body[`g${g.id}`] === "no" ? false : undefined]));
-  const checked = checkAnswers(party, picked, body.dietary);
-  if (checked.error) return kind === "json" ? json({ error: "invalid", message: checked.error }, 400)
-    : page(views.answerForm({ guests: party.guests, answers: checked.answers, dietary: typeof body.dietary === "string" ? body.dietary.slice(0, 2000) : "", error: checked.error }), 400);
-  await saveResponse(env.DB, party, checked.answers, checked.dietary, now);
-  return kind === "json" ? json({ ok: true }) : redirect("/api/rsvp?saved=1");
+  const redraw = (sub, error, status) => page(views.partyForm({ action, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
+  if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : redraw({ guests: party?.guests ?? [] }, "Something went wrong. Please try again.", 400);
+  const sub = readSubmission(body, kind);
+  if (sub.action) return redraw(sub, "", 200);
+  const checked = checkSubmission(sub, party);
+  let error = checked.error;
+  if (!error && await emailTaken(env.DB, checked.email, party?.id ?? "")) error = "We could not use that email address. If you already registered, go back and find your party instead.";
+  if (error) return kind === "json" ? json({ error: "invalid", message: error }, 400) : redraw(sub, error, 400);
+  if (party) await saveParty(env.DB, party, checked, now);
+  const id = party ? party.id : await createParty(env.DB, checked, now);
+  const cookie = setCookie(await cookieFor(env.VISITOR_SALT, id, now));
+  return kind === "json" ? json({ ok: true, party: { id } }, 200, cookie) : redirect("/api/rsvp?saved=1", cookie);
 }
 
 // GET /api/site-settings (WS-PG-8, WS-PG-9): the contact lines and RSVP deadline the FAQs page shows. Public, read only, never cached.
@@ -96,8 +113,8 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   const path = url.pathname.replace(/\/+$/, "");
   if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
   if (path === "/api/site-settings") return siteSettingsRoute(request, env);
-  const posts = { "/api/lookup": lookupRoute, "/api/rsvp": submitRoute, "/api/rsvp/forget": null };
-  const gets = { "/api/rsvp": null, "/api/rsvp/edit": null };
+  const posts = { "/api/lookup": lookupRoute, "/api/rsvp": null, "/api/rsvp/new": null, "/api/rsvp/forget": null };
+  const gets = { "/api/rsvp": null, "/api/rsvp/edit": null, "/api/rsvp/new": null };
   if (!(path in posts) && !(path in gets)) return json({ error: "not_found" }, 404);
   const method = request.method;
   if (!((method === "POST" && path in posts) || (method === "GET" && path in gets))) {
@@ -105,14 +122,71 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   }
   if (!env.VISITOR_SALT) return json({ error: "unavailable" }, 503);
 
+  if (method === "GET" && path === "/api/rsvp/new") return newRoute(env, now);
   if (method === "GET") return rsvpRoute(request, env, now, { edit: path === "/api/rsvp/edit", justSaved: path === "/api/rsvp" && url.searchParams.get("saved") === "1" });
   if (!fromSite(request) || !bodyKindOrEmptyForm(request, path)) return json({ error: "forbidden" }, 403);
   if (path === "/api/rsvp/forget") return redirect("/rsvp", setCookie(clearedCookie()));
-  return posts[path](request, env, now);
+  if (path === "/api/lookup") return lookupRoute(request, env, now);
+  return submitRoute(request, env, now, { isNew: path === "/api/rsvp/new" });
 }
 
 // Every POST needs JSON or a form body; the "forget" button posts an empty form, which is fine.
 const bodyKindOrEmptyForm = (request, path) => bodyKind(request) !== null || (path === "/api/rsvp/forget" && !request.headers.get("content-type"));
 
+// ---- The guest passcode gate (WS-GT-1 to WS-GT-8): every address on the site goes through here. ----
+// A page in the bare layout (no site menu: nothing else is open to a visitor without the passcode).
+const gatePage = (body, status = 200, extra = {}) => new Response(
+  layout({ title: "Welcome", body, bare: true }), { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
+
+// POST /api/unlock: a right passcode sets the guest cookie and goes on to the page asked for.
+async function unlockRoute(request, env, now) {
+  const kind = bodyKind(request);
+  const body = await readBody(request, kind, 2000);
+  const asPage = kind === "form";
+  const gate = await loadGate(env.DB);
+  if (!gate.set) return asPage ? gatePage(unlockPage({ closed: true }), 503) : json({ error: "not_open_yet" }, 503);
+  const next = safeNext(body?.next);
+  if (!body || typeof body.passcode !== "string") return asPage ? gatePage(unlockPage({ error: WRONG, next }), 400) : json({ error: "bad_request" }, 400);
+  const res = await tryPasscode(env.DB, gate, { typed: body.passcode, visitor: await visitorId(request, env.VISITOR_SALT), now });
+  if (res.limited) {
+    const extra = { "retry-after": String(res.retryAfter) };
+    return asPage ? gatePage(unlockPage({ error: slowDown(res.retryAfter), next }), 429, extra) : json({ error: "slow_down", retryAfter: res.retryAfter }, 429, extra);
+  }
+  if (!res.ok) return asPage ? gatePage(unlockPage({ error: WRONG, next }), 401) : json({ error: "wrong_passcode" }, 401);
+  const cookie = setCookie(await guestCookie(env.VISITOR_SALT, gate.version, now));
+  return asPage ? redirect(next, cookie) : json({ ok: true }, 200, cookie);
+}
+
+// The whole site's front door (WS-GT-1): the unlock page and its files are open, the admin has its own Access sign-in,
+// and everything else (pages, photos, RSVP and settings routes) needs the guest cookie from the passcode. A visitor without it
+// gets the passcode page (or 401 for a script request); before a passcode is saved nobody gets in (WS-GT-3).
+// `deps.origin(request)` fetches the static page or file; the default asks the site's own origin (Cloudflare Pages).
+export async function handleSite(request, env, now = Math.floor(Date.now() / 1000), deps = {}) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const origin = deps.origin ?? (r => fetch(r));
+  if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
+  if (!env.VISITOR_SALT || !env.DB) return json({ error: "unavailable" }, 503);
+
+  if (path === "/api/unlock") {
+    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+    if (!fromSite(request) || bodyKind(request) === null) return json({ error: "forbidden" }, 403);
+    return unlockRoute(request, env, now);
+  }
+  const open = isOpenPath(path);
+  const gate = await loadGate(env.DB);
+  if (path === "/unlock") {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    if (gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now)) return redirect(safeNext(url.searchParams.get("next")));
+    return gatePage(unlockPage({ closed: !gate.set, next: safeNext(url.searchParams.get("next")) }), gate.set ? 200 : 503);
+  }
+  if (!open && !(gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now))) {
+    if (path.startsWith("/api/") || (request.method !== "GET" && request.method !== "HEAD")) return json({ error: "passcode_required" }, 401);
+    return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
+  }
+  if (path.startsWith("/api/")) return handle(request, env, now, deps);
+  return origin(request);
+}
+
 // The Cloudflare Worker entry point.
-export default { fetch: (request, env) => handle(request, env) };
+export default { fetch: (request, env) => handleSite(request, env) };

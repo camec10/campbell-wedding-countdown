@@ -22,12 +22,13 @@ export function build(out = join(here, "dist"), c = content) {
   const put = (rel, text) => { mkdirSync(dirname(join(out, rel)), { recursive: true }); writeFileSync(join(out, rel), text); };
 
   for (const p of PAGES) put(p.file, p.path === "/rsvp"
-    ? layout({ title: p.title, current: p.path, body: lookupStep(), scripts: ["/rsvp.js"] })
+    ? layout({ title: p.title, current: p.path, body: lookupStep() })
     : layout({ title: p.title, current: p.path, body: BODIES[p.path](c), scripts: SCRIPTS[p.path] || [] }));
   for (const day of c.EVENTS) for (const e of day.items) put(`calendar/${e.id}.ics`, eventIcs(e));
   put("404.html", layout({ title: "Page not found", body:
     `<h1 class="page-title">Page not found</h1>\n<p class="coming">We couldn’t find that page.</p>\n<p class="coming"><a class="button" href="/">Back to Home</a></p>` }));
-  put("robots.txt", "User-agent: *\nDisallow: /\n");
+  // robots.txt must NOT disallow: a crawler blocked there never fetches a page, so it never sees noindex (WS-INV-8).
+  put("robots.txt", "User-agent: *\nAllow: /\n");
   put("_headers", `/*
   X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
@@ -45,7 +46,6 @@ export function build(out = join(here, "dist"), c = content) {
 `);
   put("js-flag.js", 'document.documentElement.classList.add("js");\n');
   put("style.css", readFileSync(join(here, "src/style.css"), "utf8"));
-  put("rsvp.js", readFileSync(join(here, "src/rsvp.js"), "utf8"));
   put("countdown.js", readFileSync(join(here, "src/countdown.js"), "utf8"));
   put("carousel.js", readFileSync(join(here, "src/carousel.js"), "utf8"));
   put("faqs.js", readFileSync(join(here, "src/faqs.js"), "utf8"));

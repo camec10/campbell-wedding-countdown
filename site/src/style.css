@@ -66,8 +66,8 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
 .lead { font-size: 1.1rem; }
 .hint { font-size: .9rem; }
 .rsvp-form label { display: inline-block; margin: 4px 0; }
-.rsvp-form input[type="text"], .rsvp-form textarea { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; }
-.rsvp-form input:focus-visible, .rsvp-form textarea:focus-visible, .link-button:focus-visible, .rsvp-form input[type="radio"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.rsvp-form input[type="text"], .rsvp-form input[type="email"], .rsvp-form select, .rsvp-form textarea { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; }
+.rsvp-form input:focus-visible, .rsvp-form select:focus-visible, .rsvp-form textarea:focus-visible, .link-button:focus-visible, .rsvp-form input[type="radio"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 button.button { border: 0; cursor: pointer; font-family: var(--serif); }
 .card { border: 1px solid var(--ink); border-radius: 3px; padding: 4px 20px 12px; margin-bottom: 24px; }
 .card h2 { font: 700 1.05rem/1.4 var(--serif); margin: 16px 0 4px; }
