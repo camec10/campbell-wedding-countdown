@@ -19,6 +19,7 @@ export function layout({ title, body, current = null, scripts = [], bare = false
 <title>${title === "Home" ? esc(SITE_TITLE) : `${esc(title)} · ${esc(SITE_TITLE)}`}</title>
 <link rel="preload" href="/fonts/pinyon-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/theme.css">
 <script src="/js-flag.js"></script>
 </head>
 <body>

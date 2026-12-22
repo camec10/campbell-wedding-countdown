@@ -6,10 +6,10 @@ import { steakLabel } from "./rsvp.mjs";
 
 // Fixed notices shown after an action (never text taken from the address bar).
 export const NOTICES = { deleted: "Party deleted.",
-  reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved.", details: "Saved.", emails: "Emails saved.", test_sent: "Test email sent. Check your inbox.", test_failed: "The test email did not go out. Check that the email key is set and the sending domain is verified.", test_limit: "Test emails are limited for today.", resent: "Confirmation email sent.", resend_failed: "The confirmation email did not go out. Check the Emails screen.", imported_details: "Details imported." };
+  reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved.", details: "Saved.", emails: "Emails saved.", test_sent: "Test email sent. Check your inbox.", test_failed: "The test email did not go out. Check that the email key is set and the sending domain is verified.", test_limit: "Test emails are limited for today.", resent: "Confirmation email sent.", resend_failed: "The confirmation email did not go out. Check the Emails screen.", imported_details: "Details imported.", style: "Style saved. The guest pages now use it.", style_reset: "Everything is back to the standard look." };
 
 // Top bar linking the admin screens.
-export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["details", "Site details"], ["photos", "Photos"], ["emails", "Emails"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
+export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["details", "Site details"], ["photos", "Photos"], ["style", "Style"], ["emails", "Emails"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
   `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 // A bare message page (not signed in, not set up, not found).

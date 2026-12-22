@@ -253,3 +253,20 @@ fieldset.guest label { margin-right: 24px; }
 /* Admin pages (WS-LK-2): a plain serif everywhere, so data is easy to check. Everywhere else boxes a guest types in use the body font. */
 input:not(#_), textarea:not(#_), select:not(#_) { font-family: var(--body); }
 main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --serif: var(--plain); --sans: var(--plain); --body: var(--plain); font-family: var(--plain); font-size: 16px; }
+
+/* The admin Style screen (WS-AD-11): one row per kind of text with a sample in the chosen look. The sample shows the real fonts
+   even though admin pages use a plain one, and the menu sample copies the look of the real menu links. */
+.style-form { max-width: 760px; }
+.style-row { min-width: 0; border: 1px solid var(--ink); border-radius: 3px; margin: 0 0 20px; padding: 8px 16px 12px; }
+.style-row legend { font-weight: 700; padding: 0 6px; }
+.style-controls { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 4px 0 8px; }
+.style-controls select { font: inherit; padding: 6px; max-width: 100%; }
+.style-warning { color: var(--error); margin: 0 0 8px; }
+.style-preview { --script: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive; --serif: "Cinzel", Georgia, "Times New Roman", serif; --sans: var(--serif); --body: "Cormorant Garamond", Garamond, Georgia, "Times New Roman", serif;
+  font: 500 20px/1.55 var(--body); text-align: center; background: var(--ground); color: var(--ink); border: 1px dashed var(--ink); border-radius: 3px; padding: 12px; margin: 0 0 8px; overflow: hidden; }
+.style-preview > :first-child, .style-preview .page-title, .style-preview .section-title, .style-preview .day-title, .style-preview .countdown { margin-top: 0; margin-bottom: 0; }
+.style-preview .nav-sample { margin: 0; }
+.style-preview .nav-sample a { font-family: var(--serif); text-decoration: none; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; }
+.style-preview .event:first-child { border: 0; padding: 0; }
+.style-preview p { margin: 0 0 4px; }
+.style-preview .button { font-family: var(--serif); }
