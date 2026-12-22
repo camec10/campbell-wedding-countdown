@@ -1,4 +1,4 @@
-// Tests for the website skeleton: WS-PG-1, WS-PG-10, WS-LK-1/2/3/4/5/7, WS-INV-6, WS-INV-8 (made-up data only).
+// Tests for the website skeleton: WS-PG-1, WS-PG-10, WS-LK-1/2/3/4/5/7, WS-INV-6, WS-INV-8, WS-SC-2 (made-up data only).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, existsSync, readdirSync } from "node:fs";
@@ -69,4 +69,18 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
 
 test("WS-LK-6: a photo slot shows plain white, never a broken image", () => {
   for (const p of PAGES) assert.doesNotMatch(read(p.file), /<img/);
+});
+
+test("WS-SC-2: security headers on every page, and no inline script or style", () => {
+  const h = read("_headers");
+  for (const re of [/Content-Security-Policy: .*default-src 'self'/, /frame-ancestors 'none'/, /base-uri 'self'/, /form-action 'self'/,
+    /Strict-Transport-Security: max-age=(\d+); includeSubDomains/, /X-Content-Type-Options: nosniff/, /X-Frame-Options: DENY/,
+    /Referrer-Policy: /, /Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(\)/]) assert.match(h, re);
+  assert.ok(Number(h.match(/max-age=(\d+)/)[1]) >= 31536000);
+  assert.doesNotMatch(h, /unsafe-inline|unsafe-eval/);
+  for (const f of [...PAGES.map(p => p.file), "404.html"]) {
+    const html = read(f);
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, `${f}: inline script`);
+    assert.doesNotMatch(html, /\sstyle=|<style|\son[a-z]+=/i, `${f}: inline style or handler`);
+  }
 });
