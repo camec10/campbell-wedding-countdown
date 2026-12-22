@@ -68,8 +68,9 @@ ${marker("attire-note")}`;
 
 // Things To Do (WS-PG-7).
 export function thingsToDo(c) {
-  if (!c.THINGS_TO_DO.length) return `<h1 class="page-title">Things To Do</h1>\n<p class="coming">Ideas for your trip will be posted here soon.</p>`;
+  if (!c.THINGS_TO_DO.length) return `<h1 class="page-title">Things To Do</h1>\n${marker("map")}\n<p class="coming">Ideas for your trip will be posted here soon.</p>`;
   return `<h1 class="page-title">Things To Do</h1>
+${marker("map")}
 <ol class="places">
 ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
 <p class="region">${esc(t.region)}</p>

@@ -160,6 +160,17 @@ test("WS-PG-6: Wedding Attire has a block per event and the visuals note", () =>
   assert.match(h, /<!--photos:attire-note-->/);
 });
 
+test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tapping opens it full size, and nothing shows without a photo", () => {
+  const h = read("things-to-do/index.html");
+  assert.ok(h.indexOf("<!--photos:map-->") > h.indexOf("Things To Do</h1>") && h.indexOf("<!--photos:map-->") < h.indexOf('<ol class="places">'), "marker sits between the title and the list");
+  assert.match(view.thingsToDo({ THINGS_TO_DO: [] }), /<!--photos:map-->/, "also while the list is empty");
+  assert.equal(fillPhotos("<!--photos:map-->", {}), "");
+  const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
+  assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
+  assert.deepEqual(slotsIn(h), ["map"]);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
+});
 test("WS-PG-7: Things To Do is a ranked list, each with region, blurb, attractions and a View button only where a tourism page is given", () => {
   const h = read("things-to-do/index.html");
   assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), ["Testville", "Sample City"]);
