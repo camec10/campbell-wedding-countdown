@@ -1,11 +1,11 @@
 // The eight pages, in nav order (WS-PG-1). Each page's real content arrives in a later step
 // (WS-PG-9: plain content files); until then every page is a placeholder under its heading.
-export const SITE_TITLE = "Jenna & Cameron";
+export const SITE_TITLE = "The Campbell Wedding";
 // The small header at the top of the open mobile menu (WS-LK-4).
 export const MENU_NAME = "The Campbell Wedding";
 export const MENU_DATES = "July 12 – 15, 2027";
 export const MENU_PLACE = "Tuscany, Italy";
-export const FOOTER = "July 12–15, 2027 · Lucca, Tuscany, Italy";
+export const FOOTER = "The Campbell Wedding";
 
 // The one switch for the Wedding Party page (WS-PG-12). false: the page is out of the menu, not built or served, and its editor is
 // hidden in the admin. Its code, content file and saved details stay. Set to true to bring it all back.
