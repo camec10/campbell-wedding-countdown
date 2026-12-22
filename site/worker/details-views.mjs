@@ -70,7 +70,7 @@ ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `
 <h2 id="d-mass">Mass update</h2>
 <p class="hint">Change many things at once with an AI assistant: <a href="/api/admin/details/prompt">get a ready-made prompt</a> with today’s details inside, tell your assistant what to change, then paste its reply here. You see what will change before anything is saved. Lists left out of the reply stay as they are.</p>
 <form method="post" action="/api/admin/details/import/preview" class="admin-form">
-<p><label for="import-text">Reply from your assistant (JSON)</label><br><textarea id="import-text" name="json" rows="8" maxlength="300000" required>${esc(importText)}</textarea></p>
+<p><label for="import-text">Reply from your assistant (JSON)</label><br><textarea id="import-text" name="json" rows="8" maxlength="100000" required>${esc(importText)}</textarea></p>
 <p><button class="button" type="submit">Preview changes</button></p>
 </form>
 </section>

@@ -3,7 +3,7 @@
 import { KEYS, FIELDS, LIMITS, ID_FROM, SECTIONS, cleanSection } from "./details.mjs";
 
 // The longest reply accepted, in characters (the same as the box on the page).
-export const REPLY_MAX = 300000;
+export const REPLY_MAX = 100000;
 export const SECTION_TITLES = { story: "Home: Love Story", events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", attire: "Wedding Attire", things: "Things To Do", faqs: "FAQs" };
 export const SECTION_ORDER = ["story", "events", "accommodation", "party", "attire", "things", "faqs"];
 const KINDS = { date: "a date like 2027-07-12", time: "24-hour time like 17:00", url: "empty or a link starting with https://", long: "text; a blank line (\\n\\n) starts a new paragraph" };

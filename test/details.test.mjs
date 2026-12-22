@@ -316,7 +316,7 @@ test("WS-AD-9: a reply in a code block, or with a little text around it, is acce
     assert.deepEqual(Object.keys(res.sections), ["party"], text);
     assert.equal(res.sections.party[0].id, "a");
   }
-  assert.match(parsePayload("x".repeat(300001)).error, /too long/, "a reply over 300,000 characters is refused");
+  assert.match(parsePayload("x".repeat(100001)).error, /too long/, "a reply over 100,000 characters is refused");
   assert.equal(extractJson("  {\"a\":1} "), '{"a":1}');
   for (const [text, re] of [["nope", /valid JSON/], ["[]", /Expected an object/], ['{"nothing": []}', /Unknown section/], ["{}", /Nothing to update/], ['{"events":[{"name":"x"}]}', /Schedule: Row 1/]])
     assert.match(parsePayload(text, sectionsFor(true)).error, re, text);
@@ -391,4 +391,14 @@ test("WS-AD-8: the FAQ answer box is labelled just \"Answer\"; the formatting he
   assert.match(page, /<strong>Bring<\/strong> a jacket, see <a href="\/schedule">the schedule<\/a>/);
   assert.match(page, /id="faq-contact"/); assert.match(page, /id="faq-deadline"/);
   assert.doesNotMatch(page, /\*\*|\{\{|\]\(\//, "no raw symbols on the public page");
+});
+
+test("WS-AD-9: a reply near the limit reaches the checks through the route, and one over it gets the plain message, not a bare bad request", async () => {
+  const s = await setup();
+  const near = await s.admin("/api/admin/details/import/preview", { method: "POST", data: { json: `{"nothing":"${"a".repeat(99000)}"}` } });
+  assert.equal(near.status, 400);
+  assert.match(await near.text(), /Unknown section/, "99,000 characters get through the body cap to the real check");
+  const over = await s.admin("/api/admin/details/import/preview", { method: "POST", data: { json: "x".repeat(100001) } });
+  assert.equal(over.status, 400);
+  assert.match(await over.text(), /too long/);
 });

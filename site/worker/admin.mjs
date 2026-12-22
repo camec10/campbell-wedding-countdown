@@ -14,7 +14,7 @@ import { ADMIN_JS } from "./admin-script.mjs";
 import { handlePhotosAdmin } from "./photos-admin.mjs";
 
 const BODY_MAX = 20000;
-// The Site details forms are bigger (up to 60 events, or a pasted import of 100,000 characters, which can grow to three times that once form-encoded; WS-AD-7).
+// The Site details forms are bigger (up to 60 events, or a pasted reply of 100,000 characters (WS-AD-9), which can grow to three times that once form-encoded; WS-AD-7).
 const DETAILS_BODY_MAX = 350000;
 // An HTML page in the site's layout with the security headers (admin pages are never cached).
 const page = (body, status = 200, title = "Admin") => new Response(
