@@ -325,6 +325,6 @@ test("WS-RS-2/6: a party from the earlier guest list is found by name, is asked 
 test("WS-INV-3: the migrations hold structure only, add to the earlier tables without removing any, and nothing is written to Git", () => {
   const dir = new URL("../site/worker/migrations/", import.meta.url);
   const files = readdirSync(dir).sort();
-  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0003_party_signup.sql"]);
+  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0004_party_signup.sql"]);
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /INSERT\s+INTO|DROP\s+(TABLE|COLUMN)|DELETE\s+FROM/i, f);
 });
