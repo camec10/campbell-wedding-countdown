@@ -4,10 +4,11 @@ import { PASSCODE_MIN, PASSCODE_MAX } from "./gate.mjs";
 import { whenLabel } from "./responses.mjs";
 
 // The page every guest sees first. Works without scripts (a plain form post to /api/unlock).
-export function unlockPage({ error = "", closed = false, next = "/" } = {}) {
+// `crest` is the alt text of the uploaded wedding crest (WS-PH-11), or "" when none is uploaded: the page then looks as before.
+export function unlockPage({ error = "", closed = false, next = "/", crest = "" } = {}) {
   if (closed) return `<h1 class="page-title">Coming soon</h1>
 <p class="lead">Our wedding website isn’t open yet. Please check back soon.</p>`;
-  return `<h1 class="page-title">Welcome</h1>
+  return `${crest ? `<img class="crest" src="/api/crest" alt="${esc(crest)}">\n` : ""}<h1 class="page-title">Welcome</h1>
 ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}<form class="rsvp-form" method="post" action="/api/unlock">
 <p class="lead">Please enter the passcode from your invitation to see our wedding website.</p>
 <input type="hidden" name="next" value="${esc(next)}">

@@ -1,0 +1,100 @@
+// Tests for the wedding crest (WS-PH-11): the sign-in page shows it, the Home page shows the monogram, and nothing else is open without the passcode.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { handleSite } from "../site/worker/index.mjs";
+import { savePasscode, isOpenPath } from "../site/worker/gate.mjs";
+import { addPhoto, SLOT_RE } from "../site/worker/photos.mjs";
+import { knownSlots } from "../site/worker/photo-slots.mjs";
+import { fillPhotos } from "../site/photo-html.mjs";
+import { home } from "../site/render.mjs";
+import * as sample from "../site/sample/content.mjs";
+import { makeDb } from "./helpers.mjs";
+import { jpeg, png, pngTransparent, fakeBucket, has } from "./photo-fixtures.mjs";
+
+const ORIGIN = "https://wedding.test", NOW = 1_800_000_000, PASSCODE = "tuscan sun";
+async function setup() {
+  const db = makeDb(), env = { DB: db, PHOTOS: fakeBucket(), VISITOR_SALT: "salt" };
+  await savePasscode(db, PASSCODE, NOW);
+  const origin = async () => new Response("<!--photos:monogram--><h1>page</h1>", { status: 200, headers: { "content-type": "text/html" } });
+  const call = (path, { method = "GET", data, cookie } = {}) => handleSite(new Request(ORIGIN + path, { method, body: data === undefined ? undefined : new URLSearchParams(data).toString(),
+    headers: { ...(data !== undefined ? { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN } : {}), ...(cookie ? { cookie } : {}) } }), env, NOW, { origin });
+  const guest = async () => (await call("/api/unlock", { method: "POST", data: { passcode: PASSCODE } })).headers.get("set-cookie").split(";")[0];
+  return { db, env, call, guest };
+}
+
+test("WS-PH-11: with no crest uploaded the sign-in page looks as before and /api/crest is a 404", async () => {
+  const s = await setup();
+  assert.doesNotMatch(await (await s.call("/unlock")).text(), /class="crest"/);
+  assert.equal((await s.call("/api/crest")).status, 404);
+});
+
+test("WS-PH-11: an uploaded crest shows on the sign-in page and streams without the passcode, with its alt text", async () => {
+  const s = await setup();
+  await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "Our <crest>", now: NOW });
+  const html = await (await s.call("/unlock")).text();
+  assert.match(html, /<img class="crest" src="\/api\/crest" alt="Our &lt;crest&gt;">/);
+  assert.ok(html.indexOf('class="crest"') < html.indexOf("<h1"), "above the heading");
+  const wrong = await s.call("/api/unlock", { method: "POST", data: { passcode: "nope" } });
+  assert.match(await wrong.text(), /class="crest"/, "still there after a wrong passcode");
+  const r = await s.call("/api/crest");
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("content-type"), "image/png");
+  assert.match(r.headers.get("x-robots-tag"), /noindex/);
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  assert.ok(has(bytes, "PIXELDATA") && !has(bytes, "LOCSECRET"), "picture data kept, metadata gone");
+  assert.equal((await s.call("/api/crest", { method: "POST", data: {} })).status, 405);
+});
+
+test("WS-PH-11: a PNG with a clear background keeps its transparency when uploaded", async () => {
+  const s = await setup();
+  await addPhoto(s.env, { bytes: pngTransparent(), slot: "crest", alt: "Crest", now: NOW });
+  const [{ v }] = [...s.env.PHOTOS.m.values()];
+  assert.ok(has(v, "tRNS") && has(v, "ALPHAVALUES") && has(v, "PIXELDATA"), "transparency chunk and picture data kept");
+  assert.equal(has(v, "LOCSECRET"), false, "metadata still removed");
+  assert.equal((await (await s.call("/api/crest")).arrayBuffer()).byteLength, v.length, "served as stored");
+});
+
+test("WS-PH-11: only the crest is open without the passcode; every other photo and list stays locked", async () => {
+  const s = await setup();
+  const crest = await addPhoto(s.env, { bytes: jpeg(), slot: "crest", alt: "Crest", now: NOW });
+  const mono = await addPhoto(s.env, { bytes: jpeg(), slot: "monogram", alt: "Monogram", now: NOW });
+  const home1 = await addPhoto(s.env, { bytes: jpeg(), slot: "home", alt: "Us", now: NOW });
+  for (const p of [`/api/photos/${crest.name}`, `/api/photos/${mono.name}`, `/api/photos/${home1.name}`, "/api/photos?slot=crest", "/api/photos?slot=monogram", "/api/photos?slot=home", "/api/crest/x", "/api/crest.jpg"])
+    assert.equal((await s.call(p)).status, 401, p);
+  assert.equal((await s.call("/")).status, 303, "pages stay behind the passcode");
+  const cookie = await s.guest();
+  assert.equal((await s.call(`/api/photos/${mono.name}`, { cookie })).status, 200, "a guest sees the monogram file");
+  assert.ok(isOpenPath("/api/crest"));
+  for (const p of ["/api/crest/", "/api/crest/x", "/api/photos", "/api/photos/x.jpg"]) assert.ok(p === "/api/crest/" || !isOpenPath(p), p);
+});
+
+test("WS-PH-11: the Home page shows the monogram above the names, only when one is uploaded, behind the passcode", async () => {
+  const s = await setup();
+  const cookie = await s.guest();
+  assert.equal((await (await s.call("/", { cookie })).text()).includes('class="monogram"'), false, "none uploaded: nothing");
+  await addPhoto(s.env, { bytes: png(), slot: "monogram", alt: "JC monogram", now: NOW });
+  const html = await (await s.call("/", { cookie })).text();
+  assert.match(html, /<img class="monogram [^"]*" src="\/api\/photos\/[a-f0-9]{32}\.png" alt="JC monogram"/);
+  const page = home(sample.SAMPLE);
+  assert.ok(page.indexOf("<!--photos:monogram-->") > page.indexOf("<!--photos:home-->") && page.indexOf("<!--photos:monogram-->") < page.indexOf('class="couple"'));
+  assert.equal(fillPhotos("<!--photos:monogram-->", {}), "");
+});
+
+test("WS-PH-11: the admin lists a crest place and a monogram place that hold one photo each", async () => {
+  const s = await setup();
+  const slots = await knownSlots(s.db);
+  assert.deepEqual(slots.filter(x => x.id === "crest" || x.id === "monogram").map(x => x.limit), [1, 1]);
+  assert.ok(SLOT_RE.test("crest") && SLOT_RE.test("monogram"));
+  await addPhoto(s.env, { bytes: jpeg(), slot: "crest", alt: "A", now: NOW });
+  await assert.rejects(addPhoto(s.env, { bytes: jpeg(), slot: "crest", alt: "B", now: NOW }), /holds one photo/);
+});
+
+test("WS-PH-11: the admin Photos screen warns that the crest is visible to anyone", async () => {
+  const { photosPage } = await import("../site/worker/photos-views.mjs");
+  const s = await setup();
+  const html = photosPage({ slots: await knownSlots(s.db), photos: [], usage: { photos: 0, bytes: 0, warn: false } });
+  assert.equal((html.match(/even without the passcode/g) || []).length, 1, "once, on the crest only");
+  assert.ok(html.indexOf("even without the passcode") > html.indexOf("Wedding crest"));
+  assert.ok(html.indexOf("even without the passcode") < html.indexOf("Monogram"));
+});

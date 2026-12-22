@@ -7,7 +7,7 @@ import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, cre
 import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
-import { servePhoto, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
+import { servePhoto, serveCrest, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
 import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
@@ -156,6 +156,11 @@ const bodyKindOrEmptyForm = (request, path) => bodyKind(request) !== null || (pa
 const gatePage = (body, status = 200, extra = {}) => new Response(
   layout({ title: "Welcome", body, bare: true }), { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
 
+// The alt text of the uploaded crest, or "" when there is none or it cannot be read (the page then looks as it did before).
+async function crestAlt(db) {
+  try { return (await listSlot(db, "crest"))[0]?.alt ?? ""; } catch { return ""; }
+}
+
 // POST /api/unlock: a right passcode sets the guest cookie and goes on to the page asked for.
 async function unlockRoute(request, env, now) {
   const kind = bodyKind(request);
@@ -164,13 +169,13 @@ async function unlockRoute(request, env, now) {
   const gate = await loadGate(env.DB);
   if (!gate.set) return asPage ? gatePage(unlockPage({ closed: true }), 503) : json({ error: "not_open_yet" }, 503);
   const next = safeNext(body?.next);
-  if (!body || typeof body.passcode !== "string") return asPage ? gatePage(unlockPage({ error: WRONG, next }), 400) : json({ error: "bad_request" }, 400);
+  if (!body || typeof body.passcode !== "string") return asPage ? gatePage(unlockPage({ error: WRONG, next, crest: await crestAlt(env.DB) }), 400) : json({ error: "bad_request" }, 400);
   const res = await tryPasscode(env.DB, gate, { typed: body.passcode, visitor: await visitorId(request, env.VISITOR_SALT), now });
   if (res.limited) {
     const extra = { "retry-after": String(res.retryAfter) };
-    return asPage ? gatePage(unlockPage({ error: slowDown(res.retryAfter), next }), 429, extra) : json({ error: "slow_down", retryAfter: res.retryAfter }, 429, extra);
+    return asPage ? gatePage(unlockPage({ error: slowDown(res.retryAfter), next, crest: await crestAlt(env.DB) }), 429, extra) : json({ error: "slow_down", retryAfter: res.retryAfter }, 429, extra);
   }
-  if (!res.ok) return asPage ? gatePage(unlockPage({ error: WRONG, next }), 401) : json({ error: "wrong_passcode" }, 401);
+  if (!res.ok) return asPage ? gatePage(unlockPage({ error: WRONG, next, crest: await crestAlt(env.DB) }), 401) : json({ error: "wrong_passcode" }, 401);
   const cookie = setCookie(await guestCookie(env.VISITOR_SALT, gate.version, now));
   return asPage ? redirect(next, cookie) : json({ ok: true }, 200, cookie);
 }
@@ -192,12 +197,16 @@ export async function handleSite(request, env, now = Math.floor(Date.now() / 100
     if (!fromSite(request) || bodyKind(request) === null) return json({ error: "forbidden" }, 403);
     return unlockRoute(request, env, now);
   }
+  if (path === "/api/crest") {   // the one picture open without the passcode (WS-PH-11)
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    return serveCrest(env, SECURITY_HEADERS);
+  }
   const open = isOpenPath(path);
   const gate = await loadGate(env.DB);
   if (path === "/unlock") {
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
     if (gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now)) return redirect(safeNext(url.searchParams.get("next")));
-    return gatePage(unlockPage({ closed: !gate.set, next: safeNext(url.searchParams.get("next")) }), gate.set ? 200 : 503);
+    return gatePage(unlockPage({ closed: !gate.set, next: safeNext(url.searchParams.get("next")), crest: await crestAlt(env.DB) }), gate.set ? 200 : 503);
   }
   if (!open && !(gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now))) {
     if (path.startsWith("/api/") || (request.method !== "GET" && request.method !== "HEAD")) return json({ error: "passcode_required" }, 401);

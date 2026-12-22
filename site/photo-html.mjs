@@ -29,6 +29,9 @@ export const partyPhoto = list => list.length ? img(list[0], "party-photo", true
 // The photos of one attire event.
 export const attireGallery = list => list.length ? `<div class="attire-photos">${list.map(p => img(p, "attire-photo", true)).join("")}</div>` : "";
 
+// The monogram above the couple's names on the Home page (WS-PG-2), or nothing when none is uploaded.
+export const monogramPhoto = list => list.length ? img(list[0], "monogram", false) : "";
+
 // An accommodation block's one picture (the Villa), or nothing.
 export const accommodationPhoto = list => list.length ? img(list[0], "villa-photo", true) : "";
 
@@ -46,6 +49,7 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
     const list = bySlot[slot] || [];
     if (slot === "home") return carousel(list, names);
     if (slot === "map") return mapPhoto(list);
+    if (slot === "monogram") return monogramPhoto(list);
     if (slot.startsWith("party:")) return partyPhoto(list);
     if (slot.startsWith("accommodation:")) return accommodationPhoto(list);
     if (slot.startsWith("attire:")) return attireGallery(list);

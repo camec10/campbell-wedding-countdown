@@ -14,7 +14,7 @@ test("WS-PH-7: rows saved before ids existed get the id their photo place alread
   await saveSection(db, "accommodation", [{ heading: "House", name: "Villa Test" }]);
   await saveSection(db, "attire", [{ event: "Welcome Drinks", look: "Cocktail" }]);
   await saveSection(db, "party", [{ name: "Jenna Test", role: "Bride" }]);
-  assert.deepEqual((await ids(db)).slice(1), ["accommodation:villa-test", "party:jenna-test", "attire:welcome-drinks"]);
+  assert.deepEqual((await ids(db)).slice(3), ["accommodation:villa-test", "party:jenna-test", "attire:welcome-drinks"]);
   // The admin form carries each id back; the name is edited.
   for (const [section, field, name] of [["accommodation", "name", "Villa Renamed"], ["attire", "event", "Welcome Party"], ["party", "name", "Jenna Renamed"]]) {
     const row = (await loadDetails(db))[section][0];
@@ -22,7 +22,7 @@ test("WS-PH-7: rows saved before ids existed get the id their photo place alread
     assert.equal(res.list[0].id, row.id);
     await saveSection(db, section, res.list);
   }
-  assert.deepEqual((await ids(db)).slice(1), ["accommodation:villa-test", "party:jenna-test", "attire:welcome-drinks"]);
+  assert.deepEqual((await ids(db)).slice(3), ["accommodation:villa-test", "party:jenna-test", "attire:welcome-drinks"]);
   assert.match((await knownSlots(db, true)).map(s => s.label).join("|"), /Villa Renamed.*Jenna Renamed.*Welcome Party/);
 });
 
