@@ -128,6 +128,17 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
+test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, bold gold dates, no lines between events", () => {
+  const h = view.schedule(SAMPLE);
+  const days = (h.match(/<h2 class="day-title">/g) || []).length;
+  assert.ok(days >= 1);
+  assert.equal((h.match(/<svg class="day-rule"[^>]*aria-hidden="true"/g) || []).length, days);
+  assert.match(h, /<\/h2>\n<svg class="day-rule"/);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 700/);
+  assert.doesNotMatch(css, /\.event \{[^}]*border/);
+});
+
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
   const ev = (name, icon) => ({ id: name, name, time: "5:00 pm", ...(icon ? { icon } : {}) });
   const h = view.schedule({ EVENTS: [{ day: "Day", items: [ev("Welcome Pizza Party"), ev("Pool Party"), ev("Quiet hour"), ev("Pool Party", "none"), ev("Quiet hour", "cake")] }] });

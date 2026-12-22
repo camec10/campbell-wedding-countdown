@@ -64,9 +64,9 @@ test("WS-LK-1, WS-LK-5: white ground, #3E3E3E text, contrast at least 4.5:1", ()
   const css = read("style.css");
   assert.match(css, /--ground: #FFFFFF/); assert.match(css, /--ink: #3E3E3E/);
   assert.match(css, /--error: #A3283C/); assert.match(css, /--ok: #2E7D5B/);
-  for (const c of ["#3E3E3E", "#A3283C", "#2E7D5B"]) assert.ok(ratio(c, "#FFFFFF") >= 4.5, c);
+  for (const c of ["#3E3E3E", "#A3283C", "#2E7D5B", "#946D14"]) assert.ok(ratio(c, "#FFFFFF") >= 4.5, c);
   const hexes = new Set(css.match(/#[0-9A-Fa-f]{6}\b/g).map(h => h.toUpperCase()));
-  assert.deepEqual([...hexes].sort(), ["#2E7D5B", "#3E3E3E", "#A3283C", "#FFFFFF"]);
+  assert.deepEqual([...hexes].sort(), ["#2E7D5B", "#3E3E3E", "#946D14", "#A3283C", "#FFFFFF"]);
 });
 
 test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no animation", () => {

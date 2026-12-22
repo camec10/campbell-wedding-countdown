@@ -26,10 +26,14 @@ ${marker("monogram")}
 ${paragraphs(story.paragraphs)}</section>` : ""}`;
 }
 
+// WS-PG-3: the one gold line under each day heading: straight, thin, with both ends curling up like the JC monogram's letters. Inline, decorative.
+const DAY_RULE = `<svg class="day-rule" viewBox="0 0 220 14" width="220" height="14" aria-hidden="true" focusable="false"><path d="M24 8H196M24 8C16 8 11 6.5 9.5 3.5C8.6 1.8 10.6 0.8 11.8 2.2M196 8C204 8 209 6.5 210.5 3.5C211.4 1.8 209.4 0.8 208.2 2.2" fill="none" stroke="#C9A646" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+
 // Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).
 export function schedule(c) {
   if (!c.EVENTS.length) return `<h1 class="page-title">Schedule</h1>\n<p class="coming">The schedule will be posted here soon.</p>`;
   const days = c.EVENTS.map(d => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>
+${DAY_RULE}
 ${d.items.map(e => `<article class="event">
 <h3>${iconSvg(iconFor(e))}${esc(e.name)}</h3>
 <p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)}</p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
