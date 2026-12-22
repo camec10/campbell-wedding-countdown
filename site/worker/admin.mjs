@@ -89,9 +89,9 @@ export async function handleAdmin(request, env, now, deps = {}) {
   }
   if (path === "/api/admin/details/import/preview") {
     const text = String(body.json ?? "");
-    const parsed = parsePayload(text, SECTIONS);
+    const saved = await loadDetails(env.DB), parsed = parsePayload(text, SECTIONS, saved);
     if (parsed.error) return detailsScreen(env, { error: parsed.error, importText: text, status: 400 });
-    return page(previewPage({ diffs: diffSections(await loadDetails(env.DB), parsed.sections), json: JSON.stringify(parsed.sections), titles: SECTION_TITLES }), 200, "Check the changes");
+    return page(previewPage({ diffs: diffSections(saved, parsed.sections), json: JSON.stringify(parsed.sections), titles: SECTION_TITLES }), 200, "Check the changes");
   }
   if (path === "/api/admin/details/import") {
     const res = await importDetails(env.DB, String(body.json ?? ""));
