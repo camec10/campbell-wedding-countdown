@@ -7,7 +7,7 @@ import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveS
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
-import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS } from "./details.mjs";
+import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS, SECTIONS } from "./details.mjs";
 import { detailsPage } from "./details-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 
@@ -87,7 +87,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     return res.error ? detailsScreen(env, { error: res.error, importText: String(body.json ?? ""), status: 400 }) : redirect("/api/admin/details?done=imported_details");
   }
   const section = /^\/api\/admin\/details\/([a-z]+)$/.exec(path)?.[1];
-  if (section && FIELDS[section]) {
+  if (section && SECTIONS.includes(section)) {
     const rows = rowsFromForm(section, body);
     const res = cleanSection(section, rows);
     if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim())) }, status: 400 });

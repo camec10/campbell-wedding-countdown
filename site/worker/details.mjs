@@ -5,10 +5,14 @@ import { layout } from "./layout.mjs";
 import * as view from "../render.mjs";
 import { eventIcs } from "../ics.mjs";
 import { SECURITY_HEADERS } from "./security.mjs";
+import { SHOW_WEDDING_PARTY } from "../pages.mjs";
 
 export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party" };
 export const LIMITS = { events: 60, accommodation: 10, party: 40 };
 export const BLANK_ROWS = 3;
+// The sections the admin edits and imports; Wedding Party only while its switch is on (WS-PG-12). Its saved rows are kept either way.
+export const sectionsFor = show => Object.keys(KEYS).filter(s => show || s !== "party");
+export const SECTIONS = sectionsFor(SHOW_WEDDING_PARTY);
 // The form fields of each section, in order: [name, label, max length, kind]. `kind` is "text", "date", "time", "url" or "long".
 export const FIELDS = {
   events: [["name", "Event name", 120, "text"], ["date", "Date (YYYY-MM-DD)", 10, "date"], ["time", "Starts (24-hour, like 17:00)", 5, "time"], ["endTime", "Ends (optional)", 5, "time"],
@@ -98,12 +102,12 @@ export async function saveSection(db, section, list) {
 }
 
 // Imports a pasted JSON text { events?, accommodation?, party? }. Every section given is checked first; nothing is saved when any is wrong.
-export async function importDetails(db, text) {
+export async function importDetails(db, text, sections = SECTIONS) {
   let data;
   try { data = JSON.parse(text); } catch { return { error: "That isn’t valid JSON. Paste the whole text you were given." }; }
   if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Expected an object with events, accommodation and party lists." };
   const clean = {};
-  for (const section of Object.keys(KEYS)) {
+  for (const section of sections) {
     if (!(section in data)) continue;
     const res = cleanSection(section, data[section]);
     if (res.error) return { error: `${section}: ${res.error}` };
@@ -131,12 +135,14 @@ export function toDays(events) {
 }
 
 // The three pages and the calendar files (WS-PG-3 to WS-PG-5) answered from the saved details. null when the path is not one of them.
-const PAGES = { "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
+// The Wedding Party page is answered only while its switch is on (WS-PG-12); otherwise its address is not served.
+const pagesFor = show => ({ "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
   "/accommodation": ["Guest Accommodation", d => view.accommodation({ ACCOMMODATION: d.accommodation })],
-  "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })] };
-export const isDetailsPath = path => path in PAGES || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
+  ...(show ? { "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })] } : {}) });
+export const isDetailsPath = (path, show = SHOW_WEDDING_PARTY) => path in pagesFor(show) || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
 
-export async function detailsResponse(db, path, method) {
+export async function detailsResponse(db, path, method, show = SHOW_WEDDING_PARTY) {
+  const PAGES = pagesFor(show);
   if (method !== "GET" && method !== "HEAD") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", allow: "GET, HEAD" } });
   const details = await loadDetails(db);
   const headers = { ...SECURITY_HEADERS, "cache-control": "private, no-store" };

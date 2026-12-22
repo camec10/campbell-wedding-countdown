@@ -5,16 +5,19 @@ import { mkdtempSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "../site/build.mjs";
-import { PAGES } from "../site/pages.mjs";
+import { PAGES, pagesFor, SHOW_WEDDING_PARTY } from "../site/pages.mjs";
 
 const out = build(mkdtempSync(join(tmpdir(), "site-")));
 // The pages the static build writes: Schedule, Guest Accommodation and Wedding Party are served by the Worker from the admin details (WS-AD-7).
 const BUILT = PAGES.filter(p => !["/schedule", "/accommodation", "/wedding-party"].includes(p.path));
 const read = f => readFileSync(join(out, f), "utf8");
 
-test("WS-PG-1: eight pages in order, each at its own address, site title links Home", () => {
-  assert.deepEqual(PAGES.map(p => p.path), ["/", "/schedule", "/accommodation", "/wedding-party", "/attire", "/rsvp", "/things-to-do", "/faqs"]);
-  assert.deepEqual(PAGES.map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Party", "Wedding Attire", "RSVP", "Things To Do", "FAQs"]);
+test("WS-PG-1/WS-PG-12: the pages in order (seven while Wedding Party is switched off, eight with it on), each at its own address, site title links Home", () => {
+  assert.equal(SHOW_WEDDING_PARTY, false);
+  assert.deepEqual(PAGES.map(p => p.path), ["/", "/schedule", "/accommodation", "/attire", "/rsvp", "/things-to-do", "/faqs"]);
+  assert.deepEqual(PAGES.map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Attire", "RSVP", "Things To Do", "FAQs"]);
+  assert.deepEqual(pagesFor(true).map(p => p.path), ["/", "/schedule", "/accommodation", "/wedding-party", "/attire", "/rsvp", "/things-to-do", "/faqs"]);
+  assert.deepEqual(pagesFor(true).map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Party", "Wedding Attire", "RSVP", "Things To Do", "FAQs"]);
   for (const p of BUILT) {
     const html = read(p.file);
     const links = [...html.matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a><\/li>/g)];
