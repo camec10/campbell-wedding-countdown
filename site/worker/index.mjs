@@ -160,11 +160,12 @@ async function unlockRoute(request, env, now) {
 // The whole site's front door (WS-GT-1): the unlock page and its files are open, the admin has its own Access sign-in,
 // and everything else (pages, photos, RSVP and settings routes) needs the guest cookie from the passcode. A visitor without it
 // gets the passcode page (or 401 for a script request); before a passcode is saved nobody gets in (WS-GT-3).
-// `deps.origin(request)` fetches the static page or file; the default asks the site's own origin (Cloudflare Pages).
+// `deps.origin(request)` fetches the static page or file; the default is the Worker's own static assets (the ASSETS binding, WS-INV-2),
+// so the pages are reachable only through this gate. Without that binding nothing is served (503).
 export async function handleSite(request, env, now = Math.floor(Date.now() / 1000), deps = {}) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  const origin = deps.origin ?? (r => fetch(r));
+  const origin = deps.origin ?? (env.ASSETS ? r => env.ASSETS.fetch(r) : async () => json({ error: "unavailable" }, 503));
   if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
   if (!env.VISITOR_SALT || !env.DB) return json({ error: "unavailable" }, 503);
 
@@ -185,7 +186,14 @@ export async function handleSite(request, env, now = Math.floor(Date.now() / 100
     return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
   }
   if (path.startsWith("/api/")) return handle(request, env, now, deps);
-  return origin(request);
+  return withSecurityHeaders(await origin(request));
+}
+
+// A static file's response with the site's security headers added where the file did not set its own (WS-SC-2).
+function withSecurityHeaders(res) {
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) if (k !== "cache-control" && !out.headers.has(k)) out.headers.set(k, v);
+  return out;
 }
 
 // The Cloudflare Worker entry point.
