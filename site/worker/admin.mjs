@@ -1,15 +1,13 @@
-// The admin service under /api/admin (WS-AD-1, WS-AD-2, WS-SC-1, WS-SC-3, WS-SC-4). Every request is checked for a valid
+// The admin service under /api/admin (WS-AD-1 to WS-AD-5, WS-SC-1, WS-SC-3, WS-SC-4). Every request is checked for a valid
 // Cloudflare Access token first; nothing is read or changed without one.
 import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, fromSite, bodyKind, readBody } from "./security.mjs";
 import { verifyAccess, accessConfigured } from "./access.mjs";
-import { parseParty, parseImport, listParties, addParty, addParties, updateParty, deleteParty, guestsCsv } from "./guests.mjs";
-import { loadOverview, nudgeWindow, responsesCsv, reopenParty, loadSettings, saveSettings } from "./responses.mjs";
-import { deadlineLabel } from "./deadline.mjs";
+import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveSettings } from "./responses.mjs";
 import * as views from "./admin-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 
-const BODY_MAX = 110000;
+const BODY_MAX = 20000;
 // An HTML page in the site's layout with the security headers (admin pages are never cached).
 const page = (body, status = 200, title = "Admin") => new Response(
   layout({ title, body, current: null, scripts: ["/api/admin/admin.js"] }),
@@ -21,15 +19,9 @@ const fail = (status, error, extra = {}) => new Response(JSON.stringify({ error 
 // A 303 redirect with the security headers.
 const redirect = to => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to } });
 
-// The Guests screen with the current list; `error` (and the typed draft) are shown when an action failed.
-async function guestsScreen(env, { notice = "", error = "", draft = {}, status = 200 } = {}) {
-  return page(views.guestsPage({ parties: await listParties(env.DB), notice, error, draft }), status, "Guests");
-}
-
-// The Responses screen for the current moment.
-async function responsesScreen(env, now, { filter = "", notice = "", error = "", status = 200 } = {}) {
-  const { deadline } = await loadSettings(env.DB);
-  return page(views.responsesPage({ overview: await loadOverview(env.DB), nudge: nudgeWindow(now, deadline), deadlineLabel: deadlineLabel(deadline), filter, notice, error }), status, "Responses");
+// The Parties screen for the current moment.
+async function partiesScreen(env, { notice = "", error = "", status = 200 } = {}) {
+  return page(views.partiesPage({ overview: await loadOverview(env.DB), notice, error }), status, "Parties");
 }
 // The Settings screen with the saved values (or the values just typed, when they were refused).
 async function settingsScreen(env, { notice = "", error = "", typed = null, status = 200 } = {}) {
@@ -47,14 +39,11 @@ export async function handleAdmin(request, env, now, deps = {}) {
 
   const method = request.method;
   if (method === "GET") {
-    if (path === "/api/admin/responses") return responsesScreen(env, now, { filter: url.searchParams.get("filter") === "noreply" ? "noreply" : "", notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
-    if (path === "/api/admin/responses.csv") return file(responsesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="responses.csv"' });
+    if (path === "/api/admin/parties") return partiesScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/parties.csv") return file(partiesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="parties.csv"' });
     if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
-    if (path === "/api/admin") return redirect("/api/admin/guests");
+    if (path === "/api/admin") return redirect("/api/admin/parties");
     if (path === "/api/admin/admin.js") return file(ADMIN_JS, "text/javascript; charset=utf-8");
-    if (path === "/api/admin/guests") return guestsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
-    if (path === "/api/admin/guests/import") return page(views.importPage(), 200, "Import guests");
-    if (path === "/api/admin/guests.csv") return file(guestsCsv(await listParties(env.DB)), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="guests.csv"' });
     return fail(404, "not_found");
   }
   if (method !== "POST") return fail(405, "method_not_allowed", { allow: "GET, POST" });
@@ -62,33 +51,14 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const body = await readBody(request, "form", BODY_MAX);
   if (!body) return fail(400, "bad_request");
 
-  if (path === "/api/admin/guests/add") {
-    const parsed = parseParty(body.names, body.note);
-    const res = parsed.error ? parsed : await addParty(env.DB, parsed, now);
-    return res.error ? guestsScreen(env, { error: res.error, draft: { names: String(body.names ?? ""), note: String(body.note ?? "") }, status: 400 }) : redirect("/api/admin/guests?done=added");
-  }
-  if (path === "/api/admin/guests/update") {
-    const parsed = parseParty(body.names, body.note);
-    const res = parsed.error ? parsed : await updateParty(env.DB, String(body.id ?? ""), parsed);
-    return res.error ? guestsScreen(env, { error: res.error, status: 400 }) : redirect("/api/admin/guests?done=saved");
-  }
-  if (path === "/api/admin/guests/delete") {
+  if (path === "/api/admin/parties/delete") {
     await deleteParty(env.DB, String(body.id ?? ""));
-    return redirect("/api/admin/guests?done=deleted");
+    return redirect("/api/admin/parties?done=deleted");
   }
-  if (path === "/api/admin/guests/import/preview" || path === "/api/admin/guests/import/confirm") {
-    const text = String(body.rows ?? "");
-    const parsed = parseImport(text);
-    if (parsed.error) return page(views.importPage({ text, error: parsed.error }), 400, "Import guests");
-    if (path.endsWith("preview")) return page(views.importPreview({ text, rows: parsed.rows }), 200, "Import guests");
-    if (!parsed.rows.length || parsed.rows.some(r => r.error)) return page(views.importPreview({ text, rows: parsed.rows, error: "Fix the rows marked in the list first. Nothing was added." }), 400, "Import guests");
-    const res = await addParties(env.DB, parsed.rows, now);
-    return res.error ? page(views.importPreview({ text, rows: parsed.rows, error: `${res.error} Nothing was added.` }), 400, "Import guests") : redirect("/api/admin/guests?done=imported");
-  }
-  if (path === "/api/admin/responses/reopen") {
+  if (path === "/api/admin/parties/reopen") {
     const days = /^\d{1,3}$/.test(String(body.days ?? "").trim()) ? Number(body.days) : NaN;
     const res = await reopenParty(env.DB, String(body.id ?? ""), days, now);
-    return res.error ? responsesScreen(env, now, { error: res.error, status: 400 }) : redirect(`/api/admin/responses?done=${days ? "reopened" : "closed"}`);
+    return res.error ? partiesScreen(env, { error: res.error, status: 400 }) : redirect(`/api/admin/parties?done=${days ? "reopened" : "closed"}`);
   }
   if (path === "/api/admin/settings") {
     const res = await saveSettings(env.DB, { deadline: String(body.deadline ?? ""), contact: body.contact });
