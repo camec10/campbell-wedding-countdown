@@ -99,7 +99,16 @@
     if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
     else if (e.key === "ArrowRight") { e.preventDefault(); go(1); }
   });
-  window.addEventListener("resize", function () { build(); pos = setW; write(); });
+  // Phones fire "resize" when the address bar slides away during a scroll, though only the height changes: ignore that.
+  // A real width change (turning the phone) rebuilds the copies but keeps the same photo in view.
+  var lastW = box.clientWidth;
+  window.addEventListener("resize", function () {
+    if (box.clientWidth === lastW) return;
+    lastW = box.clientWidth;
+    var rel = setW ? (pos - setW) / setW : 0;
+    build();
+    pos = setW + rel * setW; write();
+  });
   build();
   pos = setW; write();
   frame = requestAnimationFrame(function (t) { last = t; tick(t); });
