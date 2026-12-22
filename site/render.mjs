@@ -56,6 +56,18 @@ ${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${p.id || slug(p.name)}`)}<span 
 </ul>`;
 }
 
+// Vendors (WS-PG-15): one block per vendor with its photo, type, name, description and Instagram link.
+export function vendors(c) {
+  if (!c.VENDORS.length) return `<h1 class="page-title">Vendors</h1>\n<p class="coming">The people behind our celebration will be listed here soon.</p>`;
+  return `<h1 class="page-title">Vendors</h1>
+<p class="intro">The people who are making our celebration what it is.</p>
+<ul class="vendor-list">
+${c.VENDORS.map(v => `<li class="vendor">${marker(`vendor:${v.id || slug(v.name)}`)}
+<p class="vendor-type">${esc(v.type)}</p>
+<h2 class="vendor-name">${esc(v.name)}</h2>${v.description ? `\n<p>${rich(v.description)}</p>` : ""}${v.instagram ? `\n<p><a class="button small" href="https://www.instagram.com/${esc(v.instagram)}/" target="_blank" rel="noopener">Instagram @${esc(v.instagram)}</a></p>` : ""}</li>`).join("\n")}
+</ul>`;
+}
+
 // The attire lines of one entry.
 const attireLines = a => a.line ? `<p>${esc(a.line)}</p>` : `<p><strong>Ladies:</strong> ${esc(a.ladies || "")}</p>\n<p><strong>Gentlemen:</strong> ${esc(a.gentlemen || "")}</p>`;
 
