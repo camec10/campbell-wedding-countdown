@@ -10,6 +10,12 @@ test("names: guest and export files are blocked, ordinary files are not", () => 
   for (const f of ["site/index.html", "site/content/faqs.json", ".env.example", "site/worker/schema.sql.md", "assets/florence.jpg"])
     assert.deepEqual(checkName(f), [], f);
 });
+test("names: no photo files under site/ (WS-PH-1); the widget photo and SVG icons are fine", () => {
+  for (const f of ["site/images/home-1.jpg", "site/content/IMG_3520.JPEG", "site/sample/a.png", "site/dist/x.webp", "site/worker/p.heic"])
+    assert.ok(checkName(f).some(k => k.includes("R2")), f);
+  for (const f of ["assets/florence.jpg", "site/icon.svg", "site/fonts/a.woff2"])
+    assert.deepEqual(checkName(f), [], f);
+});
 test("names: the sample content set may use guest-style names, but never xlsx/sql/env", () => {
   assert.deepEqual(checkName("site/sample/guests.json"), []);
   assert.deepEqual(checkName("site/sample/parties.csv"), []);
