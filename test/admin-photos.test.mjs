@@ -131,3 +131,13 @@ test("replace keeps the place, alt text and focus, and removes the old picture",
   assert.equal((await s.call("/api/admin/photos/replace", { method: "POST", form: bad })).status, 400);
   assert.deepEqual([...s.env.PHOTOS.m.keys()], [`p/${after.name}`], "a refused replacement changes nothing");
 });
+test("photos in a place that is no longer on a page can be edited or deleted but not added to", async () => {
+  const s = await setup();
+  await s.upload(jpeg(), { slot: "accommodation:villa-test" });
+  await saveSection(s.env.DB, "accommodation", [{ heading: "House Or Rental", name: "Another" }]);
+  const page = await (await s.call("/api/admin/photos")).text();
+  assert.match(page, /accommodation:villa-test \(no longer on a page\)/);
+  assert.match(page, /not on any page now/);
+  assert.equal((page.match(/name="slot" value="accommodation:villa-test"/g) || []).length, 0);
+  assert.match(page, /\/api\/admin\/photos\/delete/);
+});

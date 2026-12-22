@@ -30,7 +30,7 @@ export function photosPage({ slots, photos, usage, notice = "", error = "" }) {
 <input type="hidden" name="id" value="${esc(p.id)}">
 <p><label>Replace the picture <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label> <button class="button small" type="submit">Replace</button></p>
 </form></li>`).join("\n");
-    const add = full ? `<p class="hint">${slot.limit === 1 ? "This place holds one photo; use Replace above." : `Full: at most ${slot.limit} photos.`}</p>` : `<form method="post" action="/api/admin/photos/upload" enctype="multipart/form-data" class="admin-form">
+    const add = !slot ? '<p class="hint">This place is not on any page now, so nothing can be added to it. You can still edit or delete its photos.</p>' : full ? `<p class="hint">${slot.limit === 1 ? "This place holds one photo; use Replace above." : `Full: at most ${slot.limit} photos.`}</p>` : `<form method="post" action="/api/admin/photos/upload" enctype="multipart/form-data" class="admin-form">
 <input type="hidden" name="slot" value="${esc(id)}">
 <p><label>Photo (JPEG, PNG or WebP, up to 25 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label></p>
 <p><label>Alt text (what the photo shows, for screen readers)<br><input type="text" name="alt" maxlength="300" required></label></p>
