@@ -8,7 +8,7 @@ import { build } from "../site/build.mjs";
 import { PAGES } from "../site/pages.mjs";
 
 const out = build(mkdtempSync(join(tmpdir(), "site-")));
-// The pages the static build writes: Schedule, Guest Accommodation and Wedding Party are served by the Worker from the admin details (WS-AD-6).
+// The pages the static build writes: Schedule, Guest Accommodation and Wedding Party are served by the Worker from the admin details (WS-AD-7).
 const BUILT = PAGES.filter(p => !["/schedule", "/accommodation", "/wedding-party"].includes(p.path));
 const read = f => readFileSync(join(out, f), "utf8");
 

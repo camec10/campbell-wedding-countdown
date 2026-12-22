@@ -45,6 +45,8 @@ function cleanRow(section, raw, n) {
 // A short address-safe id from an event's date and name.
 const slug = e => `${e.date}-${e.name}`.toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 
+const slugName = n => String(n).toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+
 // Checks a whole section (a list of typed rows; all-blank rows are ignored). Returns { list } or { error }; nothing is saved here.
 export function cleanSection(section, rows) {
   if (!FIELDS[section] || !Array.isArray(rows)) return { error: "That isn’t a list of rows." };
@@ -54,9 +56,15 @@ export function cleanSection(section, rows) {
     if (FIELDS[section].every(([k]) => !String(raw[k] ?? "").trim())) continue;
     const res = cleanRow(section, raw, i + 1);
     if (res.error) return res;
+    if (section === "party") res.row.id = typeof raw.id === "string" && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : "";
     list.push(res.row);
   }
   if (list.length > LIMITS[section]) return { error: `At most ${LIMITS[section]} rows here.` };
+  if (section === "party") {
+    // A person keeps the id they were saved with (so their photo slot, WS-PH-7, stays theirs when the name is edited); a new one gets it from the name.
+    const used = new Set();
+    for (const p of list) { let id = p.id || slugName(p.name) || "person", n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); p.id = id; }
+  }
   if (section === "events") {
     const used = new Set();
     for (const e of list) { let id = slug(e) || "event", n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); e.id = id; }
@@ -72,7 +80,7 @@ export function rowsFromForm(section, body) {
   for (let n = 0; n < LIMITS[section] + BLANK_ROWS + 1; n++) {
     if (body[`${n}_remove`]) continue;
     const o = Number(String(body[`${n}_order`] ?? "").trim());
-    rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])) });
+    rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: { ...Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])), ...(section === "party" ? { id: String(body[`${n}_id`] ?? "") } : {}) } });
   }
   if (section === "party") rows.sort((a, b) => a.o - b.o || a.n - b.n);
   return rows.map(r => r.row);

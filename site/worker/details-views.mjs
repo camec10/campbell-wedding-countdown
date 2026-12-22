@@ -17,8 +17,9 @@ function row(section, n, r, hidden) {
     return `<p><label for="${id}">${esc(label)}</label><br>${input}</p>`;
   }).join("\n");
   const order = section === "party" ? `<p><label for="party-${n}-order">Order</label><br><input id="party-${n}-order" name="${n}_order" type="text" inputmode="numeric" maxlength="3" size="3" value="${hidden ? "" : n + 1}"></p>` : "";
+  const idField = section === "party" && r.id ? `<input type="hidden" name="${n}_id" value="${esc(r.id)}">` : "";
   const remove = hidden ? "" : `<p><label><input type="checkbox" name="${n}_remove" value="1"> Remove this row</label></p>`;
-  return `<li class="admin-party"><fieldset><legend>${hidden ? "New" : `Row ${n + 1}`}</legend>\n${order}${boxes}\n${remove}</fieldset></li>`;
+  return `<li class="admin-party"><fieldset><legend>${hidden ? "New" : `Row ${n + 1}`}</legend>\n${idField}${order}${boxes}\n${remove}</fieldset></li>`;
 }
 
 // `lists` are the saved rows; `typed` (section + rows) replaces one section's rows after a refused save.

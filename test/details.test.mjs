@@ -152,3 +152,17 @@ test("WS-AD-7: a full schedule (60 long events) and a large import are accepted,
   assert.equal((await s.admin("/api/admin/details/import", { method: "POST", data: { json: big } })).status, 303);
   assert.equal((await s.admin("/api/admin/details/import", { method: "POST", data: { json } })).status, 303);
 });
+
+test("WS-AD-7/WS-PH-7: each wedding party person gets an id from their name, keeps it when renamed, and ids stay unique", async () => {
+  const first = cleanSection("party", [{ name: "Zoë Example", role: "Bridesmaid" }, { name: "Zoe Example", role: "Guest" }, { name: "Sam", role: "Groom" }]).list;
+  assert.deepEqual(first.map(p => p.id), ["zoe-example", "zoe-example-2", "sam"]);
+  const renamed = cleanSection("party", [{ ...first[0], name: "Zoe Smith" }, { name: "New Person", role: "r", id: "<b>" }]).list;
+  assert.deepEqual(renamed.map(p => p.id), ["zoe-example", "new-person"]);
+  const s = await setup();
+  const html = await (await s.admin("/api/admin/details")).text();
+  assert.doesNotMatch(html, /name="0_id"/);
+  await importDetails(s.db, JSON.stringify({ party: first }));
+  assert.match(await (await s.admin("/api/admin/details")).text(), /name="0_id" value="zoe-example"/);
+  await s.admin("/api/admin/details/party", { method: "POST", data: { "0_name": "Zoe Smith", "0_role": "r", "0_id": "zoe-example" } });
+  assert.equal((await loadDetails(s.db)).party[0].id, "zoe-example");
+});
