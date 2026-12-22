@@ -12,12 +12,16 @@ const SAMPLE = "site/sample/";
 const TEXT_EXT = /\.(html?|css|m?js|json|md|txt|toml|ics|svg|xml|webmanifest|ya?ml|csv|tsv|sql|env)$/i;
 const SKIP = /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/;
 
+// D1 migrations hold structure only (schema changes), so they may be .sql files; checkFiles rejects data rows in them.
+export const isMigration = path => /^site\/worker\/migrations\/[^/]+\.sql$/.test(path);
+const DATA_STATEMENT = /^\s*(insert|replace|copy|update|delete)\b|\bvalues\s*\(/i;
+
 // Problems with a file's name or location. path: repo-relative, forward slashes.
 export function checkName(path) {
   const base = path.split("/").pop();
   const out = [];
   if (/^\.env(\..*)?$/i.test(base) && !/\.(example|sample)$/i.test(base)) out.push(".env file");
-  if (/\.(xlsx?|sqlite3?|db|sql|dump)$/i.test(base)) out.push("spreadsheet, database or SQL dump");
+  if (/\.(xlsx?|sqlite3?|db|sql|dump)$/i.test(base) && !isMigration(path)) out.push("spreadsheet, database or SQL dump");
   if (!path.startsWith(SAMPLE)) {
     if (/\.(csv|tsv)$/i.test(base)) out.push("CSV/TSV export");
     if (/\.json$/i.test(base) && /(guest|rsvp|part(y|ies)|invit|export|dump|response)/i.test(base)) out.push("guest-list or RSVP JSON");
@@ -67,6 +71,9 @@ export function checkFiles(files, read) {
       const text = read(f);
       if (text == null || text.includes("\0")) continue;
       for (const p of checkText(text)) problems.push(`${f}:${p.line}: ${p.kind}`);
+      if (isMigration(f)) text.split("\n").forEach((line, i) => {
+        if (DATA_STATEMENT.test(line.replace(/--.*$/, ""))) problems.push(`${f}:${i + 1}: data statement in a migration (guest data goes into D1 only)`);
+      });
     }
   }
   return problems;
