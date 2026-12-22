@@ -27,7 +27,7 @@ async function setup({ passcode = PASSCODE } = {}) {
 
 test("WS-GT-1: without the passcode, no page, photo, script or RSVP route is served", async () => {
   const s = await setup();
-  for (const p of ["/", "/schedule", "/rsvp", "/rsvp", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
+  for (const p of ["/", "/schedule", "/rsvp", "/faqs", "/attire", "/things-to-do", "/accommodation", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
     const r = await s.call(p);
     assert.equal(r.status, p.startsWith("/api/") ? 401 : 303, p);
     if (!p.startsWith("/api/")) assert.match(r.headers.get("location"), /^\/unlock\?next=/, p);
