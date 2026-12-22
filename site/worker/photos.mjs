@@ -45,8 +45,18 @@ export async function addPhoto(env, { bytes, slot, alt, now }) {
 // The public list for one slot, in order (WS-PH-6): only what a page needs.
 export async function listSlot(db, slot) {
   const { results } = await db.prepare("SELECT name, alt, focus_x, focus_y, width, height FROM photos WHERE slot = ? ORDER BY position, created_at").bind(slot).all();
-  return results.map(r => ({ src: `/api/photos/${r.name}`, alt: r.alt, focus: { x: r.focus_x, y: r.focus_y },
-    ...(r.width && r.height ? { width: r.width, height: r.height } : {}) }));
+  return results.map(publicPhoto);
+}
+// What a page may know about a photo: its address, alt text, focus point and size when known.
+const publicPhoto = r => ({ src: `/api/photos/${r.name}`, alt: r.alt, focus: { x: r.focus_x, y: r.focus_y }, ...(r.width && r.height ? { width: r.width, height: r.height } : {}) });
+
+// The public lists of several slots at once, as { slot: [photo, ...] } in the same shape as listSlot (the Worker fills page markers with these).
+export async function listSlots(db, slots) {
+  const out = Object.fromEntries(slots.map(s => [s, []]));
+  if (!slots.length) return out;
+  const { results } = await db.prepare(`SELECT slot, name, alt, focus_x, focus_y, width, height FROM photos WHERE slot IN (${slots.map(() => "?").join(",")}) ORDER BY position, created_at`).bind(...slots).all();
+  for (const r of results) out[r.slot].push(publicPhoto(r));
+  return out;
 }
 
 // Every photo with its admin fields, for the Photos screen later (WS-AD-6).
