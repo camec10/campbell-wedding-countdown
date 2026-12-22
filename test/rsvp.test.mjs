@@ -221,7 +221,7 @@ test("WS-RS-5: edits are allowed until 11:59 pm US Eastern on March 14, 2027 and
   // a party that never answered sees the closed message instead of the form
   const { cookie: jc } = await selectParty(e, "jose alvarez", late);
   const closed = await handle(req("/api/rsvp", { method: "GET", cookie: jc, origin: null }), e.env, late);
-  assert.equal(closed.status, 403);
+  assert.equal(closed.status, 200); // the page loads fine; only a save is refused (403, above)
   const closedHtml = await text(closed);
   assert.match(closedHtml, /RSVPs closed on March 14/);
   assert.doesNotMatch(closedHtml, /<textarea|type="radio"/);

@@ -58,7 +58,7 @@ async function rsvpRoute(request, env, now, { edit = false, justSaved = false } 
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn } = await openStatus(env.DB, party, now);
   if (party.answered && !edit) return page(views.summary({ guests: party.guests, answers: party.answers, dietary: party.dietary, canEdit: open, closedOn, justSaved }), 200, {}, "Your RSVP Response");
-  if (!open) return party.answered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn), 403);
+  if (!open) return party.answered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn));
   return page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary }));
 }
 
