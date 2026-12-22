@@ -41,10 +41,10 @@ test("WS-PG-2: the countdown uses the visitor's own time zone: calendar days lik
     const js = ${JSON.stringify(js)}; const vm = require("node:vm");
     const show = (nowIso) => {
       const out = {}; const R = Date;
-      const el = { getAttribute: () => "2027-07-14", querySelector: (q) => (out[q.match(/"(\\w+)"/)[1]] = {}) };
+      const el = { getAttribute: () => "2027-07-14", querySelector: (q) => (out[q] = {}) };
       class D extends R { constructor(...a) { a.length ? super(...a) : super(nowIso); } }
       vm.runInNewContext(js, { document: { getElementById: () => el }, window: { matchMedia: () => ({ matches: true }) }, Date: D, Math });
-      return ["days", "hours", "minutes", "seconds"].map(u => out[u].textContent).join(":");
+      return ["days", "hours", "minutes", "seconds"].map(u => out['[data-unit="' + u + '"]'].textContent).join(":");
     };
     console.log(JSON.stringify([
       show("2026-12-22T04:52:00Z"),   // 11:52 pm Dec 21 Eastern
@@ -57,6 +57,26 @@ test("WS-PG-2: the countdown uses the visitor's own time zone: calendar days lik
   assert.deepEqual(run("America/New_York"), ["205:0:8:0", "204:23:59:0", "122:22:1:0", "1:24:0:0", "0:0:0:0", "0:0:0:0"]);
   // the same instant, 11:52 pm Dec 21 in New York, is 5:52 pm Dec 22 in Auckland: the day number follows the visitor's own date
   assert.equal(run("Pacific/Auckland")[0], "204:6:8:0");
+});
+
+test("WS-PG-2: the countdown is one row of four equal columns (Days, Hours, Minutes, Seconds), each a number over its label, singular at 1, that never wraps or shifts", async () => {
+  const h = read("index.html");
+  assert.match(h, /<div class="countdown" id="countdown"[^>]*>(<p class="cd-col"><span class="cd-n" data-unit="(days|hours|minutes|seconds)">0<\/span><span class="cd-l" data-label="\2">[A-Za-z]+<\/span><\/p>){4}<\/div>/);
+  const order = [...h.matchAll(/data-label="(\w+)">/g)].map(m => m[1]);
+  assert.deepEqual(order, ["days", "hours", "minutes", "seconds"]);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.countdown \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/); assert.match(css, /\.countdown \{[^}]*tabular-nums/); assert.match(css, /\.cd-n \{[^}]*white-space: nowrap/); assert.match(css, /\.cd-l \{[^}]*white-space: nowrap/);
+  const { execFileSync } = await import("node:child_process");
+  const js = readFileSync(new URL("../site/src/countdown.js", import.meta.url), "utf8");
+  const harness = `
+    const js = ${JSON.stringify(js)}; const vm = require("node:vm");
+    const out = {}; const R = Date;
+    const el = { getAttribute: () => "2027-07-14", querySelector: (q) => (out[q] = {}) };
+    class D extends R { constructor(...a) { a.length ? super(...a) : super("2027-07-14T03:59:59Z"); } }
+    vm.runInNewContext(js, { document: { getElementById: () => el }, window: { matchMedia: () => ({ matches: true }) }, Date: D, Math });
+    console.log(JSON.stringify(["days", "hours", "minutes", "seconds"].map(u => out['[data-unit="' + u + '"]'].textContent + " " + out['[data-label="' + u + '"]'].textContent)));`;
+  const got = JSON.parse(execFileSync(process.execPath, ["-e", harness], { env: { ...process.env, TZ: "America/New_York" } }).toString());
+  assert.deepEqual(got, ["1 Day", "0 Hours", "0 Minutes", "1 Second"]);
 });
 
 test("WS-PG-2: the countdown script counts down, stops at zero and respects reduced motion", () => {
