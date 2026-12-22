@@ -6,10 +6,14 @@ import { HOME } from "../content/site.mjs";
 import * as view from "../render.mjs";
 import { eventIcs } from "../ics.mjs";
 import { SECURITY_HEADERS } from "./security.mjs";
+import { SHOW_WEDDING_PARTY } from "../pages.mjs";
 
 export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party",
   story: "text_story", faqs: "text_faqs", attire: "text_attire", things: "text_things" };
 export const LIMITS = { events: 60, accommodation: 10, party: 40, story: 1, faqs: 30, attire: 15, things: 20 };
+// The sections the admin edits and imports; Wedding Party only while its switch is on (WS-PG-12). Its saved rows are kept either way.
+export const sectionsFor = show => Object.keys(KEYS).filter(s => show || s !== "party");
+export const SECTIONS = sectionsFor(SHOW_WEDDING_PARTY);
 // A section can grow by one blank row per press of "Add row" (the Love Story is one fixed entry), up to its limit.
 export const canAdd = (section, rowCount) => section !== "story" && rowCount < LIMITS[section];
 // Sections whose rows keep an id (the anchor of a FAQ, the photo slot of a person) and what the first id is made from.
@@ -109,12 +113,12 @@ export async function saveSection(db, section, list) {
 }
 
 // Imports a pasted JSON text { events?, accommodation?, party? }. Every section given is checked first; nothing is saved when any is wrong.
-export async function importDetails(db, text) {
+export async function importDetails(db, text, sections = SECTIONS) {
   let data;
   try { data = JSON.parse(text); } catch { return { error: "That isn’t valid JSON. Paste the whole text you were given." }; }
   if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Expected an object with events, accommodation and party lists." };
   const clean = {};
-  for (const section of Object.keys(KEYS)) {
+  for (const section of sections) {
     if (!(section in data)) continue;
     const res = cleanSection(section, data[section]);
     if (res.error) return { error: `${section}: ${res.error}` };
@@ -151,18 +155,20 @@ export const toAttire = rows => rows.map(({ date, event, look, ladies, gentlemen
 export const toThings = rows => rows.map(r => ({ ...r, url: r.url || null }));
 
 // The pages and the calendar files answered from the saved details: [title, body(details), scripts].
-const PAGES = {
+// The Wedding Party page is answered only while its switch is on (WS-PG-12); otherwise its address is not served.
+const pagesFor = show => ({
   "/": ["Home", d => view.home({ HOME: { ...HOME, photos: [], loveStory: toStory(d.story) } }), ["/countdown.js", "/carousel.js"]],
   "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
   "/accommodation": ["Guest Accommodation", d => view.accommodation({ ACCOMMODATION: d.accommodation })],
-  "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })],
+  ...(show ? { "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })] } : {}),
   "/attire": ["Wedding Attire", d => view.attire({ ATTIRE: toAttire(d.attire) })],
   "/things-to-do": ["Things To Do", d => view.thingsToDo({ THINGS_TO_DO: toThings(d.things) })],
   "/faqs": ["FAQs", d => view.faqs({ FAQS: toFaqs(d.faqs), ATTIRE: toAttire(d.attire) }), ["/faqs.js"]],
-};
-export const isDetailsPath = path => path in PAGES || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
+});
+export const isDetailsPath = (path, show = SHOW_WEDDING_PARTY) => path in pagesFor(show) || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
 
-export async function detailsResponse(db, path, method) {
+export async function detailsResponse(db, path, method, show = SHOW_WEDDING_PARTY) {
+  const PAGES = pagesFor(show);
   if (method !== "GET" && method !== "HEAD") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", allow: "GET, HEAD" } });
   const details = await loadDetails(db);
   const headers = { ...SECURITY_HEADERS, "cache-control": "private, no-store" };

@@ -1,7 +1,7 @@
 // Removes metadata (EXIF, GPS, camera, XMP, IPTC, comments, text chunks) from JPEG, PNG and WebP files
 // WITHOUT re-encoding: the compressed picture data are copied byte for byte (WS-PH-4). Pure functions, no I/O.
 
-export class PhotoError extends Error {}
+export class PhotoError extends Error { constructor(m) { super(m); this.name = "PhotoError"; } }
 const fail = msg => { throw new PhotoError(msg); };
 const u8 = b => (b instanceof Uint8Array ? b : new Uint8Array(b));
 const ascii = (b, at, n) => String.fromCharCode(...b.subarray(at, at + n));

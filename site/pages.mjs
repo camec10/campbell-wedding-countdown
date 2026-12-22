@@ -3,7 +3,11 @@
 export const SITE_TITLE = "Jenna & Cameron";
 export const FOOTER = "July 12–15, 2027 · Lucca, Tuscany, Italy";
 
-export const PAGES = [
+// The one switch for the Wedding Party page (WS-PG-12). false: the page is out of the menu, not built or served, and its editor is
+// hidden in the admin. Its code, content file and saved details stay. Set to true to bring it all back.
+export const SHOW_WEDDING_PARTY = false;
+
+const ALL_PAGES = [
   { path: "/", file: "index.html", nav: "Home", title: "Home" },
   { path: "/schedule", file: "schedule/index.html", nav: "Schedule", title: "Schedule" },
   { path: "/accommodation", file: "accommodation/index.html", nav: "Guest Accommodation", title: "Guest Accommodation" },
@@ -13,3 +17,7 @@ export const PAGES = [
   { path: "/things-to-do", file: "things-to-do/index.html", nav: "Things To Do", title: "Things To Do" },
   { path: "/faqs", file: "faqs/index.html", nav: "FAQs", title: "FAQs" },
 ];
+
+// The pages for a switch setting; PAGES is the live list.
+export const pagesFor = show => ALL_PAGES.filter(p => show || p.path !== "/wedding-party");
+export const PAGES = pagesFor(SHOW_WEDDING_PARTY);

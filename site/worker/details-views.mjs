@@ -1,6 +1,6 @@
 // The admin "Site details" screen (WS-AD-7): one form per section, each row a small group of boxes. Every value goes through esc() (WS-SC-3).
 import { esc } from "./layout.mjs";
-import { FIELDS, LIMITS, canAdd, ID_FROM } from "./details.mjs";
+import { FIELDS, LIMITS, canAdd, ID_FROM, SECTIONS } from "./details.mjs";
 import { bar } from "./admin-views.mjs";
 
 const TITLES = { events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", story: "Home: Love Story", faqs: "FAQs", attire: "Wedding Attire", things: "Things To Do" };
@@ -28,8 +28,8 @@ function row(section, n, r, hidden) {
 }
 
 // `lists` are the saved rows; `typed` (section, rows, extra) replaces one section's rows after a refused save or an "Add row", and `extra` is how many blank rows to show.
-export function detailsPage({ lists, notice = "", error = "", typed = null, importText = "" }) {
-  const sections = ORDER.map(section => {
+export function detailsPage({ lists, notice = "", error = "", typed = null, importText = "", sections: shownSections = SECTIONS }) {
+  const sections = ORDER.filter(s => shownSections.includes(s)).map(section => {
     const rows = typed?.section === section ? typed.rows : lists[section];
     const shown = rows.map((r, n) => row(section, n, r, false));
     const extra = typed?.section === section ? Math.min(typed.extra ?? 0, LIMITS[section] - rows.length) : 0;
@@ -52,7 +52,7 @@ ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `
 ${sections}
 <section class="admin-add" aria-labelledby="d-import">
 <h2 id="d-import">Paste all details at once</h2>
-<p class="hint">For the first load: paste the JSON text you were given (events, accommodation and party). It replaces every section it contains; nothing changes if any part is wrong.</p>
+<p class="hint">For the first load: paste the JSON text you were given (events and accommodation${shownSections.includes("party") ? " and party" : ""}). It replaces every section it contains; nothing changes if any part is wrong.</p>
 <form method="post" action="/api/admin/details/import" class="admin-form">
 <p><label for="import-text">JSON</label><br><textarea id="import-text" name="json" rows="8" maxlength="100000" required>${esc(importText)}</textarea></p>
 <p><button class="button" type="submit">Import</button></p>

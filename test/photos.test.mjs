@@ -1,39 +1,13 @@
 // Tests for website photos (WS-PH-2 to WS-PH-10): metadata removal without re-encoding, storage, the public routes. Made-up images only.
+import { importDetails } from "../site/worker/details.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { stripPhoto, stripJpeg, stripPng, stripWebp, sniff, dimensions, exifOrientation, PhotoError } from "../site/worker/photo-strip.mjs";
-import { addPhoto, listSlot, listAll, updatePhoto, deletePhoto, usage, MAX_PHOTO_BYTES } from "../site/worker/photos.mjs";
+import { addPhoto, listSlot, listAll, updatePhoto, deletePhoto, movePhoto, usage, MAX_PHOTO_BYTES } from "../site/worker/photos.mjs";
 import { handle, handleSite } from "../site/worker/index.mjs";
 import { savePasscode } from "../site/worker/gate.mjs";
 import { makeDb } from "./helpers.mjs";
-
-const enc = s => new TextEncoder().encode(s);
-const cat = (...p) => { const o = new Uint8Array(p.reduce((n, x) => n + x.length, 0)); let a = 0; for (const x of p) { o.set(x, a); a += x.length; } return o; };
-const has = (bytes, text) => Buffer.from(bytes).includes(Buffer.from(text));
-const seg = (m, data) => cat(Uint8Array.of(0xff, m, (data.length + 2) >> 8, (data.length + 2) & 255), data);
-// A made-up EXIF block with GPS-looking text, a camera name and an orientation tag.
-const exif = o => seg(0xe1, cat(enc("Exif\0\0"), Uint8Array.of(0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 2, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0x88, 0x25, 0, 2, 0, 0, 0, 12, 0, 0, 0, 26, 0, 0, 0, 0), enc("GPSLAT-12.34 CAMERAMAKE-ZED")));
-const SCAN = Uint8Array.of(0x12, 0x34, 0xff, 0x00, 0x56, 0xff, 0xd3, 0x78, 0x9a);   // includes a stuffed FF00 and a restart marker
-// A made-up JPEG with metadata of every kind, a color profile and 4x2 pixels.
-function jpeg(o = 1) {
-  return cat(Uint8Array.of(0xff, 0xd8), seg(0xe0, enc("JFIF\0\x01\x01\0\0\x01\0\x01\0\0")), exif(o), seg(0xe1, enc("http://ns.adobe.com/xap/1.0/\0<x:xmpmeta>XMPSECRET</x:xmpmeta>")),
-    seg(0xed, enc("Photoshop 3.0\0IPTCSECRET")), seg(0xfe, enc("COMMENTSECRET")), seg(0xe2, enc("ICC_PROFILE\0\x01\x01PROFILEBYTES")),
-    seg(0xdb, new Uint8Array(65)), seg(0xc0, Uint8Array.of(8, 0, 2, 0, 4, 1, 1, 0x11, 0)), seg(0xc4, new Uint8Array(20)),
-    seg(0xda, Uint8Array.of(1, 1, 0, 0, 63, 0)), SCAN, Uint8Array.of(0xff, 0xd9), enc("TRAILERSECRET"));
-}
-const crc = new Uint8Array(4);
-const chunk = (t, d) => { const h = new Uint8Array(8); new DataView(h.buffer).setUint32(0, d.length); h.set(enc(t), 4); return cat(h, d, crc); };
-const ihdr = (() => { const d = new Uint8Array(13); new DataView(d.buffer).setUint32(0, 7); new DataView(d.buffer).setUint32(4, 5); return d; })();
-const png = () => cat(Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), chunk("IHDR", ihdr), chunk("sRGB", Uint8Array.of(0)), chunk("tEXt", enc("GPS\0LOCSECRET")),
-  chunk("eXIf", enc("EXIFSECRET")), chunk("tIME", new Uint8Array(7)), chunk("IDAT", enc("PIXELDATA")), chunk("IEND", new Uint8Array(0)), enc("TRAILERSECRET"));
-const le32 = n => { const a = new Uint8Array(4); new DataView(a.buffer).setUint32(0, n, true); return a; };
-const wchunk = (t, d) => cat(enc(t), le32(d.length), d, d.length & 1 ? Uint8Array.of(0) : new Uint8Array(0));
-const webp = (o = 1, extended = true) => {
-  const vp8x = Uint8Array.of(0x1c, 0, 0, 0, 9, 0, 0, 4, 0, 0);       // flags: ICC, EXIF, XMP set; 10 x 5
-  const body = cat(enc("WEBP"), extended ? wchunk("VP8X", vp8x) : new Uint8Array(0), wchunk("ICCP", enc("ICCPROFILE")), wchunk("VP8L", cat(Uint8Array.of(0x2f), le32(9 | (4 << 14)), enc("DATA"))),
-    wchunk("EXIF", cat(Uint8Array.of(0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0, 0, 0), enc("GPSSECRET"))), wchunk("XMP ", enc("XMPSECRET")));
-  return cat(enc("RIFF"), le32(body.length), body);
-};
+import { enc, cat, has, seg, jpeg, png, webp, fakeBucket, SCAN } from "./photo-fixtures.mjs";
 
 test("jpeg: all metadata goes, picture data and color profile stay byte for byte", () => {
   const out = stripJpeg(jpeg(1));
@@ -88,11 +62,6 @@ test("type comes from the bytes, other files are refused", () => {
   assert.throws(() => stripPhoto(enc("GIF89a....")), /Only JPEG, PNG and WebP/);
 });
 
-// An R2 look-alike held in memory.
-function fakeBucket() {
-  const m = new Map();
-  return { m, put: async (k, v, o) => { m.set(k, { v, o }); }, get: async k => m.has(k) ? { body: m.get(k).v } : null, delete: async k => { m.delete(k); } };
-}
 const setup = () => ({ DB: makeDb(), PHOTOS: fakeBucket(), VISITOR_SALT: "s" });
 const NOW = 1_800_000_000;
 const get = (env, path) => handle(new Request("https://wedding.test" + path), env, NOW);
@@ -181,4 +150,90 @@ test("photos are behind the guest passcode: refused without the cookie, served w
   assert.equal(pic.status, 200);
   assert.equal(pic.headers.get("content-type"), "image/jpeg");
   assert.deepEqual((await (await call("/api/photos?slot=home", { headers: { cookie } })).json()).photos.map(p => p.alt), ["Florence"]);
+});
+test("usage warns at 60 photos or 8 GB (WS-PH-9)", async () => {
+  const env = setup();
+  const add = (n, bytes) => env.DB.sql.prepare("INSERT INTO photos (id, name, type, bytes, slot, position, alt, created_at) VALUES (?, ?, 'image/jpeg', ?, 'home', 0, 'x', 1)").run(`i${n}`, `${n}.jpg`, bytes);
+  for (let i = 0; i < 59; i++) add(i, 1000);
+  assert.deepEqual(await usage(env.DB), { photos: 59, bytes: 59000, warn: false });
+  add(59, 1000);
+  assert.equal((await usage(env.DB)).warn, true);
+  env.DB.sql.exec("DELETE FROM photos");
+  add(1, 8 * 1024 ** 3);
+  assert.equal((await usage(env.DB)).warn, true);
+});
+test("move swaps neighbours and ignores the ends", async () => {
+  const env = setup();
+  const ids = [];
+  for (const alt of ["a", "b", "c"]) ids.push((await addPhoto(env, { bytes: jpeg(), slot: "home", alt, now: NOW })).id);
+  await movePhoto(env.DB, ids[2], "up");
+  assert.deepEqual((await listSlot(env.DB, "home")).map(p => p.alt), ["a", "c", "b"]);
+  await movePhoto(env.DB, ids[0], "up");
+  assert.deepEqual((await listSlot(env.DB, "home")).map(p => p.alt), ["a", "c", "b"]);
+  assert.equal(await movePhoto(env.DB, "missing", "up"), false);
+});
+
+test("the Worker fills photo markers in pages it serves, and fails to plain white (WS-PH-6, WS-LK-6)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  const a = await addPhoto(env, { bytes: jpeg(), slot: "home", alt: "Florence <i>walk</i>", now: NOW });
+  await addPhoto(env, { bytes: png(), slot: "home", alt: "Terrace", now: NOW + 1 });
+  const page = '<main><!--photos:home--><h1>Hi</h1><ul><li><!--photos:party:jenna--></li></ul></main>';
+  const origin = path => async () => path.endsWith(".js") ? new Response("var a;", { headers: { "content-type": "text/javascript" } })
+    : new Response(page, { headers: { "content-type": "text/html", etag: '"x"', "content-length": String(page.length), "cache-control": "public, max-age=0, must-revalidate" } });
+  const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const call = (path, e = env) => handleSite(new Request("https://wedding.test" + path, { headers: { cookie } }), e, NOW, { origin: origin(path) });
+  const res = await call("/rsvp");
+  const html = await res.text();
+  assert.match(html, new RegExp(`<div class="carousel"[\\s\\S]*src="/api/photos/${a.name}" alt="Florence &lt;i&gt;walk&lt;/i&gt;"`));
+  assert.match(html, /<li><span class="photo-slot" aria-hidden="true"><\/span><\/li>/);
+  assert.ok(!html.includes("<!--photos:"));
+  assert.equal(res.headers.get("cache-control"), "no-cache"); assert.equal(res.headers.get("etag"), null); assert.equal(res.headers.get("content-length"), null);
+  assert.match(res.headers.get("content-security-policy"), /img-src 'self'/);
+  assert.equal(await (await call("/x.js")).text(), "var a;", "other files are untouched");
+  const broken = { ...env, DB: { prepare: q => q.includes("FROM photos") ? { bind: () => ({ all: async () => { throw new Error("down"); } }) } : env.DB.prepare(q) } };
+  const plain = await (await call("/rsvp", broken)).text();
+  assert.ok(!plain.includes("<img") && !plain.includes("<!--photos:"), "a failed read leaves the slots plain white");
+});
+
+test("the Villa photo shows on the Worker-rendered accommodation page, and the page stays uncached (WS-PG-4, WS-PH-6)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  await importDetails(env.DB, JSON.stringify({ accommodation: [{ heading: "House Or Rental", name: "The Test Villa", address: "1 Sample Road" }] }), ["accommodation"]);
+  const v = await addPhoto(env, { bytes: jpeg(), slot: "accommodation:the-test-villa", alt: "The villa", now: NOW });
+  const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const res = await handleSite(new Request("https://wedding.test/accommodation", { headers: { cookie } }), env, NOW, {});
+  const html = await res.text();
+  assert.match(html, new RegExp(`<img class="villa-photo fx-50 fy-50" src="/api/photos/${v.name}" alt="The villa"`));
+  assert.ok(!html.includes("<!--photos:"));
+  assert.match(res.headers.get("cache-control"), /no-store/);
+});
+
+test("the pages the Worker renders from the admin text (Home, Wedding Attire, FAQs, Things To Do) also get their photos filled in (WS-PG-2, WS-PG-6, WS-PH-6)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  await importDetails(env.DB, JSON.stringify({ story: [{ subtitle: "s", story: "One." }], attire: [{ event: "Wedding Day", look: "Black Tie", line: "Formal" }],
+    faqs: [{ question: "Q?", answer: "A." }], things: [{ name: "Place", region: "Region" }] }), ["story", "attire", "faqs", "things"]);
+  const h = await addPhoto(env, { bytes: jpeg(), slot: "home", alt: "Home pic", now: NOW });
+  const a = await addPhoto(env, { bytes: jpeg(), slot: "attire:wedding-day", alt: "Attire pic", now: NOW + 1 });
+  const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const get = async path => { const r = await handleSite(new Request("https://wedding.test" + path, { headers: { cookie } }), env, NOW, {}); return { r, html: await r.text() }; };
+  const home = await get("/");
+  assert.match(home.html, new RegExp(`src="/api/photos/${h.name}" alt="Home pic"`));
+  const attire = await get("/attire");
+  assert.match(attire.html, new RegExp(`src="/api/photos/${a.name}" alt="Attire pic"`));
+  assert.doesNotMatch(attire.html, /Visuals to come/);
+  for (const path of ["/", "/attire", "/faqs", "/things-to-do"]) {
+    const { r, html } = await get(path);
+    assert.equal(r.status, 200, path);
+    assert.ok(!html.includes("<!--photos:"), `${path} has no unfilled marker`);
+    assert.match(r.headers.get("cache-control"), /no-store|no-cache/, path);
+  }
+  assert.match((await get("/faqs")).html, /<details id="q">/);
 });

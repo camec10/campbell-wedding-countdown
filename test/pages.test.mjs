@@ -8,6 +8,7 @@ import { build } from "../site/build.mjs";
 import { eventIcs } from "../site/ics.mjs";
 import * as view from "../site/render.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
+import { fillPhotos, slotsIn } from "../site/photo-html.mjs";
 import { handle } from "../site/worker/index.mjs";
 import { HOME as REAL_HOME } from "../site/content/index.mjs";
 import { makeDb } from "./helpers.mjs";
@@ -62,24 +63,49 @@ test("WS-PG-2: the countdown script counts down, stops at zero and respects redu
   assert.match(js, /Math\.max\(0,/); assert.match(js, /clearInterval/); assert.match(js, /prefers-reduced-motion/);
 });
 
-test("WS-PG-2/WS-LK-6: the Home photo carousel has every photo with alt text, escaped, and only the first loads at once", () => {
+test("WS-PG-2/WS-LK-6/WS-PH-6: pages carry photo markers, never an image; the Worker fills them", () => {
   const h = read("index.html");
+  assert.match(h, /<!--photos:home-->/);
+  assert.ok(h.indexOf("<!--photos:home-->") < h.indexOf('class="couple"'));
+  assert.match(h, /src="\/carousel\.js"/);
+  assert.doesNotMatch(h, /<img/);
+  assert.match(view.weddingParty(SAMPLE), /<li><!--photos:party:alex-example-->/);
+  assert.match(read("attire/index.html"), /<!--photos:attire:welcome-drinks-->[\s\S]*<!--photos:attire-note-->/);
+});
+
+const L = (n, extra = {}) => Array.from({ length: n }, (_, i) => ({ src: `/api/photos/${"abc"[i]}.jpg`, alt: i ? `Photo ${i + 1}` : "Alex and Sam <b>laughing</b>", focus: { x: 50, y: 50 }, ...extra }));
+test("WS-PG-2/WS-LK-6: the Home photos: none shows nothing, one a plain picture, several a carousel with only the first loading at once", () => {
+  const fill = n => fillPhotos("<!--photos:home-->", { home: L(n) }, ["Alex", "Sam"]);
+  assert.equal(fill(0), "");
+  assert.match(fill(1), /^<img class="hero-photo fx-50 fy-50" src="\/api\/photos\/a\.jpg" alt="Alex and Sam &lt;b&gt;laughing&lt;\/b&gt;">$/);
+  assert.doesNotMatch(fill(1), /class="carousel"/);
+  const h = fill(3);
   assert.match(h, /<div class="carousel" role="group" aria-roledescription="carousel" aria-label="Photos of Alex and Sam">/);
-  const imgs = [...h.matchAll(/<li class="slide"[^>]*><img src="([^"]+)" alt="([^"]*)"( loading="lazy")?>/g)];
-  assert.deepEqual(imgs.map(m => m[1]), ["/images/home-1.jpg", "/images/home-2.jpg", "/images/home-3.jpg"]);
+  const imgs = [...h.matchAll(/<li class="slide"[^>]*><img class="slide-photo[^"]*" src="([^"]+)" alt="([^"]*)"( loading="lazy")?>/g)];
+  assert.deepEqual(imgs.map(m => m[1]), ["/api/photos/a.jpg", "/api/photos/b.jpg", "/api/photos/c.jpg"]);
   assert.equal(imgs[0][2], "Alex and Sam &lt;b&gt;laughing&lt;/b&gt;");
   assert.deepEqual(imgs.map(m => !!m[3]), [false, true, true]);
-  assert.match(h, /src="\/carousel\.js"/);
-  assert.ok(h.indexOf('class="carousel"') < h.indexOf('class="couple"'));
+  assert.match(h, /aria-label="2 of 3"/);
 });
-
-test("WS-PG-2/WS-LK-6: no photos shows nothing, one photo shows a plain picture without controls", () => {
-  const one = build(mkdtempSync(join(tmpdir(), "one-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, photos: SAMPLE.HOME.photos.slice(0, 1) } });
-  const h = readFileSync(join(one, "index.html"), "utf8");
-  assert.match(h, /<img class="hero-photo" src="\/images\/home-1\.jpg"/);
-  assert.doesNotMatch(h, /class="carousel"/);
+test("WS-PH-8: the focus point becomes the nearest ten percent as classes, size becomes width and height", () => {
+  const h = fillPhotos("<!--photos:home-->", { home: [{ src: "/api/photos/a.jpg", alt: "x", focus: { x: 33, y: 96 }, width: 600, height: 400 }] });
+  assert.match(h, /class="hero-photo fx-30 fy-100"/); assert.match(h, /width="600" height="400"/);
+  assert.match(fillPhotos("<!--photos:home-->", { home: [{ src: "/api/photos/a.jpg", alt: "x" }] }), /fx-50 fy-50/);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  for (let n = 0; n <= 100; n += 10) { assert.match(css, new RegExp(`\\.fx-${n} \\{ --fx: ${n}%; \\}`)); assert.match(css, new RegExp(`\\.fy-${n} \\{ --fy: ${n}%; \\}`)); }
 });
-
+test("WS-PG-5/WS-PG-6/WS-LK-6: a person's photo or the round white slot; attire photos, and the visuals note until one exists", () => {
+  const party = "<li><!--photos:party:alex-example--></li><li><!--photos:party:sam-example--></li>";
+  const out = fillPhotos(party, { "party:sam-example": [{ src: "/api/photos/s.jpg", alt: "Sam", focus: { x: 50, y: 50 } }] });
+  assert.match(out, /<li><span class="photo-slot" aria-hidden="true"><\/span><\/li>/);
+  assert.match(out, /<li><img class="party-photo fx-50 fy-50" src="\/api\/photos\/s\.jpg" alt="Sam" loading="lazy"><\/li>/);
+  const page = "<!--photos:attire:cocktail--><!--photos:attire-note-->";
+  assert.equal(fillPhotos(page, {}), '<p class="coming">Visuals to come.</p>');
+  const with1 = fillPhotos(page, { "attire:cocktail": L(2) });
+  assert.match(with1, /<div class="attire-photos"><img class="attire-photo/); assert.doesNotMatch(with1, /Visuals to come/);
+  assert.deepEqual(slotsIn(page + "<!--photos:home-->"), ["attire:cocktail", "home"]);
+  assert.equal(fillPhotos("<!--photos:unknown-->", {}), "");
+});
 test("WS-PG-2: the carousel script has previous, next and pause, keys and swipe, and never moves itself with reduced motion", () => {
   const js = readFileSync(new URL("../site/src/carousel.js", import.meta.url), "utf8");
   for (const re of [/Previous photo/, /Next photo/, /Pause slideshow/, /ArrowLeft/, /ArrowRight/, /touchend/, /prefers-reduced-motion/, /focusin/, /mouseenter/, /6000/]) assert.match(js, re);
@@ -112,22 +138,24 @@ test("WS-PG-3: each event's .ics has the right time, Europe/Rome zone, title, lo
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
   const h = view.accommodation(SAMPLE);
-  assert.match(h, /<h2 class="section-title">House Or Rental<\/h2>\s*<p class="strong">The Test Villa<\/p>/);
+  assert.match(h, /<h2 class="section-title">House Or Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong">The Test Villa<\/p>/);
+  assert.match(h, /<!--photos:accommodation:the-test-villa-->/);
+  assert.match(fillPhotos(h, { "accommodation:the-test-villa": [{ src: "/api/photos/v.jpg", alt: "The villa", focus: { x: 50, y: 50 } }] }), /<img class="villa-photo fx-50 fy-50" src="\/api\/photos\/v\.jpg" alt="The villa" loading="lazy">/);
+  assert.doesNotMatch(fillPhotos(h, {}), /<img|<!--photos/);
   assert.match(h, /<a class="button" href="https:\/\/villa\.example\.com" target="_blank" rel="noopener">View<\/a>/);
 });
 
 test("WS-PG-5: Wedding Party lists the couple first, with photo slots and photos", () => {
   const h = view.weddingParty(SAMPLE);
   assert.deepEqual([...h.matchAll(/class="person">([^<]+)</g)].map(m => m[1]), ["Alex Example", "Sam Example", "Pat Sample"]);
-  assert.match(h, /<img class="party-photo" src="\/images\/sam\.jpg" alt="Sam">/);
-  assert.match(h, /class="photo-slot" aria-hidden="true"/);
+  assert.match(h, /<!--photos:party:sam-example-->/);
 });
 
 test("WS-PG-6: Wedding Attire has a block per event and the visuals note", () => {
   const h = read("attire/index.html");
   assert.match(h, /Welcome Drinks[\s\S]*Cocktail[\s\S]*<strong>Ladies:<\/strong> Cocktail dress[\s\S]*<strong>Gentlemen:<\/strong> Jacket, no tie/);
   assert.match(h, /<p>Black tie optional<\/p>/);
-  assert.match(h, /Visuals to come/);
+  assert.match(h, /<!--photos:attire-note-->/);
 });
 
 test("WS-PG-7: Things To Do is a ranked list, each with region, blurb, attractions and a View button only where a tourism page is given", () => {
@@ -157,7 +185,6 @@ test("WS-PG-8: FAQs are collapsed details in the saved order, with paragraphs, b
 test("WS-PG-9: content is escaped, so text can never become markup; no private details sit in the content files", () => {
   const h = read("index.html");
   assert.match(h, /&lt;script&gt;x&lt;\/script&gt;/);
-  assert.match(h, /alt="Alex and Sam &lt;b&gt;laughing&lt;\/b&gt;"/);
   for (const f of ["site.mjs"])
     assert.doesNotMatch(readFileSync(new URL(`../site/content/${f}`, import.meta.url), "utf8"), /@[a-z0-9-]+\.[a-z]{2,}|\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}/i, f);
 });
