@@ -4,7 +4,7 @@
 import { layout } from "./layout.mjs";
 import { HOME } from "../content/site.mjs";
 import * as view from "../render.mjs";
-import { eventIcs } from "../ics.mjs";
+import { ICONS } from "../icons.mjs";
 import { SECURITY_HEADERS } from "./security.mjs";
 import { SHOW_WEDDING_PARTY } from "../pages.mjs";
 
@@ -22,7 +22,7 @@ export const ID_FROM = { accommodation: "name", party: "name", faqs: "question",
 export const FIELDS = {
   events: [["name", "Event name", 120, "text"], ["date", "Date (YYYY-MM-DD)", 10, "date"], ["time", "Starts (24-hour, like 17:00)", 5, "time"], ["endTime", "Ends (optional)", 5, "time"],
     ["venue", "Venue (optional)", 120, "text"], ["address", "Address (optional)", 250, "text"], ["mapUrl", "Map link (optional, https://…)", 500, "url"],
-    ["attire", "Attire note (optional)", 300, "text"], ["notes", "Notes (optional)", 1000, "long"]],
+    ["attire", "Attire note (optional)", 300, "text"], ["notes", "Notes (optional)", 1000, "long"], ["icon", "Icon (optional)", 20, "icon"]],
   accommodation: [["heading", "Heading", 120, "text"], ["name", "Name", 120, "text"], ["address", "Address (optional)", 250, "text"],
     ["text", "Short text (optional)", 600, "long"], ["url", "Website (optional, https://…)", 500, "url"]],
   party: [["name", "Name", 120, "text"], ["role", "Role", 120, "text"]],
@@ -39,8 +39,9 @@ const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
 const isTime = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 const isHttps = s => { try { const u = new URL(s); return u.protocol === "https:" && !!u.hostname; } catch { return false; } };
-const CHECKS = { date: isDate, time: isTime, url: isHttps };
-const WHAT = { date: "a date like 2027-07-12", time: "a time like 17:00", url: "a link starting with https://" };
+const isIcon = s => s === "none" || s in ICONS;
+const CHECKS = { date: isDate, time: isTime, url: isHttps, icon: isIcon };
+const WHAT = { date: "a date like 2027-07-12", time: "a time like 17:00", url: "a link starting with https://", icon: "empty (automatic), none, or one of the icon names" };
 
 // One cleaned row of a section, or { error }. `raw` is what was typed; unknown keys are dropped.
 function cleanRow(section, raw, n) {
@@ -150,7 +151,7 @@ export function toDays(events) {
     let d = days.find(x => x.date === e.date);
     if (!d) days.push(d = { date: e.date, day: dayLabel(e.date), items: [] });
     d.items.push({ id: e.id, name: e.name, time: timeLabel(e.time), start: `${e.date}T${e.time}`, ...(e.endTime ? { end: `${e.date}T${e.endTime}` } : {}),
-      ...Object.fromEntries(["venue", "address", "mapUrl", "attire", "notes"].filter(k => e[k]).map(k => [k, e[k]])) });
+      ...Object.fromEntries(["venue", "address", "mapUrl", "attire", "notes", "icon"].filter(k => e[k]).map(k => [k, e[k]])) });
   }
   return days.map(({ date, ...d }) => d);
 }
@@ -164,7 +165,7 @@ export const toFaqs = rows => rows.map(r => ({ id: r.id, q: r.question, answer: 
 export const toAttire = rows => rows.map(({ id, date, event, look, ladies, gentlemen, line }) => ({ id, date, event, look, ladies, gentlemen, line }));
 export const toThings = rows => rows.map(r => ({ ...r, url: r.url || null }));
 
-// The pages and the calendar files answered from the saved details: [title, body(details), scripts].
+// The pages answered from the saved details: [title, body(details), scripts].
 // The Wedding Party page is answered only while its switch is on (WS-PG-12); otherwise its address is not served.
 const pagesFor = show => ({
   "/": ["Home", d => view.home({ HOME: { ...HOME, photos: [], loveStory: toStory(d.story) } }), ["/countdown.js", "/carousel.js"]],
@@ -175,7 +176,7 @@ const pagesFor = show => ({
   "/things-to-do": ["Things To Do", d => view.thingsToDo({ THINGS_TO_DO: toThings(d.things) })],
   "/faqs": ["FAQs", d => view.faqs({ FAQS: toFaqs(d.faqs), ATTIRE: toAttire(d.attire) }), ["/faqs.js"]],
 });
-export const isDetailsPath = (path, show = SHOW_WEDDING_PARTY) => path in pagesFor(show) || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
+export const isDetailsPath = (path, show = SHOW_WEDDING_PARTY) => path in pagesFor(show);
 
 export async function detailsResponse(db, path, method, show = SHOW_WEDDING_PARTY) {
   const PAGES = pagesFor(show);
@@ -186,9 +187,4 @@ export async function detailsResponse(db, path, method, show = SHOW_WEDDING_PART
     const [title, body, scripts = []] = PAGES[path];
     return new Response(layout({ title, current: path, body: body(details), scripts }), { status: 200, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
   }
-  const id = path.slice("/calendar/".length, -".ics".length);
-  const event = toDays(details.events).flatMap(d => d.items).find(e => e.id === id);
-  if (!event) return new Response(layout({ title: "Page not found", body: `<h1 class="page-title">Page not found</h1>\n<p class="coming">We couldn’t find that page.</p>\n<p class="coming"><a class="button" href="/">Back to Home</a></p>` }),
-    { status: 404, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
-  return new Response(eventIcs(event), { status: 200, headers: { ...headers, "content-type": "text/calendar; charset=utf-8", "content-disposition": `attachment; filename="${id}.ics"` } });
 }

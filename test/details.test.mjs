@@ -37,6 +37,10 @@ test("WS-AD-7: rows are checked: needed fields, dates, times, links, lengths; no
     [{ ...EV, venue: "a\u0000b" }, /aren’t allowed/], [{ ...EV, venue: "two\nlines" }, /aren’t allowed/]])
     assert.match(cleanSection("events", [bad]).error, what);
   assert.match(cleanSection("accommodation", [{ heading: "H", name: "N", url: "http://insecure.example.com" }]).error, /https/);
+  assert.match(cleanSection("events", [{ ...EV, icon: "bogus" }]).error, /“Icon \(optional\)” must be/);
+  assert.equal(cleanSection("events", [{ ...EV, icon: "pizza" }]).list[0].icon, "pizza");
+  assert.equal(cleanSection("events", [{ ...EV, icon: "none" }]).list[0].icon, "none");
+  assert.equal(cleanSection("events", [EV]).list[0].icon, "", "empty means automatic");
   assert.match(cleanSection("party", [{ name: "A" }]).error, /“Role” is needed/);
   assert.deepEqual(cleanSection("party", [{}, { name: " ", role: "" }]).list, [], "empty rows are skipped");
   assert.ok(cleanSection("events", Array.from({ length: 61 }, (_, i) => ({ ...EV, name: `E${i}` }))).error);
@@ -94,7 +98,7 @@ test("WS-AD-7: pasting all details checks everything first and saves nothing whe
   assert.ok((await importDetails(db, "{}")).error);
 });
 
-test("WS-PG-3/4/5, WS-GT-1: the pages and calendar files come from the saved details, only after the passcode, with the security headers", async () => {
+test("WS-PG-3/4/5, WS-GT-1: the pages come from the saved details, only after the passcode, with the security headers", async () => {
   const s = await setup();
   for (const p of ["/schedule", "/accommodation", "/wedding-party", "/calendar/x.ics"]) assert.equal((await s.call(p)).status, 303, p);
   assert.equal(SHOW_WEDDING_PARTY, false);
@@ -109,19 +113,15 @@ test("WS-PG-3/4/5, WS-GT-1: the pages and calendar files come from the saved det
   assert.match(html, /noindex/);
   assert.match(html, /<h2 class="day-title">Saturday, June 1, 2030<\/h2>/);
   assert.match(html, /<p class="time">5:00 pm<\/p>/);
-  assert.match(html, /href="\/calendar\/2030-06-01-welcome-drinks\.ics" download/);
+  assert.doesNotMatch(html, /Add to calendar|\/calendar\//);
+  assert.match(html, /<h3><svg class="event-icon"[\s\S]*?<\/svg>Welcome Drinks<\/h3>/, "a drinks event is given the cocktail icon from its name");
   assert.match(html, /aria-current="page">Schedule/);
   assert.match(await (await s.guest("/accommodation")).text(), /The Test Villa/);
   assert.equal(isDetailsPath("/wedding-party"), false, "the switch is off: the Wedding Party address is not served by the Worker (WS-PG-12)");
   assert.equal((await s.guest("/wedding-party")).status, 200, "it goes on to the static files, which have no such page");
   assert.match(await (await detailsResponse(s.db, "/wedding-party", "GET", true)).text(), /Alex &lt;i&gt;E&lt;\/i&gt;/, "with the switch on it is served from the saved party");
-  const ics = await s.guest("/calendar/2030-06-01-welcome-drinks.ics");
-  assert.equal(ics.status, 200);
-  assert.match(ics.headers.get("content-type"), /text\/calendar/);
-  assert.match(await ics.text(), /DTSTART;TZID=Europe\/Rome:20300601T170000/);
-  assert.equal((await s.guest("/calendar/nope.ics")).status, 404);
   assert.equal((await s.call("/schedule", { method: "POST", data: {}, headers: { cookie: "x" } })).status, 401);
-  assert.ok(isDetailsPath("/schedule") && !isDetailsPath("/rsvp") && !isDetailsPath("/calendar/../x.ics"));
+  assert.ok(isDetailsPath("/schedule") && !isDetailsPath("/rsvp") && !isDetailsPath("/calendar/x.ics"));
 });
 
 test("WS-RS-2: the RSVP card lists the saved events, and nothing is listed before any are saved", async () => {
@@ -305,6 +305,8 @@ test("WS-AD-9: the prompt holds the saved details as the sample, the format rule
   assert.deepEqual(json, samplePayload(details, sectionsFor(true)));
   assert.equal(json.faqs[0].id, "dress-code");
   assert.equal(json.events[0].name, "Welcome Drinks");
+  assert.equal(json.events[0].icon, "", "the icon is in the sample, empty meaning automatic");
+  assert.match(prompt, /"icon": Icon; at most 20 characters; empty \(automatic[^\n]*"none"[^\n]*exactly one of: calendar, plate, key, pizza, cooking, pool, dinner, rings, coffee, cocktail, music, cake, camera, bus, plane, sun, heart/);
   assert.ok(!("id" in json.events[0]), "event ids are made again from the date and name");
   assert.doesNotMatch(prompt, /passcode_hash|rsvp_deadline|dietary|contact_lines/);
 });

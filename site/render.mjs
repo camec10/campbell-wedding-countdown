@@ -1,5 +1,6 @@
 // The body of each static page (WS-PG-2 to WS-PG-8), built from content (WS-PG-9). Pure: content is passed in.
 import { esc } from "./worker/layout.mjs";
+import { iconFor, iconSvg } from "./icons.mjs";
 import { marker } from "./photo-html.mjs";
 import { slug } from "./slug.mjs";
 
@@ -25,14 +26,13 @@ ${marker("home")}
 ${paragraphs(story.paragraphs)}</section>` : ""}`;
 }
 
-// Schedule (WS-PG-3). The Worker serves the event files at /calendar/<id>.ics (WS-PG-9).
+// Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).
 export function schedule(c) {
   if (!c.EVENTS.length) return `<h1 class="page-title">Schedule</h1>\n<p class="coming">The schedule will be posted here soon.</p>`;
   const days = c.EVENTS.map(d => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>
 ${d.items.map(e => `<article class="event">
-<h3>${esc(e.name)}</h3>
+<h3>${iconSvg(iconFor(e))}${esc(e.name)}</h3>
 <p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)} · <a href="${esc(e.mapUrl || mapUrl(e.mapQuery || [e.venue, e.address].filter(Boolean).join(", ")))}" target="_blank" rel="noopener">Map</a></p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
-<p><a class="button small" href="/calendar/${esc(e.id)}.ics" download>Add to calendar</a></p>
 </article>`).join("\n")}</section>`).join("\n");
   return `<h1 class="page-title">Schedule</h1>\n${days}`;
 }
