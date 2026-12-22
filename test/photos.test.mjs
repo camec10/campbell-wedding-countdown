@@ -150,6 +150,8 @@ test("public routes: picture, list, and refusals (WS-PH-5, WS-PH-6)", async () =
   assert.equal(pic.headers.get("content-type"), "image/jpeg");
   assert.equal(pic.headers.get("cache-control"), "public, max-age=31536000, immutable");
   assert.equal(pic.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(pic.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal((await get(env, "/api/photos?slot=home")).headers.get("x-robots-tag"), "noindex, nofollow");
   assert.ok(pic.headers.get("content-security-policy").includes("img-src 'self'"));
   assert.equal((await get(env, "/api/photos/" + "0".repeat(32) + ".jpg")).status, 404);
   assert.equal((await get(env, "/api/photos/../secret")).status, 404);
