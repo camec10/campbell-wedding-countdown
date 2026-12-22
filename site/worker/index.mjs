@@ -7,13 +7,18 @@ import { loadParty, openStatus, checkAnswers, saveResponse } from "./rsvp.mjs";
 import * as views from "./rsvp-views.mjs";
 
 const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" };
+// A JSON response with the security headers.
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...jsonHeaders, ...extra } });
+// An HTML page in the site's layout, with the security headers.
 const page = (body, status = 200, extra = {}, title = "RSVP") => new Response(
   layout({ title, body, current: "/rsvp", scripts: ["/rsvp.js"] }),
   { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
+// A 303 redirect with the security headers.
 const redirect = (to, extra = {}) => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to, ...extra } });
+// Header object that sets one cookie.
 const setCookie = value => ({ "set-cookie": value });
 
+// A salted hash of the visitor's address, so the address itself is never stored.
 async function visitorId(request, salt) {
   const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const data = new TextEncoder().encode(`${salt}|${ip}`);
@@ -75,6 +80,7 @@ async function submitRoute(request, env, now) {
   return kind === "json" ? json({ ok: true }) : redirect("/api/rsvp?saved=1");
 }
 
+// Routes one request: checks method, origin and body type, then calls the route for its path.
 export async function handle(request, env, now = Math.floor(Date.now() / 1000)) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "");
@@ -96,4 +102,5 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000)) 
 // Every POST needs JSON or a form body; the "forget" button posts an empty form, which is fine.
 const bodyKindOrEmptyForm = (request, path) => bodyKind(request) !== null || (path === "/api/rsvp/forget" && !request.headers.get("content-type"));
 
+// The Cloudflare Worker entry point.
 export default { fetch: (request, env) => handle(request, env) };

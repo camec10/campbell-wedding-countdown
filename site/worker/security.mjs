@@ -24,6 +24,7 @@ export function fromSite(request) {
   return true;
 }
 
+// Says whether the request body is JSON or a plain form (anything else returns null).
 export function bodyKind(request) {
   const type = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   if (type === "application/json") return "json";
@@ -46,16 +47,21 @@ export async function readBody(request, kind = bodyKind(request)) {
 export const COOKIE = "__Host-rsvp";
 export const COOKIE_SECONDS = 7200;
 const enc = new TextEncoder();
+// Bytes to URL-safe base64 text.
 const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// URL-safe base64 text back to bytes.
 const unb64 = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
 
+// The HMAC key for signing or checking the party cookie, derived from the Worker secret.
 const key = (salt, usage) => crypto.subtle.importKey("raw", enc.encode(`rsvp-cookie|${salt}`), { name: "HMAC", hash: "SHA-256" }, false, [usage]);
 
+// Builds the Set-Cookie value that remembers one party for two hours.
 export async function cookieFor(salt, partyId, now) {
   const payload = `${b64(enc.encode(partyId))}.${now + COOKIE_SECONDS}`;
   const sig = b64(new Uint8Array(await crypto.subtle.sign("HMAC", await key(salt, "sign"), enc.encode(payload))));
   return `${COOKIE}=${payload}.${sig}; Path=/; Max-Age=${COOKIE_SECONDS}; Secure; HttpOnly; SameSite=Lax`;
 }
+// Builds the Set-Cookie value that removes the party cookie.
 export const clearedCookie = () => `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;
 
 // Returns the party id from a valid cookie, or null for a missing, altered or expired one.

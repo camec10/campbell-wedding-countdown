@@ -2,6 +2,7 @@
 import { DEFAULT_DEADLINE, validDate, rsvpOpen, deadlineLabel } from "./deadline.mjs";
 import { DIETARY_MAX } from "./rsvp-views.mjs";
 
+// Loads a party's guests, saved answers, dietary note and reopen time, or null if it does not exist.
 export async function loadParty(db, partyId) {
   const { results: p } = await db.prepare("SELECT id, reopened_until FROM parties WHERE id = ?1").bind(partyId).all();
   if (!p.length) return null;
@@ -13,11 +14,13 @@ export async function loadParty(db, partyId) {
   return { id: p[0].id, reopenedUntil: p[0].reopened_until, guests, answers, answered: resp.length > 0, dietary: resp[0]?.dietary ?? "" };
 }
 
+// The RSVP deadline date from the settings table, or the default if none is set.
 export async function deadlineSetting(db) {
   const { results } = await db.prepare("SELECT value FROM settings WHERE key = 'rsvp_deadline'").all();
   return results.length && validDate(results[0].value) ? results[0].value : DEFAULT_DEADLINE;
 }
 
+// Whether this party can still answer or edit now, plus the deadline's label for messages.
 export async function openStatus(db, party, now) {
   const deadline = await deadlineSetting(db);
   return { open: rsvpOpen({ now, deadline, reopenedUntil: party.reopenedUntil }), closedOn: deadlineLabel(deadline), deadline };

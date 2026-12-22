@@ -3,8 +3,10 @@ export const DEFAULT_DEADLINE = "2027-03-14"; // a setting in D1 (`rsvp_deadline
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+// Splits a moment into its US Eastern calendar parts (year, month, day, hour, minute, second).
 const etParts = ms => Object.fromEntries(ET.formatToParts(new Date(ms)).map(p => [p.type, p.value]));
 
+// True for a real calendar date written YYYY-MM-DD.
 export const validDate = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z")) && new Date(s + "T00:00:00Z").toISOString().startsWith(s);
 
 // The last second (23:59:59 US Eastern) of the deadline day, as unix seconds.

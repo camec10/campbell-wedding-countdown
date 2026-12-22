@@ -2,8 +2,10 @@
 // Pure: no file access, so the Worker can bundle it.
 import { PAGES, SITE_TITLE, FOOTER } from "../pages.mjs";
 
+// Escapes text so it shows literally in HTML, including inside attributes.
 export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+// The page shell: header, nav, main content and footer around a page body.
 export function layout({ title, body, current = null, scripts = [] }) {
   const nav = PAGES.map(p =>
     `<li><a href="${p.path}"${p.path === current ? ' aria-current="page"' : ""}>${esc(p.nav)}</a></li>`).join("\n      ");

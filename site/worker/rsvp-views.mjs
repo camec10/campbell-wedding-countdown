@@ -28,7 +28,9 @@ export function lookupFound(names) {
 <p><a href="/rsvp">Search again</a></p>`;
 }
 
+// Step 1 again, with the not-found message (same for no match and for several matches).
 export const lookupNotFound = () => lookupStep({ message: NOT_FOUND });
+// Step 1 again, with a message that lookups are paused for a while.
 export const lookupSlowDown = seconds => lookupStep({ error: `Too many tries. Please wait about ${Math.max(1, Math.ceil(seconds / 60))} minute${seconds > 60 ? "s" : ""} and try again.` });
 
 // The card that says the answer covers the whole celebration (WS-RS-2).
