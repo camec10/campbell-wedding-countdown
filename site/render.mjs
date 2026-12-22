@@ -1,32 +1,21 @@
 // The body of each static page (WS-PG-2 to WS-PG-8), built from content (WS-PG-9). Pure: content is passed in.
 import { esc } from "./worker/layout.mjs";
 import { iconFor, iconSvg } from "./icons.mjs";
+import { marker } from "./photo-html.mjs";
+import { slug } from "./slug.mjs";
 
 // Text with **bold** runs, escaped first so nothing in content can become markup.
 export const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\[([^\]]+)\]\((\/[a-z-]*)\)/g, '<a href="$2">$1</a>');
 // FAQ text: the deadline and contact markers become the spots the page script fills (WS-PG-8).
-const faqText = s => rich(s).replace("{{deadline}}", '<span id="faq-deadline">the deadline on your invitation</span>').replace("{{contact}}", '<span id="faq-contact" class="contact-lines">Contact details are coming soon.</span>');
+const faqText = s => rich(s).replaceAll("{{deadline}}", '<span id="faq-deadline">the deadline on your invitation</span>').replaceAll("{{contact}}", '<span id="faq-contact" class="contact-lines">Contact details are coming soon.</span>');
 const paragraphs = list => list.map(p => `<p>${rich(p)}</p>`).join("\n");
-// A photo slot: the picture when supplied, otherwise nothing (plain white, WS-LK-6).
-const photo = (p, cls) => p ? `<img class="${cls}" src="${esc(p.src)}" alt="${esc(p.alt || "")}">` : "";
-// The Home photo carousel (WS-PG-2, WS-LK-6): nothing with no photos, one plain picture with one, a carousel with more.
-// Without scripts only the first picture shows; carousel.js adds the controls and the slow fade.
-function carousel(list, names) {
-  if (!list.length) return "";
-  if (list.length === 1) return photo(list[0], "hero-photo");
-  return `<div class="carousel" role="group" aria-roledescription="carousel" aria-label="Photos of ${esc(names.join(" and "))}">
-<ul class="slides">
-${list.map((p, i) => `<li class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}"><img src="${esc(p.src)}" alt="${esc(p.alt || "")}"${i ? ' loading="lazy"' : ""}></li>`).join("\n")}
-</ul>
-</div>`;
-}
 const mapUrl = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
 // Home (WS-PG-2).
 export function home(c) {
   const h = c.HOME, story = h.loveStory;
   return `<section class="hero">
-${carousel(h.photos || [], h.names)}
+${marker("home")}
 <h1 class="couple"><span>${esc(h.names[0])}</span><span class="amp">&amp;</span><span>${esc(h.names[1])}</span></h1>
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
@@ -53,6 +42,7 @@ export function accommodation(c) {
   if (!c.ACCOMMODATION.length) return `<h1 class="page-title">Guest Accommodation</h1>\n<p class="coming">Details about where we’ll stay are coming soon.</p>`;
   return `<h1 class="page-title">Guest Accommodation</h1>\n${c.ACCOMMODATION.map(b => `<section class="block">
 <h2 class="section-title">${esc(b.heading)}</h2>
+${marker(`accommodation:${slug(b.name)}`)}
 <p class="strong">${esc(b.name)}</p>${b.address ? `\n<p>${esc(b.address)}</p>` : ""}${b.text ? `\n<p>${rich(b.text)}</p>` : ""}${b.url ? `\n<p><a class="button" href="${esc(b.url)}" target="_blank" rel="noopener">View</a></p>` : ""}
 </section>`).join("\n")}`;
 }
@@ -61,7 +51,7 @@ export function accommodation(c) {
 export function weddingParty(c) {
   return `<h1 class="page-title">Wedding Party</h1>
 <ul class="party-grid">
-${c.WEDDING_PARTY.map(p => `<li>${photo(p.photo, "party-photo") || `<span class="photo-slot" aria-hidden="true"></span>`}<span class="person">${esc(p.name)}</span><span class="role">${esc(p.role)}</span></li>`).join("\n")}
+${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${slug(p.name)}`)}<span class="person">${esc(p.name)}</span><span class="role">${esc(p.role)}</span></li>`).join("\n")}
 </ul>`;
 }
 
@@ -70,13 +60,15 @@ const attireLines = a => a.line ? `<p>${esc(a.line)}</p>` : `<p><strong>Ladies:<
 
 // Wedding Attire (WS-PG-6).
 export function attire(c) {
+  if (!c.ATTIRE.length) return `<h1 class="page-title">Wedding Attire</h1>\n<p class="coming">What to wear will be posted here soon.</p>`;
   return `<h1 class="page-title">Wedding Attire</h1>
-${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}</section>`).join("\n")}
-<p class="coming">Visuals to come.</p>`;
+${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}\n${marker(`attire:${slug(a.event)}`)}</section>`).join("\n")}
+${marker("attire-note")}`;
 }
 
 // Things To Do (WS-PG-7).
 export function thingsToDo(c) {
+  if (!c.THINGS_TO_DO.length) return `<h1 class="page-title">Things To Do</h1>\n<p class="coming">Ideas for your trip will be posted here soon.</p>`;
   return `<h1 class="page-title">Things To Do</h1>
 <ol class="places">
 ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
@@ -92,6 +84,7 @@ const dressList = c => c.ATTIRE.map(a => `<p><strong>${esc([a.date, a.event].fil
 
 // FAQs (WS-PG-8): collapsed details elements, so they open by click or keyboard even without scripts.
 export function faqs(c) {
+  if (!c.FAQS.length) return `<h1 class="page-title">FAQs</h1>\n<p class="coming">Answers to common questions will be posted here soon.</p>`;
   const part = (c, x) => typeof x === "string" ? `<p>${faqText(x)}</p>` : x.dress ? dressList(c) : "";
   const body = f => f.answer ? f.answer.map(x => part(c, x)).join("\n") : "<p>Answer coming soon.</p>";
   return `<h1 class="page-title">FAQs</h1>

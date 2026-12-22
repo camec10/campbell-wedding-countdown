@@ -6,10 +6,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "../site/build.mjs";
 import { PAGES, pagesFor, SHOW_WEDDING_PARTY } from "../site/pages.mjs";
+import { SAMPLE } from "../site/sample/content.mjs";
 
-const out = build(mkdtempSync(join(tmpdir(), "site-")));
-// The pages the static build writes: Schedule, Guest Accommodation and Wedding Party are served by the Worker from the admin details (WS-AD-7).
-const BUILT = PAGES.filter(p => !["/schedule", "/accommodation", "/wedding-party"].includes(p.path));
+const out = build(mkdtempSync(join(tmpdir(), "site-")), SAMPLE);
+// Built from the sample content, so every page exists. With the real content the build writes only the RSVP page: the Worker serves the rest from the admin details (WS-AD-7, WS-AD-8).
+const BUILT = PAGES;
 const read = f => readFileSync(join(out, f), "utf8");
 
 test("WS-PG-1/WS-PG-12: the pages in order (seven while Wedding Party is switched off, eight with it on), each at its own address, site title links Home", () => {
@@ -84,7 +85,8 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
 });
 
 test("WS-LK-6: a photo slot shows plain white, never a broken image", () => {
-  for (const p of BUILT) assert.doesNotMatch(read(p.file), /<img/);
+  const bare = build(mkdtempSync(join(tmpdir(), "bare-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, photos: [] }, WEDDING_PARTY: SAMPLE.WEDDING_PARTY.map(({ photo, ...p }) => p) });
+  for (const p of BUILT) assert.doesNotMatch(readFileSync(join(bare, p.file), "utf8"), /<img/);
 });
 
 test("WS-SC-2: security headers on every page, and no inline script or style", () => {

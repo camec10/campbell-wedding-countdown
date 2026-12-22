@@ -27,7 +27,7 @@ async function setup({ passcode = PASSCODE } = {}) {
 
 test("WS-GT-1: without the passcode, no page, photo, script or RSVP route is served", async () => {
   const s = await setup();
-  for (const p of ["/", "/schedule", "/rsvp", "/faqs", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
+  for (const p of ["/", "/schedule", "/rsvp", "/faqs", "/attire", "/things-to-do", "/accommodation", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
     const r = await s.call(p);
     assert.equal(r.status, p.startsWith("/api/") ? 401 : 303, p);
     if (!p.startsWith("/api/")) assert.match(r.headers.get("location"), /^\/unlock\?next=/, p);
@@ -64,8 +64,8 @@ test("WS-GT-2: the right passcode lets a guest in, whatever its case or spacing,
   assert.match(set, /^__Host-guest=/);
   for (const a of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"]) assert.match(set, new RegExp(a));
   const cookie = s.cookieOf(r);
-  assert.equal((await s.call("/faqs", { cookie })).status, 200);
-  assert.deepEqual(s.asked, ["/faqs"]);
+  assert.equal((await s.call("/rsvp", { cookie })).status, 200);
+  assert.deepEqual(s.asked, ["/rsvp"]);
   assert.equal((await s.call("/api/rsvp", { cookie })).status, 303, "an RSVP route answers once past the gate (no party yet)");
   assert.equal((await s.call("/api/site-settings", { cookie })).status, 200);
   assert.equal((await s.call("/unlock", { cookie })).status, 303, "already in: the unlock page goes on");
@@ -83,9 +83,9 @@ test("WS-GT-2: after unlocking a guest goes on to the page they asked for, and o
   assert.equal(r.headers.get("location"), "/rsvp");
   for (const bad of ["https://evil.test/", "//evil.test", "/\\evil.test", "/unlock", "javascript:alert(1)", "rsvp"]) assert.equal(safeNext(bad), "/", bad);
   assert.equal(safeNext("/schedule?x=1"), "/schedule?x=1");
-  const wrong = await s.call("/api/unlock", { method: "POST", data: { passcode: "no", next: "/faqs" } });
+  const wrong = await s.call("/api/unlock", { method: "POST", data: { passcode: "no", next: "/rsvp" } });
   assert.equal(wrong.status, 401);
-  assert.match(await wrong.text(), /name="next" value="\/faqs"/);
+  assert.match(await wrong.text(), /name="next" value="\/rsvp"/);
 });
 
 test("WS-GT-3: until a passcode is saved nobody gets in", async () => {
@@ -199,17 +199,17 @@ test("WS-GT-1/WS-INV-2: the pages are the Worker's own assets, read only after t
   const s = await setup();
   s.env.ASSETS = { fetch: async r => { asked.push(new URL(r.url).pathname); return new Response("<h1>asset</h1>", { headers: { "content-type": "text/html", "cache-control": "public, max-age=0, must-revalidate" } }); } };
   const call = (path, cookie) => handleSite(new Request(ORIGIN + path, { headers: cookie ? { cookie } : {} }), s.env, NOW, {});
-  assert.equal((await call("/faqs")).status, 303);
+  assert.equal((await call("/rsvp")).status, 303);
   assert.deepEqual(asked, [], "a file is not read without the passcode");
   const cookie = s.cookieOf(await s.unlock());
-  const res = await call("/faqs", cookie);
+  const res = await call("/rsvp", cookie);
   assert.equal(res.status, 200);
-  assert.deepEqual(asked, ["/faqs"]);
+  assert.deepEqual(asked, ["/rsvp"]);
   assert.equal(await res.text(), "<h1>asset</h1>");
   assert.match(res.headers.get("content-security-policy"), /default-src 'self'/);
   assert.match(res.headers.get("x-robots-tag"), /noindex/);
   assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate", "the file's own cache rule is kept");
   // without the assets binding nothing is served, and nothing is fetched from elsewhere
   delete s.env.ASSETS;
-  assert.equal((await call("/faqs", cookie)).status, 503);
+  assert.equal((await call("/rsvp", cookie)).status, 503);
 });

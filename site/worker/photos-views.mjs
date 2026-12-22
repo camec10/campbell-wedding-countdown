@@ -1,6 +1,7 @@
 // HTML for the admin Photos screen (WS-AD-6). Pure functions; every alt text and label goes through esc() (WS-SC-3).
 import { esc } from "./layout.mjs";
 import { bar } from "./admin-views.mjs";
+import { minWidth } from "./photos.mjs";
 
 export const PHOTO_NOTICES = { added: "Photo uploaded. Location and camera details were removed.", saved: "Saved.", moved: "Moved.", deleted: "Photo deleted.", replaced: "Photo replaced. Location and camera details were removed." };
 
@@ -21,6 +22,7 @@ export function photosPage({ slots, photos, usage, notice = "", error = "" }) {
 <p><label>Focus across (0 to 100) <input type="number" name="focus_x" min="0" max="100" value="${p.focus_x}"></label>
 <label>down (0 to 100) <input type="number" name="focus_y" min="0" max="100" value="${p.focus_y}"></label></p>
 <p class="hint">${p.width && p.height ? `${p.width} × ${p.height} px, ` : ""}${mb(p.bytes)} MB. The focus point keeps that part of the picture in view when it is cropped.</p>
+${p.width && p.width < minWidth(p.slot) ? `<p class="form-error" role="alert">This picture is only ${p.width} px wide. It may look soft here; use one at least ${minWidth(p.slot)} px wide (an original from the camera, not a copy sent by message or email).</p>` : ""}
 <p><button class="button small" type="submit">Save</button>
 <button class="button small" type="submit" formaction="/api/admin/photos/move" formnovalidate name="dir" value="up"${i === 0 ? " disabled" : ""}>Move up</button>
 <button class="button small" type="submit" formaction="/api/admin/photos/move" formnovalidate name="dir" value="down"${i === list.length - 1 ? " disabled" : ""}>Move down</button>
