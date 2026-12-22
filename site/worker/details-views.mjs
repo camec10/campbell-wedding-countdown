@@ -1,4 +1,4 @@
-// The admin "Site details" screen (WS-AD-6): one form per section, each row a small group of boxes. Every value goes through esc() (WS-SC-3).
+// The admin "Site details" screen (WS-AD-7): one form per section, each row a small group of boxes. Every value goes through esc() (WS-SC-3).
 import { esc } from "./layout.mjs";
 import { FIELDS, BLANK_ROWS } from "./details.mjs";
 import { bar } from "./admin-views.mjs";

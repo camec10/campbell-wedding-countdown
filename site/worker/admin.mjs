@@ -46,7 +46,7 @@ async function passcodeScreen(env, { notice = "", error = "", status = 200 } = {
   return page(passcodePage({ gate: await loadGate(env.DB), bar: views.bar("passcode"), notice, error }), status, "Passcode");
 }
 
-// The Site details screen (WS-AD-6).
+// The Site details screen (WS-AD-7).
 async function detailsScreen(env, opts = {}) {
   return page(detailsPage({ lists: await loadDetails(env.DB), ...opts }), opts.status ?? 200, "Site details");
 }

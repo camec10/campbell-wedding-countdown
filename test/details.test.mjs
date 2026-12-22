@@ -1,4 +1,4 @@
-// Tests for the site details edited in the admin page: WS-AD-6, WS-PG-3 to WS-PG-5, WS-PG-9, WS-RS-2 (made-up data only).
+// Tests for the site details edited in the admin page: WS-AD-7, WS-PG-3 to WS-PG-5, WS-PG-9, WS-RS-2 (made-up data only).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleSite } from "../site/worker/index.mjs";
@@ -28,7 +28,7 @@ async function setup() {
   return { db, call, admin, guest };
 }
 
-test("WS-AD-6: rows are checked: needed fields, dates, times, links, lengths; nothing is accepted half-way", () => {
+test("WS-AD-7: rows are checked: needed fields, dates, times, links, lengths; nothing is accepted half-way", () => {
   assert.equal(cleanSection("events", [EV]).list.length, 1);
   for (const [bad, what] of [[{ ...EV, name: "" }, /“Event name” is needed/], [{ ...EV, date: "2030-02-30" }, /date like/], [{ ...EV, time: "5pm" }, /time like/],
     [{ ...EV, endTime: "16:00" }, /end time must be after/], [{ ...EV, mapUrl: "javascript:alert(1)" }, /https/], [{ ...EV, name: "x".repeat(121) }, /too long/],
@@ -52,12 +52,12 @@ test("WS-PG-3: events get unique ids, are sorted, and group under a day heading 
   assert.equal(days[0].items[1].start, "2030-06-01T17:00");
 });
 
-test("WS-AD-6: the form reads rows in order, skips ticked Remove rows and keeps the party order typed", () => {
+test("WS-AD-7: the form reads rows in order, skips ticked Remove rows and keeps the party order typed", () => {
   const rows = rowsFromForm("party", { "0_name": "B", "0_role": "r", "0_order": "2", "1_name": "A", "1_role": "r", "1_order": "1", "2_name": "Gone", "2_role": "r", "2_remove": "1", "3_name": "C", "3_role": "r" });
   assert.deepEqual(rows.filter(r => r.name).map(r => r.name), ["A", "B", "C"]);
 });
 
-test("WS-AD-6: the admin screen saves each section, shows errors with what was typed, and refuses without Access or from another site", async () => {
+test("WS-AD-7: the admin screen saves each section, shows errors with what was typed, and refuses without Access or from another site", async () => {
   const s = await setup();
   assert.equal((await s.call("/api/admin/details")).status, 401);
   assert.equal((await s.call("/api/admin/details/events", { method: "POST", data: {} })).status, 401);
@@ -78,7 +78,7 @@ test("WS-AD-6: the admin screen saves each section, shows errors with what was t
   assert.ok(other.status >= 400);
 });
 
-test("WS-AD-6: pasting all details checks everything first and saves nothing when any part is wrong", async () => {
+test("WS-AD-7: pasting all details checks everything first and saves nothing when any part is wrong", async () => {
   const db = makeDb();
   const good = { events: [EV], accommodation: [{ heading: "House", name: "The Villa", url: "https://villa.example.com" }], party: [{ name: "A", role: "Bride" }] };
   assert.match((await importDetails(db, "nope")).error, /valid JSON/);

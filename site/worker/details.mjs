@@ -1,4 +1,4 @@
-// Site details the couple edit in the admin page (WS-AD-6): the schedule, the accommodation blocks and the wedding party.
+// Site details the couple edit in the admin page (WS-AD-7): the schedule, the accommodation blocks and the wedding party.
 // They live in the D1 `settings` table (keys details_events, details_accommodation, details_party), never in Git (WS-INV-3).
 // Pure helpers plus small D1 reads/writes; `db` is a D1 binding.
 import { layout } from "./layout.mjs";
