@@ -1,6 +1,7 @@
 # Weekly update PRs for vulnerable or outdated GitHub Actions and npm packages.
 # Actions are pinned to full commit hashes (version in a trailing comment); Dependabot updates the hash.
-# The cooldown waits before proposing a brand-new release, so a hijacked release is usually caught first.
+# The cooldown (GitHub Actions: 7 days for every update, the only form Dependabot accepts for this ecosystem;
+# npm: 7 days for majors, 3 for minors and patches) waits before proposing a brand-new release, so a hijacked release is usually caught first.
 # Security updates ignore the cooldown.
 # Dependabot security alerts and security updates are switched on in the repository settings.
 version: 2
@@ -11,10 +12,7 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     cooldown:
-      default-days: 3
-      semver-major-days: 7
-      semver-minor-days: 3
-      semver-patch-days: 3
+      default-days: 7
   - package-ecosystem: npm
     directory: /
     schedule:
