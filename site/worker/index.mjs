@@ -3,7 +3,8 @@
 import { lookup, MAX_NAME_LENGTH } from "./lookup.mjs";
 import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
-import { loadParty, openStatus, checkAnswers, saveResponse } from "./rsvp.mjs";
+import { loadParty, openStatus, checkAnswers, saveResponse, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
+import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
 
@@ -81,11 +82,20 @@ async function submitRoute(request, env, now) {
   return kind === "json" ? json({ ok: true }) : redirect("/api/rsvp?saved=1");
 }
 
+// GET /api/site-settings (WS-PG-8, WS-PG-9): the contact lines and RSVP deadline the FAQs page shows. Public, read only, never cached.
+async function siteSettingsRoute(request, env) {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+  const deadline = await deadlineSetting(env.DB);
+  const label = `${deadlineLabel(deadline)}, ${deadline.slice(0, 4)}`;
+  return json({ deadline: label, contactLines: await contactLinesSetting(env.DB) }, 200, { "cache-control": "no-store" });
+}
+
 // Routes one request (admin pages go to admin.mjs, which checks the Access sign-in first): checks method, origin and body type, then calls the route for its path.
 export async function handle(request, env, now = Math.floor(Date.now() / 1000), deps = {}) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "");
   if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
+  if (path === "/api/site-settings") return siteSettingsRoute(request, env);
   const posts = { "/api/lookup": lookupRoute, "/api/rsvp": submitRoute, "/api/rsvp/forget": null };
   const gets = { "/api/rsvp": null, "/api/rsvp/edit": null };
   if (!(path in posts) && !(path in gets)) return json({ error: "not_found" }, 404);

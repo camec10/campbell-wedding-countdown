@@ -3,15 +3,19 @@ import { mkdirSync, writeFileSync, cpSync, rmSync, readFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGES } from "./pages.mjs";
-import { layout, esc } from "./worker/layout.mjs";
+import { layout } from "./worker/layout.mjs";
 import { lookupStep } from "./worker/rsvp-views.mjs";
+import * as content from "./content/index.mjs";
+import * as view from "./render.mjs";
+import { eventIcs } from "./ics.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const placeholder = p => `<section class="hero-slot" aria-hidden="true"></section>
-<h1 class="page-title">${esc(p.title)}</h1>
-<p class="coming">This page is coming soon.</p>`;
+// The body of each static page, from content (WS-PG-9).
+const BODIES = { "/": view.home, "/schedule": view.schedule, "/accommodation": view.accommodation, "/wedding-party": view.weddingParty,
+  "/attire": view.attire, "/things-to-do": view.thingsToDo, "/faqs": view.faqs };
+const SCRIPTS = { "/": ["/countdown.js"], "/faqs": ["/faqs.js"] };
 
-export function build(out = join(here, "dist")) {
+export function build(out = join(here, "dist"), c = content) {
   out = resolve(out);
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
@@ -19,7 +23,8 @@ export function build(out = join(here, "dist")) {
 
   for (const p of PAGES) put(p.file, p.path === "/rsvp"
     ? layout({ title: p.title, current: p.path, body: lookupStep(), scripts: ["/rsvp.js"] })
-    : layout({ title: p.title, current: p.path, body: placeholder(p) }));
+    : layout({ title: p.title, current: p.path, body: BODIES[p.path](c), scripts: SCRIPTS[p.path] || [] }));
+  for (const day of c.EVENTS) for (const e of day.items) put(`calendar/${e.id}.ics`, eventIcs(e));
   put("404.html", layout({ title: "Page not found", body:
     `<h1 class="page-title">Page not found</h1>\n<p class="coming">We couldn’t find that page.</p>\n<p class="coming"><a class="button" href="/">Back to Home</a></p>` }));
   put("robots.txt", "User-agent: *\nDisallow: /\n");
@@ -41,6 +46,8 @@ export function build(out = join(here, "dist")) {
   put("js-flag.js", 'document.documentElement.classList.add("js");\n');
   put("style.css", readFileSync(join(here, "src/style.css"), "utf8"));
   put("rsvp.js", readFileSync(join(here, "src/rsvp.js"), "utf8"));
+  put("countdown.js", readFileSync(join(here, "src/countdown.js"), "utf8"));
+  put("faqs.js", readFileSync(join(here, "src/faqs.js"), "utf8"));
   put("menu.js", readFileSync(join(here, "src/menu.js"), "utf8"));
   cpSync(join(here, "fonts"), join(out, "fonts"), { recursive: true });
   return out;

@@ -1,0 +1,140 @@
+// Tests for the content pages: WS-PG-2 to WS-PG-9 and the FAQ settings service (made-up content only).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { build } from "../site/build.mjs";
+import { eventIcs } from "../site/ics.mjs";
+import { SAMPLE } from "../site/sample/content.mjs";
+import { THINGS_TO_DO, FAQS } from "../site/content/index.mjs";
+import { handle } from "../site/worker/index.mjs";
+import { makeDb } from "./helpers.mjs";
+
+const out = build(mkdtempSync(join(tmpdir(), "pages-")), SAMPLE);
+const real = build(mkdtempSync(join(tmpdir(), "real-")));
+const read = f => readFileSync(join(out, f), "utf8");
+
+test("WS-PG-2: Home has the names stacked with an ampersand, dates, place, countdown, RSVP button and Love Story", () => {
+  const h = read("index.html");
+  assert.match(h, /<h1 class="couple"><span>Alex<\/span><span class="amp">&amp;<\/span><span>Sam<\/span><\/h1>/);
+  assert.match(h, /<p class="when">June 1–3, 2030<\/p>\s*<p class="where">Testville, Nowhere<\/p>/);
+  assert.match(h, /id="countdown" data-target="2030-06-01T15:00:00Z"/);
+  for (const u of ["days", "hours", "minutes", "seconds"]) assert.match(h, new RegExp(`data-unit="${u}"`));
+  assert.match(h, /<a class="button" href="\/rsvp">RSVP<\/a>/);
+  assert.match(h, /<h2 class="section-title">Love Story<\/h2>\s*<p class="subtitle">How we met<\/p>/);
+  assert.match(h, /<strong>bold<\/strong>/);
+  assert.match(h, /src="\/countdown\.js"/);
+});
+
+test("WS-PG-2: the real countdown starts July 12, 2027, 5:00 pm in Tuscany (15:00 UTC)", () => {
+  assert.match(readFileSync(join(real, "index.html"), "utf8"), /data-target="2027-07-12T15:00:00Z"/);
+});
+
+test("WS-PG-2: the countdown script counts down, stops at zero and respects reduced motion", () => {
+  const js = readFileSync(new URL("../site/src/countdown.js", import.meta.url), "utf8");
+  assert.match(js, /Math\.max\(0,/); assert.match(js, /clearInterval/); assert.match(js, /prefers-reduced-motion/);
+});
+
+test("WS-PG-3: Schedule groups events under day headings with map links and calendar buttons", () => {
+  const h = read("schedule/index.html");
+  assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
+  assert.match(h, /<h3>Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
+  assert.match(h, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=The%20Test%20Villa%2C%201%20Sample%20Road%2C%20Testville" target="_blank" rel="noopener">Map/);
+  assert.match(h, /Attire: Casual/);
+  assert.equal([...h.matchAll(/Add to calendar/g)].length, 3);
+  assert.match(h, /href="\/calendar\/welcome\.ics" download/);
+});
+
+test("WS-PG-3: each event's .ics has the right time, Europe/Rome zone, title, location and notes", () => {
+  const ics = readFileSync(join(out, "calendar/welcome.ics"), "utf8").replace(/\r\n /g, "");
+  assert.match(ics, /DTSTART;TZID=Europe\/Rome:20300601T170000\r\n/);
+  assert.match(ics, /DTEND;TZID=Europe\/Rome:20300601T190000\r\n/); // default two hours
+  assert.match(ics, /SUMMARY:Welcome Drinks/);
+  assert.match(ics, /LOCATION:The Test Villa\\, 1 Sample Road\\, Testville/);
+  assert.match(ics, /DESCRIPTION:Bring a \*\*jacket\*\*\\; it gets cool\\, and commas\\, too\\; yes\.\\nAttire: Casual\r\n/);
+  assert.match(ics, /TZID:Europe\/Rome/);
+  assert.match(readFileSync(join(out, "calendar/dinner.ics"), "utf8"), /DTEND;TZID=Europe\/Rome:20300601T233000/);
+  assert.match(eventIcs({ id: "x", name: "Late", start: "2030-06-01T23:00" }), /DTEND;TZID=Europe\/Rome:20300602T010000/);
+  const raw = readFileSync(join(out, "calendar/welcome.ics"), "utf8");
+  assert.ok(raw.split("\r\n").every(l => l.length <= 75));
+});
+
+test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
+  const h = read("accommodation/index.html");
+  assert.match(h, /<h2 class="section-title">House Or Rental<\/h2>\s*<p class="strong">The Test Villa<\/p>/);
+  assert.match(h, /<a class="button" href="https:\/\/villa\.example\.com" target="_blank" rel="noopener">View<\/a>/);
+});
+
+test("WS-PG-5: Wedding Party lists the couple first, with photo slots and photos", () => {
+  const h = read("wedding-party/index.html");
+  assert.deepEqual([...h.matchAll(/class="person">([^<]+)</g)].map(m => m[1]), ["Alex Example", "Sam Example", "Pat Sample"]);
+  assert.match(h, /<img class="party-photo" src="\/images\/sam\.jpg" alt="Sam">/);
+  assert.match(h, /class="photo-slot" aria-hidden="true"/);
+  const r = readFileSync(join(real, "wedding-party/index.html"), "utf8");
+  assert.ok(r.indexOf("Jenna Prengle") < r.indexOf("Cameron Campbell"));
+});
+
+test("WS-PG-6: Wedding Attire has a block per event and the visuals note", () => {
+  const h = read("attire/index.html");
+  assert.match(h, /Welcome Drinks[\s\S]*Cocktail[\s\S]*<strong>Ladies:<\/strong> Cocktail dress[\s\S]*<strong>Gentlemen:<\/strong> Jacket, no tie/);
+  assert.match(h, /<p>Black tie optional<\/p>/);
+  assert.match(h, /Visuals to come/);
+});
+
+test("WS-PG-7: Things To Do is the ten destinations in the spec's order, each with region, blurb, attractions", () => {
+  assert.deepEqual(THINGS_TO_DO.map(t => t.name), ["Lucca", "Amalfi Coast", "Bologna", "Dolomites", "Florence", "Lake Como", "Milan", "Rome", "Venice", "Verona"]);
+  const h = read("things-to-do/index.html");
+  assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), THINGS_TO_DO.map(t => t.name));
+  assert.equal([...h.matchAll(/<p class="region">/g)].length, 10);
+  assert.equal([...h.matchAll(/Main Attractions:/g)].length, 10);
+  assert.equal([...h.matchAll(/>View<\/a>/g)].length, 1); // only where a tourism page is given
+  assert.match(h, /<a class="button small" href="https:\/\/tourism\.example\.com\/lucca" target="_blank" rel="noopener">View/);
+});
+
+test("WS-PG-8: FAQs are collapsed details in the spec's order, with paragraphs, bold and the special answers", () => {
+  const h = read("faqs/index.html");
+  assert.deepEqual([...h.matchAll(/<details id="([^"]+)">/g)].map(m => m[1]),
+    ["why-elope", "expenses", "airport", "where-to-stay", "airport-to-villa", "dress-code", "other-events", "how-to-rsvp", "photos", "registry", "contact"]);
+  assert.doesNotMatch(h, /<details[^>]* open/);
+  assert.equal([...h.matchAll(/<summary><h2>/g)].length, 11);
+  assert.match(h, /id="dress-code"[\s\S]*<strong>Welcome Drinks:<\/strong> Ladies: Cocktail dress · Gentlemen: Jacket, no tie[\s\S]*<strong>Ceremony:<\/strong> Black tie optional/);
+  assert.match(h, /id="faq-deadline"/); assert.match(h, /id="faq-contact"/);
+  assert.match(h, /src="\/faqs\.js"/);
+  assert.match(h, /We don’t have a registry/);
+  assert.equal(FAQS[9].id, "registry");
+});
+
+test("WS-PG-9: content is escaped, so text can never become markup; no private details sit in the content files", () => {
+  const h = read("index.html");
+  assert.match(h, /&lt;script&gt;x&lt;\/script&gt;/);
+  assert.match(h, /alt="Alex and Sam &lt;b&gt;laughing&lt;\/b&gt;"/);
+  for (const f of ["site.mjs", "events.mjs", "faqs.mjs", "wedding-party.mjs", "things-to-do.mjs", "accommodation.mjs", "attire.mjs"])
+    assert.doesNotMatch(readFileSync(new URL(`../site/content/${f}`, import.meta.url), "utf8"), /@[a-z0-9-]+\.[a-z]{2,}|\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}/i, f);
+});
+
+test("WS-PG-1/WS-LK-6: with no content yet every page still builds with its heading and no broken image", () => {
+  for (const f of ["index.html", "schedule/index.html", "accommodation/index.html", "wedding-party/index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
+    const h = readFileSync(join(real, f), "utf8");
+    assert.doesNotMatch(h, /<img/, f);
+    assert.match(h, /<h1/, f);
+  }
+  assert.equal(existsSync(join(real, "calendar")), false);
+});
+
+test("WS-PG-8, WS-PG-9: /api/site-settings gives the deadline and saved contact lines, read only and never cached", async () => {
+  const db = makeDb();
+  const get = () => handle(new Request("https://wedding.test/api/site-settings"), { DB: db });
+  let r = await get();
+  assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await r.json(), { deadline: "March 14, 2027", contactLines: [] });
+  db.sql.prepare("INSERT INTO settings (key, value) VALUES ('contact_lines', ?)").run("Jenna 555-0100\nCameron 555-0101");
+  db.sql.prepare("INSERT INTO settings (key, value) VALUES ('rsvp_deadline', '2027-04-01')").run();
+  assert.deepEqual(await (await get()).json(), { deadline: "April 1, 2027", contactLines: ["Jenna 555-0100", "Cameron 555-0101"] });
+  assert.equal((await handle(new Request("https://wedding.test/api/site-settings", { method: "POST" }), { DB: db })).status, 405);
+});
+
+test("WS-PG-8: the FAQ script builds tel: and sms: links from contact lines as text", () => {
+  const js = readFileSync(new URL("../site/src/faqs.js", import.meta.url), "utf8");
+  assert.match(js, /"tel:"/); assert.match(js, /"sms:"/); assert.match(js, /textContent|createTextNode/); assert.doesNotMatch(js, /innerHTML/);
+});
