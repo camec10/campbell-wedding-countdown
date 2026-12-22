@@ -141,3 +141,15 @@ test("photos in a place that is no longer on a page can be edited or deleted but
   assert.equal((page.match(/name="slot" value="accommodation:villa-test"/g) || []).length, 0);
   assert.match(page, /\/api\/admin\/photos\/delete/);
 });
+
+test("WS-AD-6: a picture narrower than its place needs gets a plain warning, a big enough one does not", async () => {
+  const { photosPage } = await import("../site/worker/photos-views.mjs");
+  const { minWidth } = await import("../site/worker/photos.mjs");
+  assert.deepEqual(["home", "accommodation:villa", "attire:x", "party:jenna"].map(minWidth), [2400, 1400, 1100, 500]);
+  const row = (slot, width) => ({ id: "i", name: "n.jpg", slot, alt: "A", focus_x: 50, focus_y: 50, width, height: 1000, bytes: 1000 });
+  const page = (slot, width) => photosPage({ slots: [{ id: slot, label: "L", limit: 8 }], photos: [row(slot, width)], usage: { photos: 1, bytes: 1000 } });
+  assert.match(page("home", 1200), /only 1200 px wide[^<]*at least 2400 px wide/);
+  assert.doesNotMatch(page("home", 4032), /only \d+ px wide/);
+  assert.match(page("party:jenna", 300), /only 300 px wide/);
+  assert.doesNotMatch(page("party:jenna", 800), /only \d+ px wide/);
+});
