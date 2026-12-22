@@ -6,14 +6,23 @@ import { steakLabel } from "./rsvp.mjs";
 
 // Fixed notices shown after an action (never text taken from the address bar).
 export const NOTICES = { deleted: "Party deleted.",
-  reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved.", details: "Saved.", imported_details: "Details imported." };
+  reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved.", details: "Saved.", emails: "Emails saved.", test_sent: "Test email sent. Check your inbox.", test_failed: "The test email did not go out. Check that the email key is set and the sending domain is verified.", test_limit: "Test emails are limited for today.", resent: "Confirmation email sent.", resend_failed: "The confirmation email did not go out. Check the Emails screen.", imported_details: "Details imported." };
 
 // Top bar linking the admin screens.
-export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["details", "Site details"], ["photos", "Photos"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
+export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["details", "Site details"], ["photos", "Photos"], ["emails", "Emails"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
   `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 // A bare message page (not signed in, not set up, not found).
 export const messagePage = (title, text) => `<h1 class="page-title">${esc(title)}</h1><p>${esc(text)}</p>`;
+
+// What happened to a party's latest confirmation email, with a button to send it again after a failure (WS-RS-16).
+function mailLine(p) {
+  if (!p.registered || !p.mail) return "";
+  const when = esc(whenLabel(p.mail.at));
+  if (p.mail.status === "sent") return `<br><span class="hint">Confirmation emailed ${when}</span>`;
+  const why = p.mail.status === "failed" ? "Confirmation email failed" : "Confirmation email not sent (limit)";
+  return `<br><span class="form-error">${why} ${when}</span><form method="post" action="/api/admin/parties/resend" class="reopen-form"><input type="hidden" name="id" value="${esc(p.id)}"><button class="button small" type="submit">Send it again</button></form>`;
+}
 
 // The Parties screen (WS-AD-3): totals, one row per party with its guests, steak temperatures and dietary notes, reopen and delete.
 export function partiesPage({ overview, notice = "", error = "" }) {
@@ -25,7 +34,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
       : `${p.guests.map(g => esc(g.name)).join("<br>")}<br><span class="hint">Has not signed up (from the earlier guest list)</span>`;
     return `<tr>
 <td>${who}${open}</td>
-<td>${esc(p.email)}</td>
+<td>${esc(p.email)}${mailLine(p)}</td>
 <td>${p.registered ? esc(whenLabel(p.updatedAt)) : ""}</td>
 <td><form method="post" action="/api/admin/parties/reopen" class="reopen-form">
 <input type="hidden" name="id" value="${esc(p.id)}">

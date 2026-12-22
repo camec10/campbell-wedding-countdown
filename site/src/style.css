@@ -208,4 +208,8 @@ fieldset.guest label { margin-right: 24px; }
 
 /* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */
 .slide-photo, .hero-photo, .attire-photo, .villa-photo { height: auto; }
+
+/* The admin Emails screen (WS-AD-10): the reply-to box and the preview of the confirmation. */
+.admin-form input[type="email"] { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 8px 10px; }
+.email-preview { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; border: 1px solid var(--ink); border-radius: 3px; padding: 12px; }
 .vendor-photo { height: auto; }
