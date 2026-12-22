@@ -91,7 +91,7 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
   const js = read("menu.js");
   assert.match(js, /Escape/);
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
-  assert.match(html, /<footer class="site-footer">/);
+  assert.match(html, /<footer class="site-footer"><p>The Campbell Wedding<\/p><\/footer>/, "WS-LK-3: the footer line");
   assert.doesNotMatch(html, /zola/i);
 });
 
