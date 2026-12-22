@@ -13,7 +13,7 @@ const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.t
 // An email folded for matching: trimmed, lower case.
 export const normalizeEmail = s => typeof s === "string" ? s.trim().toLowerCase() : "";
 // A simple shape check: one @ with text on both sides, a dot in the domain, no spaces.
-export const validEmail = s => typeof s === "string" && s.length <= MAX_EMAIL && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(s);
+export const validEmail = s => typeof s === "string" && s.length <= MAX_EMAIL && /^[^\s@\u0000-\u001f\u007f]+@[^\s@.\u0000-\u001f\u007f]+(\.[^\s@.\u0000-\u001f\u007f]+)+$/.test(s);
 // "jane.doe@example.com" as "j***@example.com", so a page never shows a whole address to someone who only knows a name.
 export const maskEmail = s => { const [local, domain] = String(s).split("@"); return domain ? `${[...local][0] ?? ""}***@${domain}` : ""; };
 // One clean line: control characters removed, spaces squeezed.

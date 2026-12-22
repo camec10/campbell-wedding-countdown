@@ -103,6 +103,7 @@ test("WS-RS-2/3: the party needs a valid email, and every guest a name and a ste
   const bad = {
     "no email": [fields("", [ok]), /enter an email address/],
     "bad email": [fields("not-an-email", [ok]), /valid email address/],
+    "control character in email": [fields("a\u0001b@example.com", [ok]), /valid email address/],
     "bad email 2": [fields("a@b", [ok]), /valid email address/],
     "no name": [fields("a@example.com", [{ name: "  ", steak: "rare" }]), /name for every guest/],
     "name too long": [fields("a@example.com", [{ name: "x".repeat(101), steak: "rare" }]), /100 characters/],
