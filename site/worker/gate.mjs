@@ -93,7 +93,7 @@ export async function guestAllowed(request, secret, version, now) {
 }
 
 // Addresses a visitor may open without the passcode: the unlock page and the files it needs.
-export const isOpenPath = path => path === "/unlock" || path === "/api/unlock" || path === "/style.css" || path === "/js-flag.js"
+export const isOpenPath = path => path === "/unlock" || path === "/api/unlock" || path === "/style.css" || path === "/theme.css" || path === "/js-flag.js"
   || path === "/api/crest" || path === "/robots.txt" || path.startsWith("/fonts/");
 
 // A safe place to go after unlocking: a path on this site, never another address.

@@ -14,6 +14,7 @@ import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
 import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
+import { loadStyle, styleCss } from "./style.mjs";
 
 const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" };
 // A JSON response with the security headers.
@@ -211,6 +212,10 @@ async function routeSite(request, env, now, deps) {
   if (path === "/api/crest") {   // the one picture open without the passcode (WS-PH-11)
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
     return serveCrest(env, SECURITY_HEADERS);
+  }
+  if (path === "/theme.css") {   // the look chosen in the admin Style screen (WS-LK-8): open like style.css, and empty when nothing is saved or it cannot be read
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    return new Response(styleCss(await loadStyle(env.DB)), { headers: { ...SECURITY_HEADERS, "content-type": "text/css; charset=utf-8", "cache-control": "no-cache" } });
   }
   const open = isOpenPath(path);
   const gate = await loadGate(env.DB);

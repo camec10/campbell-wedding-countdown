@@ -15,6 +15,8 @@ import { handlePhotosAdmin } from "./photos-admin.mjs";
 import { loadWording, cleanEmailSettings, saveEmailSettings, confirmationEmail, emailContext, deliver, SUBJECTS } from "./email.mjs";
 import { emailsPage } from "./email-views.mjs";
 import { loadParty } from "./rsvp.mjs";
+import { loadStyle, saveStyle, clearStyle, choicesFromForm, choicesFromQuery, previewQuery, styleCss, KINDS } from "./style.mjs";
+import { stylePage } from "./style-views.mjs";
 
 const BODY_MAX = 20000;
 // The Site details forms are bigger (up to 60 events, or a pasted reply of 100,000 characters (WS-AD-9), which can grow to three times that once form-encoded; WS-AD-7).
@@ -52,6 +54,12 @@ async function detailsScreen(env, opts = {}) {
 
 // The sample guests of the preview and the test email (made up).
 const SAMPLE_GUESTS = [{ name: "Alex Sample", steak: "medium-rare", dietary: "" }, { name: "Sam Sample", steak: "none", dietary: "Vegetarian" }];
+// The Style screen (WS-AD-11): the saved choices, or the typed ones shown as a preview that is not saved yet.
+async function styleScreen(env, { choices = null, unsaved = false, notice = "", error = "", status = 200 } = {}) {
+  const shown = choices ?? await loadStyle(env.DB);
+  return page(stylePage({ choices: shown, previewHref: `/api/admin/style/preview.css?${previewQuery(shown)}`, unsaved, notice, error }), status, "Style");
+}
+
 // The Emails screen (WS-AD-10): the saved settings (or the values just typed, when they were refused) and a preview of the confirmation.
 async function emailsScreen(env, origin, { notice = "", error = "", typed = null, status = 200 } = {}) {
   const cfg = await loadWording(env.DB);
@@ -79,6 +87,8 @@ export async function handleAdmin(request, env, now, deps = {}) {
     if (path === "/api/admin/details") return detailsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/passcode") return passcodeScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/emails") return emailsScreen(env, url.origin, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/style") return styleScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/style/preview.css") return file(styleCss(choicesFromQuery(url.searchParams), { preview: true }), "text/css; charset=utf-8");
     if (path === "/api/admin") return redirect("/api/admin/parties");
     if (path === "/api/admin/admin.js") return file(ADMIN_JS, "text/javascript; charset=utf-8");
     return fail(404, "not_found");
@@ -96,6 +106,24 @@ export async function handleAdmin(request, env, now, deps = {}) {
     const days = /^\d{1,3}$/.test(String(body.days ?? "").trim()) ? Number(body.days) : NaN;
     const res = await reopenParty(env.DB, String(body.id ?? ""), days, now);
     return res.error ? partiesScreen(env, { error: res.error, status: 400 }) : redirect(`/api/admin/parties?done=${days ? "reopened" : "closed"}`);
+  }
+  if (path === "/api/admin/style") {
+    // One form, three buttons: Show preview and "Back to standard" for one kind change nothing saved; Save keeps the choices.
+    const res = choicesFromForm(body);
+    if (res.error) return styleScreen(env, { error: res.error, status: 400 });
+    const action = String(body.do ?? "save");
+    const one = KINDS.find(k => action === `reset-${k.key}`);
+    if (one) {
+      res.choices[one.key] = { ...one.def };
+      return styleScreen(env, { choices: res.choices, unsaved: true, notice: `${one.label} is back to the standard look here. Tap Save to keep it.` });
+    }
+    if (action === "preview") return styleScreen(env, { choices: res.choices, unsaved: true });
+    await saveStyle(env.DB, res.choices);
+    return redirect("/api/admin/style?done=style");
+  }
+  if (path === "/api/admin/style/reset") {
+    await clearStyle(env.DB);
+    return redirect("/api/admin/style?done=style_reset");
   }
   if (path === "/api/admin/emails") {
     const res = cleanEmailSettings(body);
