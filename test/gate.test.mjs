@@ -42,7 +42,7 @@ test("WS-GT-1: without the passcode, no page, photo, script or RSVP route is ser
 
 test("WS-GT-1: the unlock page and the files it needs are open; the admin keeps its own sign-in", async () => {
   const s = await setup();
-  for (const p of ["/style.css", "/js-flag.js", "/robots.txt", "/fonts/great-vibes-latin-400-normal.woff2"]) assert.equal((await s.call(p)).status, 200, p);
+  for (const p of ["/style.css", "/js-flag.js", "/robots.txt", "/fonts/pinyon-script-latin-400-normal.woff2"]) assert.equal((await s.call(p)).status, 200, p);
   const page = await s.call("/unlock");
   assert.equal(page.status, 200);
   const html = await page.text();
