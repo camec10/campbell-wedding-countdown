@@ -216,3 +216,29 @@ test("WS-AD-9/WS-RS-14: the Emails screen needs the admin sign-in, saves address
   assert.deepEqual(s.sent.map(x => x.to), ["admin1@example.com"], "a test goes only to the signed-in admin's own address");
   assert.equal(s.sent[0].subject, SUBJECTS.test);
 });
+
+test("WS-RS-13: the summary says a confirmation is on its way only right after a new sign-up while sending is on", async () => {
+  const s = setup();
+  const res = await s.register("ana@example.com", ANA);
+  assert.equal(res.headers.get("location"), "/api/rsvp?saved=new");
+  const cookie = res.headers.get("set-cookie").split(";")[0];
+  const sum = await (await handle(new Request(ORIGIN + "/api/rsvp?saved=new", { headers: { cookie } }), s.env, NOW, s.deps)).text();
+  assert.match(sum, /We are emailing a confirmation to a\*\*\*@example\.com/);
+  const off = await (await handle(new Request(ORIGIN + "/api/rsvp?saved=new", { headers: { cookie } }), { ...s.env, RESEND_API_KEY: undefined }, NOW, s.deps)).text();
+  assert.doesNotMatch(off, /emailing a confirmation/);
+  const edited = await (await handle(new Request(ORIGIN + "/api/rsvp?saved=1", { headers: { cookie } }), s.env, NOW, s.deps)).text();
+  assert.doesNotMatch(edited, /emailing a confirmation/, "an edit may send nothing, so the page does not promise it");
+});
+
+test("WS-RS-15: the 30-day and the daily test-email caps stop sending", async () => {
+  const m = setup({ notify: "" });
+  for (let i = 0; i < LIMITS.month; i++) m.db.sql.prepare("INSERT INTO email_log (id, at, kind, status) VALUES (?, ?, 'couple', 'sent')").run(`m${i}`, NOW - 2 * 86400 - (i % 20));
+  await m.register("ana@example.com", [{ name: "Ana" }]);
+  assert.equal(m.sent.length, 0);
+  assert.ok(logRows(m.db).some(r => r.detail === "limit_month"));
+  const t = setup({ notify: "" });
+  for (let i = 0; i < LIMITS.testDay; i++) t.db.sql.prepare("INSERT INTO email_log (id, at, kind, status) VALUES (?, ?, 'test', 'sent')").run(`t${i}`, NOW - 100);
+  const { deliver } = await import("../site/worker/email.mjs");
+  assert.equal(await deliver(t.env, t.deps, { kind: "test", to: "me@example.com", subject: "S", text: "T", html: "T", now: NOW }), "skipped_limit");
+  assert.equal(t.sent.length, 0);
+});

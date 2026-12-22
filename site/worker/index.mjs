@@ -64,12 +64,12 @@ async function currentParty(request, env, now) {
 const blankGuest = () => ({ id: "", name: "", dietary: "", steak: "" });
 
 // GET /api/rsvp: the summary for a signed-up party, the form for an earlier guest-list party that has not signed up, the closed message after the deadline.
-async function rsvpRoute(request, env, now, { edit = false, justSaved = false } = {}) {
+async function rsvpRoute(request, env, now, { edit = false, justSaved = false, signedUp = false } = {}) {
   const party = await currentParty(request, env, now);
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
   const days = toDays((await loadDetails(env.DB)).events);
-  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
+  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: signedUp && Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
   if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
   return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests, days }));
 }
@@ -106,7 +106,7 @@ async function submitRoute(request, env, now, { isNew }, deps = {}) {
   const mailing = notifySave(env, deps, { origin: new URL(request.url).origin, partyId: id, before: party, after: checked, now });
   if (deps.waitUntil) deps.waitUntil(mailing); else await mailing;
   const cookie = setCookie(await cookieFor(env.VISITOR_SALT, id, now));
-  return kind === "json" ? json({ ok: true, party: { id } }, 200, cookie) : redirect("/api/rsvp?saved=1", cookie);
+  return kind === "json" ? json({ ok: true, party: { id } }, 200, cookie) : redirect(isNew ? "/api/rsvp?saved=new" : "/api/rsvp?saved=1", cookie);
 }
 
 // GET /api/site-settings (WS-PG-8, WS-PG-9): the contact lines and RSVP deadline the FAQs page shows. Public, read only, never cached.
@@ -145,7 +145,7 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   if (!env.VISITOR_SALT) return json({ error: "unavailable" }, 503);
 
   if (method === "GET" && path === "/api/rsvp/new") return newRoute(env, now);
-  if (method === "GET") return rsvpRoute(request, env, now, { edit: path === "/api/rsvp/edit", justSaved: path === "/api/rsvp" && url.searchParams.get("saved") === "1" });
+  if (method === "GET") return rsvpRoute(request, env, now, { edit: path === "/api/rsvp/edit", justSaved: path === "/api/rsvp" && ["1", "new"].includes(url.searchParams.get("saved")), signedUp: path === "/api/rsvp" && url.searchParams.get("saved") === "new" });
   if (!fromSite(request) || !bodyKindOrEmptyForm(request, path)) return json({ error: "forbidden" }, 403);
   if (path === "/api/rsvp/forget") return redirect("/rsvp", setCookie(clearedCookie()));
   if (path === "/api/lookup") return lookupRoute(request, env, now);
