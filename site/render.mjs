@@ -60,6 +60,7 @@ const attireLines = a => a.line ? `<p>${esc(a.line)}</p>` : `<p><strong>Ladies:<
 
 // Wedding Attire (WS-PG-6).
 export function attire(c) {
+  if (!c.ATTIRE.length) return `<h1 class="page-title">Wedding Attire</h1>\n<p class="coming">What to wear will be posted here soon.</p>`;
   return `<h1 class="page-title">Wedding Attire</h1>
 ${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}\n${marker(`attire:${slug(a.event)}`)}</section>`).join("\n")}
 ${marker("attire-note")}`;
@@ -67,6 +68,7 @@ ${marker("attire-note")}`;
 
 // Things To Do (WS-PG-7).
 export function thingsToDo(c) {
+  if (!c.THINGS_TO_DO.length) return `<h1 class="page-title">Things To Do</h1>\n<p class="coming">Ideas for your trip will be posted here soon.</p>`;
   return `<h1 class="page-title">Things To Do</h1>
 <ol class="places">
 ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
@@ -82,6 +84,7 @@ const dressList = c => c.ATTIRE.map(a => `<p><strong>${esc([a.date, a.event].fil
 
 // FAQs (WS-PG-8): collapsed details elements, so they open by click or keyboard even without scripts.
 export function faqs(c) {
+  if (!c.FAQS.length) return `<h1 class="page-title">FAQs</h1>\n<p class="coming">Answers to common questions will be posted here soon.</p>`;
   const part = (c, x) => typeof x === "string" ? `<p>${faqText(x)}</p>` : x.dress ? dressList(c) : "";
   const body = f => f.answer ? f.answer.map(x => part(c, x)).join("\n") : "<p>Answer coming soon.</p>";
   return `<h1 class="page-title">FAQs</h1>

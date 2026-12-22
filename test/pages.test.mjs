@@ -9,8 +9,8 @@ import { eventIcs } from "../site/ics.mjs";
 import * as view from "../site/render.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
 import { fillPhotos, slotsIn } from "../site/photo-html.mjs";
-import { THINGS_TO_DO, FAQS } from "../site/content/index.mjs";
 import { handle } from "../site/worker/index.mjs";
+import { HOME as REAL_HOME } from "../site/content/index.mjs";
 import { makeDb } from "./helpers.mjs";
 
 const out = build(mkdtempSync(join(tmpdir(), "pages-")), SAMPLE);
@@ -30,7 +30,7 @@ test("WS-PG-2: Home has the names stacked with an ampersand, dates, place, count
 });
 
 test("WS-PG-2: the real countdown is to the calendar date July 14, 2027", () => {
-  assert.match(readFileSync(join(real, "index.html"), "utf8"), /data-date="2027-07-14"/);
+  assert.equal(REAL_HOME.countdownDate, "2027-07-14");
 });
 
 test("WS-PG-2: the countdown uses the visitor's own time zone: calendar days like the widget, hours to local midnight, across DST", async () => {
@@ -158,49 +158,45 @@ test("WS-PG-6: Wedding Attire has a block per event and the visuals note", () =>
   assert.match(h, /<!--photos:attire-note-->/);
 });
 
-test("WS-PG-7: Things To Do is the ten destinations in the spec's order, each with region, blurb, attractions", () => {
-  assert.deepEqual(THINGS_TO_DO.map(t => t.name), ["Lucca", "Amalfi Coast", "Bologna", "Dolomites", "Florence", "Lake Como", "Milan", "Rome", "Venice", "Verona"]);
+test("WS-PG-7: Things To Do is a ranked list, each with region, blurb, attractions and a View button only where a tourism page is given", () => {
   const h = read("things-to-do/index.html");
-  assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), THINGS_TO_DO.map(t => t.name));
-  assert.equal([...h.matchAll(/<p class="region">/g)].length, 10);
-  assert.equal([...h.matchAll(/Main Attractions:/g)].length, 10);
-  assert.equal([...h.matchAll(/>View<\/a>/g)].length, 1); // only where a tourism page is given
-  assert.match(h, /<a class="button small" href="https:\/\/tourism\.example\.com\/lucca" target="_blank" rel="noopener">View/);
+  assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), ["Testville", "Sample City"]);
+  assert.equal([...h.matchAll(/<p class="region">/g)].length, 2);
+  assert.equal([...h.matchAll(/Main Attractions:/g)].length, 2);
+  assert.equal([...h.matchAll(/>View<\/a>/g)].length, 1);
+  assert.match(h, /<a class="button small" href="https:\/\/tourism\.example\.com\/testville" target="_blank" rel="noopener">View/);
+  assert.match(h, /Food &amp; &lt;b&gt;markets&lt;\/b&gt;/, "text is escaped");
 });
 
-test("WS-PG-8: FAQs are collapsed details in the spec's order, with paragraphs, bold, links and the special answers", () => {
-  const ids = ["why-elope", "expenses", "airport", "where-to-stay", "airport-to-villa", "dress-code", "other-events", "how-to-rsvp", "photos", "registry", "contact"];
-  for (const dir of [out, real]) {
-    const h = readFileSync(join(dir, "faqs/index.html"), "utf8");
-    assert.deepEqual([...h.matchAll(/<details id="([^"]+)">/g)].map(m => m[1]), ids);
-    assert.doesNotMatch(h, /<details[^>]* open/);
-    assert.equal([...h.matchAll(/<summary><h2>/g)].length, 11);
-    assert.match(h, /id="faq-deadline"/); assert.match(h, /id="faq-contact"/);
-    assert.match(h, /src="\/faqs\.js"/);
-    assert.doesNotMatch(h, /\{\{|Answer coming soon/);
-  }
+test("WS-PG-8: FAQs are collapsed details in the saved order, with paragraphs, bold, links and the special answers", () => {
   const h = read("faqs/index.html");
+  assert.deepEqual([...h.matchAll(/<details id="([^"]+)">/g)].map(m => m[1]), ["expenses", "dress-code", "how-to-rsvp", "contact", "later"]);
+  assert.doesNotMatch(h, /<details[^>]* open/);
+  assert.equal([...h.matchAll(/<summary><h2>/g)].length, 5);
+  assert.match(h, /id="faq-deadline"/); assert.match(h, /id="faq-contact"/);
+  assert.match(h, /src="\/faqs\.js"/);
+  assert.doesNotMatch(h, /\{\{/);
   assert.match(h, /id="dress-code"[\s\S]*<strong>[^<]*Welcome Drinks[^<]*Cocktail<\/strong><br>Ladies: Cocktail dress<br>Gentlemen: Jacket, no tie[\s\S]*<strong>Ceremony — Formal<\/strong><br>Black tie optional/);
-  assert.match(h, /<strong>all accommodations, meals, and scheduled wedding events from July 12–15 are covered by us!<\/strong>/);
-  assert.match(h, /<a href="\/attire">Wedding Attire page<\/a>/);
-  assert.match(h, /We won’t be maintaining a traditional registry/);
-  assert.equal(FAQS[9].id, "registry");
+  assert.match(h, /<strong>Everything at the villa is covered<\/strong>/);
+  assert.match(h, /<a href="\/attire">Attire page<\/a>/);
+  assert.match(h, /id="later"[\s\S]*Answer coming soon/);
 });
 
 test("WS-PG-9: content is escaped, so text can never become markup; no private details sit in the content files", () => {
   const h = read("index.html");
   assert.match(h, /&lt;script&gt;x&lt;\/script&gt;/);
-  for (const f of ["site.mjs", "faqs.mjs", "things-to-do.mjs", "attire.mjs"])
+  for (const f of ["site.mjs"])
     assert.doesNotMatch(readFileSync(new URL(`../site/content/${f}`, import.meta.url), "utf8"), /@[a-z0-9-]+\.[a-z]{2,}|\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}/i, f);
 });
 
-test("WS-PG-1/WS-LK-6: with no content every built page still has its heading and no broken image; the details pages say coming soon", () => {
-  const none = build(mkdtempSync(join(tmpdir(), "none-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, loveStory: { subtitle: "", paragraphs: [] } },
-    ATTIRE: [], FAQS: FAQS.map(f => ({ ...f, answer: null })) });
+test("WS-PG-1/WS-LK-6: with no content every built page still has its heading and no broken image; the pages say coming soon", () => {
+  const none = build(mkdtempSync(join(tmpdir(), "none-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, photos: [], loveStory: { subtitle: "", paragraphs: [] } },
+    ATTIRE: [], THINGS_TO_DO: [], FAQS: [] });
   for (const f of ["index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
     const h = readFileSync(join(none, f), "utf8");
     assert.doesNotMatch(h, /<img/, f);
     assert.match(h, /<h1/, f);
+    if (f !== "index.html") assert.match(h, /posted here soon/, f);
   }
   for (const h of [view.schedule({ EVENTS: [] }), view.accommodation({ ACCOMMODATION: [] }), view.weddingParty({ WEDDING_PARTY: [] })]) {
     assert.doesNotMatch(h, /<img/);
@@ -208,17 +204,13 @@ test("WS-PG-1/WS-LK-6: with no content every built page still has its heading an
   }
   assert.match(view.schedule({ EVENTS: [] }), /posted here soon/);
   assert.equal(existsSync(join(none, "calendar")), false);
-  assert.match(readFileSync(join(none, "faqs/index.html"), "utf8"), /Answer coming soon/);
 });
 
-test("WS-PG-2 to WS-PG-8: the real public content is in place (Zola text, tourism links); the schedule, villa and party are not in the repository (WS-PG-9)", () => {
-  const rd = f => readFileSync(join(real, f), "utf8");
-  assert.match(rd("index.html"), /It all started with a swipe…/);
-  assert.match(rd("index.html"), /<p class="where">Tuscany, Italy<\/p>/);
-  for (const f of ["schedule", "accommodation", "wedding-party"]) assert.equal(existsSync(join(real, f)), false, f);
-  assert.equal(existsSync(join(real, "calendar")), false);
-  assert.equal([...rd("things-to-do/index.html").matchAll(/href="https:\/\/www\.italia\.it\/en\/[^"]+" target="_blank" rel="noopener">View/g)].length, 10);
-  assert.equal([...rd("attire/index.html").matchAll(/<section class="block">/g)].length, 5);
+test("WS-PG-9: with the real content the build writes only the RSVP page; all other page text is saved in the admin page", () => {
+  assert.equal(REAL_HOME.dates, "July 12–15, 2027");
+  assert.equal(REAL_HOME.place, "Tuscany, Italy");
+  for (const f of ["index.html", "schedule", "accommodation", "wedding-party", "attire", "things-to-do", "faqs", "calendar"]) assert.equal(existsSync(join(real, f)), false, f);
+  assert.equal(existsSync(join(real, "rsvp/index.html")), true);
 });
 
 test("WS-PG-8, WS-PG-9: /api/site-settings gives the deadline and saved contact lines, read only and never cached", async () => {

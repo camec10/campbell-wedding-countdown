@@ -16,6 +16,7 @@ async function setup() {
   const env = { DB: makeDb(), PHOTOS: fakeBucket(), VISITOR_SALT: "s", ...access.env };
   await saveSection(env.DB, "party", [{ name: "Jenna", role: "Bride" }, { name: "Alex & Sam", role: "Parents" }]);
   await saveSection(env.DB, "accommodation", [{ heading: "House Or Rental", name: "Villa Test" }]);
+  await saveSection(env.DB, "attire", [{ event: "Wedding Day", look: "Black Tie", line: "Formal", date: "July 14" }]);
   const token = await access.sign();
   const call = (path, { method = "GET", form, data, jwt = token, origin = ORIGIN, headers = {} } = {}) =>
     handle(new Request(ORIGIN + path, { method, body: form ?? (data === undefined ? undefined : new URLSearchParams(data).toString()),
@@ -29,7 +30,7 @@ async function setup() {
 }
 const loc = r => r.headers.get("location");
 
-test("slots come from the saved details and the content files: Home, each accommodation block, each person, each attire event", async () => {
+test("slots come from the saved details: Home, each accommodation block, each person, each attire event", async () => {
   const s = await setup();
   const slots = await knownSlots(s.env.DB, true), ids = slots.map(x => x.id);
   assert.equal(ids[0], "home");

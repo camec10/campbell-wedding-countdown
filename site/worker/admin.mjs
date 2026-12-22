@@ -92,8 +92,12 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const section = /^\/api\/admin\/details\/([a-z]+)$/.exec(path)?.[1];
   if (section && SECTIONS.includes(section)) {
     const rows = rowsFromForm(section, body);
+    const typedRows = rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim()));
+    const extra = /^\d{1,2}$/.test(String(body.extra ?? "")) ? Number(body.extra) : 0;
+    // "Add row" saves nothing: it shows the typed rows again with one more blank row.
+    if (body.add) return detailsScreen(env, { typed: { section, rows: typedRows, extra: extra + 1 } });
     const res = cleanSection(section, rows);
-    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim())) }, status: 400 });
+    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: typedRows, extra }, status: 400 });
     await saveSection(env.DB, section, res.list);
     return redirect("/api/admin/details?done=details");
   }
