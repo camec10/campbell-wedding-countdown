@@ -1,0 +1,89 @@
+name: Deploy RSVP Worker
+# WS-INV-2 / WS-RS-11: the RSVP Worker (site/worker/) goes live from `main` only, after a merge.
+# Never on pull requests, so no pull request code ever runs with the Cloudflare token.
+# Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (set by Cameron).
+# Token permissions: Account > D1 > Edit, Account > Workers Scripts > Edit, Zone > Workers Routes > Edit
+# (zone thecampbellwedding2027.com). Zone > Zone > Read helps wrangler find the zone from the route.
+# Safe to re-run: the database is created once, migrations are applied once each, and VISITOR_SALT
+# is generated here only if the Worker has none yet (it is never committed, printed or rotated).
+on:
+  push:
+    branches: [main]
+    paths: ["site/worker/**", ".github/workflows/deploy-worker.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+env:
+  DB_NAME: campbell-wedding
+  WORKER: campbell-wedding-rsvp
+  DOMAIN: thecampbellwedding2027.com
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: npm test
+      - name: Find or create the D1 database
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database"
+          curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?name=$DB_NAME" -o /tmp/list.json
+          jq -e '.success' /tmp/list.json >/dev/null || { echo "::error::Listing D1 databases failed. Token needs Account > D1 > Edit."; jq -r '.errors[]?.message' /tmp/list.json; exit 1; }
+          id=$(jq -r --arg n "$DB_NAME" '.result[]? | select(.name==$n) | .uuid' /tmp/list.json | head -n1)
+          if [ -z "$id" ]; then
+            curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+              --data "{\"name\":\"$DB_NAME\"}" "$api" -o /tmp/create.json
+            jq -e '.success' /tmp/create.json >/dev/null || { echo "::error::Creating the D1 database failed."; jq -r '.errors[]?.message' /tmp/create.json; exit 1; }
+            id=$(jq -r '.result.uuid' /tmp/create.json)
+            echo "Created D1 database $DB_NAME"
+          fi
+          echo "D1_ID=$id" >> "$GITHUB_ENV"
+      - name: Put the database id into the CI copy of wrangler.toml (not committed)
+        working-directory: site/worker
+        run: |
+          sed -i "s/REPLACE_AFTER_CREATING_THE_DATABASE/$D1_ID/" wrangler.toml
+          grep -q "$D1_ID" wrangler.toml
+      - name: Apply migrations
+        working-directory: site/worker
+        run: npx --yes wrangler@4 d1 migrations apply "$DB_NAME" --remote
+      - name: Deploy the Worker on /api/*
+        working-directory: site/worker
+        run: |
+          if ! npx --yes wrangler@4 deploy --route "$DOMAIN/api/*"; then
+            echo "::error::Worker deploy failed. Token needs Account > Workers Scripts > Edit and Zone > Workers Routes > Edit on $DOMAIN (plus Zone > Zone > Read if wrangler cannot find the zone)."
+            exit 1
+          fi
+      - name: Set VISITOR_SALT if the Worker has none
+        working-directory: site/worker
+        run: |
+          if npx --yes wrangler@4 secret list --format json | jq -e 'any(.[]; .name=="VISITOR_SALT")' >/dev/null; then
+            echo "VISITOR_SALT already set, leaving it alone."
+          else
+            salt=$(openssl rand -hex 32)
+            echo "::add-mask::$salt"
+            printf '%s' "$salt" | npx --yes wrangler@4 secret put VISITOR_SALT
+          fi
+      - name: Check /api/lookup answers
+        run: |
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /tmp/out.json -w '%{http_code}' -X POST "https://$DOMAIN/api/lookup" \
+              -H "Content-Type: application/json" --data '{"name":"zz deploy check"}')
+            echo "attempt $i: HTTP $code"
+            if [ "$code" = "200" ] && jq -e '.found == false' /tmp/out.json >/dev/null; then echo "OK: /api/lookup is live"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::/api/lookup did not answer {found:false} with HTTP 200 (last: $code)"; cat /tmp/out.json; exit 1
