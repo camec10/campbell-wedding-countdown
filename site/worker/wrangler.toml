@@ -9,3 +9,8 @@ binding = "DB"
 database_name = "campbell-wedding"
 database_id = "REPLACE_AFTER_CREATING_THE_DATABASE"
 migrations_dir = "migrations"
+
+# Private photo bucket (WS-PH-1); the deploy workflow creates it. No public address: photos are served by the Worker.
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "campbell-wedding-photos"

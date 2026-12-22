@@ -7,6 +7,7 @@ import { loadParty, openStatus, checkAnswers, saveResponse, deadlineSetting, con
 import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
+import { servePhoto, listSlot, SLOT_RE } from "./photos.mjs";
 
 const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" };
 // A JSON response with the security headers.
@@ -90,12 +91,24 @@ async function siteSettingsRoute(request, env) {
   return json({ deadline: label, contactLines: await contactLinesSetting(env.DB) }, 200, { "cache-control": "no-store" });
 }
 
+// GET /api/photos?slot=... and GET /api/photos/<name> (WS-PH-5, WS-PH-6): public and read only; the list is cached for a minute, a picture for good.
+async function photoRoute(request, env, path, url) {
+  if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405, { allow: "GET" });
+  if (path === "/api/photos") {
+    const slot = url.searchParams.get("slot") || "";
+    if (!SLOT_RE.test(slot)) return json({ error: "bad_slot" }, 400);
+    return json({ photos: await listSlot(env.DB, slot) }, 200, { "cache-control": "public, max-age=60" });
+  }
+  return servePhoto(env, path.slice("/api/photos/".length), SECURITY_HEADERS);
+}
+
 // Routes one request (admin pages go to admin.mjs, which checks the Access sign-in first): checks method, origin and body type, then calls the route for its path.
 export async function handle(request, env, now = Math.floor(Date.now() / 1000), deps = {}) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "");
   if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
   if (path === "/api/site-settings") return siteSettingsRoute(request, env);
+  if (path === "/api/photos" || path.startsWith("/api/photos/")) return photoRoute(request, env, path, url);
   const posts = { "/api/lookup": lookupRoute, "/api/rsvp": submitRoute, "/api/rsvp/forget": null };
   const gets = { "/api/rsvp": null, "/api/rsvp/edit": null };
   if (!(path in posts) && !(path in gets)) return json({ error: "not_found" }, 404);
