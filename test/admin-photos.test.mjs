@@ -94,6 +94,7 @@ test("edit alt text and focus, move up and down, delete (WS-PH-8)", async () => 
   assert.equal(loc(res), "/api/admin/photos?done=deleted");
   assert.equal(s.env.PHOTOS.m.size, 1); assert.equal((await listAll(s.env.DB)).length, 1);
   assert.match(await (await s.call("/api/admin/photos")).text(), /data-confirm="Delete this photo/);
+  assert.equal((await (await s.call("/api/admin/photos")).text()).match(/formnovalidate/g).length, 3, "Move and Delete are not blocked by an empty alt field in the browser");
 });
 test("replace keeps the place, alt text and focus, and removes the old picture", async () => {
   const s = await setup();

@@ -22,9 +22,9 @@ export function photosPage({ slots, photos, usage, notice = "", error = "" }) {
 <label>down (0 to 100) <input type="number" name="focus_y" min="0" max="100" value="${p.focus_y}"></label></p>
 <p class="hint">${p.width && p.height ? `${p.width} × ${p.height} px, ` : ""}${mb(p.bytes)} MB. The focus point keeps that part of the picture in view when it is cropped.</p>
 <p><button class="button small" type="submit">Save</button>
-<button class="button small" type="submit" formaction="/api/admin/photos/move" name="dir" value="up"${i === 0 ? " disabled" : ""}>Move up</button>
-<button class="button small" type="submit" formaction="/api/admin/photos/move" name="dir" value="down"${i === list.length - 1 ? " disabled" : ""}>Move down</button>
-<button class="link-button danger" type="submit" formaction="/api/admin/photos/delete" data-confirm="Delete this photo? It is removed from the site for good.">Delete</button></p>
+<button class="button small" type="submit" formaction="/api/admin/photos/move" formnovalidate name="dir" value="up"${i === 0 ? " disabled" : ""}>Move up</button>
+<button class="button small" type="submit" formaction="/api/admin/photos/move" formnovalidate name="dir" value="down"${i === list.length - 1 ? " disabled" : ""}>Move down</button>
+<button class="link-button danger" type="submit" formaction="/api/admin/photos/delete" formnovalidate data-confirm="Delete this photo? It is removed from the site for good.">Delete</button></p>
 </form>
 <form method="post" action="/api/admin/photos/replace" enctype="multipart/form-data" class="admin-form">
 <input type="hidden" name="id" value="${esc(p.id)}">
