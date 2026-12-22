@@ -163,6 +163,9 @@ test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, bold go
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 700/);
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
+  // More room above the line (26 px) than below it (the first event's icon sits 12 px under it).
+  assert.match(css, /\.day-rule \{[^}]*margin: 26px auto 0/);
+  assert.match(css, /\.day-rule \+ \.event \.event-icon \{ margin-top: 12px/);
 });
 
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
