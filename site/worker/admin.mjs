@@ -7,7 +7,7 @@ import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveS
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
-import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, SECTIONS } from "./details.mjs";
+import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS, SECTIONS } from "./details.mjs";
 import { detailsPage } from "./details-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 
