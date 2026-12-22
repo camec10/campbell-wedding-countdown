@@ -13,7 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 // The body of each static page, from content (WS-PG-9).
 const BODIES = { "/": view.home, "/schedule": view.schedule, "/accommodation": view.accommodation, "/wedding-party": view.weddingParty,
   "/attire": view.attire, "/things-to-do": view.thingsToDo, "/faqs": view.faqs };
-const SCRIPTS = { "/": ["/countdown.js"], "/faqs": ["/faqs.js"] };
+const SCRIPTS = { "/": ["/countdown.js", "/carousel.js"], "/faqs": ["/faqs.js"] };
 
 export function build(out = join(here, "dist"), c = content) {
   out = resolve(out);
@@ -47,6 +47,7 @@ export function build(out = join(here, "dist"), c = content) {
   put("style.css", readFileSync(join(here, "src/style.css"), "utf8"));
   put("rsvp.js", readFileSync(join(here, "src/rsvp.js"), "utf8"));
   put("countdown.js", readFileSync(join(here, "src/countdown.js"), "utf8"));
+  put("carousel.js", readFileSync(join(here, "src/carousel.js"), "utf8"));
   put("faqs.js", readFileSync(join(here, "src/faqs.js"), "utf8"));
   put("menu.js", readFileSync(join(here, "src/menu.js"), "utf8"));
   cpSync(join(here, "fonts"), join(out, "fonts"), { recursive: true });

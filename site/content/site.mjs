@@ -5,7 +5,8 @@ export const HOME = {
   place: "Tuscany, Italy",
   // The wedding: July 14, 2027, 5:00 pm in Tuscany (CEST, UTC+2)
   countdownTo: "2027-07-14T15:00:00Z",
-  hero: null, // { src: "/images/hero.jpg", alt: "…" } once Cameron supplies the photo (WS-LK-6)
+  // The Home photo carousel (WS-PG-2): [{ src: "/images/home-1.jpg", alt: "…" }, …] once Cameron supplies the photos (WS-LK-6). Empty = no photo.
+  photos: [],
   loveStory: {
     subtitle: "It all started with a swipe…",
     paragraphs: [
