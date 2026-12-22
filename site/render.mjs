@@ -37,7 +37,7 @@ ${carousel(h.photos || [], h.names)}
 ${paragraphs(story.paragraphs)}</section>` : ""}`;
 }
 
-// Schedule (WS-PG-3): each event has a small black-and-white icon beside its name (WS-PG-13).
+// Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).
 export function schedule(c) {
   if (!c.EVENTS.length) return `<h1 class="page-title">Schedule</h1>\n<p class="coming">The schedule will be posted here soon.</p>`;
   const days = c.EVENTS.map(d => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>

@@ -104,10 +104,10 @@ test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, 
   assert.match(h, /<h3><svg class="event-icon"[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Welcome Pizza Party<\/h3>/);
   assert.match(h, /<h3>Quiet hour<\/h3>/);
   assert.equal(h.includes("<h3>Pool Party</h3>"), true, "the one set to none has no icon");
-  for (const [name, key] of [["Welcome Pizza Party", "pizza"], ["Pool Party", "pool"], ["Cooking Class", "cooking"], ["Villa Check In", "key"], ["Al Fresco Dinner", "dinner"], ["Wedding", "rings"], ["Farewell Brunch", "coffee"]]) assert.equal(iconFor({ name }), key, name);
+  for (const [name, key] of [["Welcome Pizza Party", "pizza"], ["Pool Party", "pool"], ["Cooking Class", "cooking"], ["Villa Check In", "calendar"], ["Al Fresco Dinner", "plate"], ["Wedding", "rings"], ["Farewell Brunch", "coffee"]]) assert.equal(iconFor({ name }), key, name);
   assert.equal(iconFor({ name: "Pool Party", icon: "heart" }), "heart");
   assert.equal(iconFor({ name: "Pool Party", icon: "bogus" }), "pool");
-  assert.deepEqual(ICON_KEYS, ["key", "pizza", "cooking", "pool", "dinner", "rings", "coffee", "cocktail", "music", "cake", "camera", "bus", "plane", "sun", "heart"]);
+  assert.deepEqual(ICON_KEYS, ["calendar", "plate", "key", "pizza", "cooking", "pool", "dinner", "rings", "coffee", "cocktail", "music", "cake", "camera", "bus", "plane", "sun", "heart"]);
   for (const [name, key] of [["Welcome Drinks", "cocktail"], ["Closing Party", "music"], ["Cake Cutting", "cake"], ["Group Photos", "camera"], ["Airport Shuttle", "bus"], ["Pizza Night", "pizza"]]) assert.equal(iconFor({ name }), key, name);
   assert.equal(iconFor({ name: "Quiet hour" }), null);
   for (const k of ICON_KEYS) assert.match(iconSvg(k), /^<svg [^>]*stroke="currentColor"[^>]*>.+<\/svg>$/, k);

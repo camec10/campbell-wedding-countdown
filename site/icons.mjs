@@ -1,6 +1,8 @@
 // Small black-and-white line icons for the Schedule page (WS-PG-3). Drawn for this site (no outside artwork, so no licence to track).
-// Each is the inside of a 24x24 SVG drawn with a round 1.5 stroke in the text colour. Pure, no file access.
+// Each is the inside of a 24x24 SVG drawn with a thin round stroke in the text colour, shown large and centred above the event name. Pure, no file access.
 export const ICONS = {
+  calendar: ["Calendar with a heart", '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 18.5s-3.5-2-3.5-4.2a1.8 1.8 0 0 1 3.5-.6 1.8 1.8 0 0 1 3.5.6c0 2.2-3.5 4.2-3.5 4.2z"/>'],
+  plate: ["Plate with fork and knife", '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="4"/><path d="M3 3v5a1.5 1.5 0 0 0 3 0V3M4.5 9v12M21 21V3c-1.7 1.2-2.5 3.5-2.5 6.5H21"/>'],
   key: ["Key (check in)", '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2.5 2.5M14.5 8.5L17 11"/>'],
   pizza: ["Pizza", '<path d="M3.5 6.5c5.5-3 11.5-3 17 0L12 21.5z"/><circle cx="10" cy="9.5" r="1.2"/><circle cx="14" cy="11" r="1.2"/><circle cx="12" cy="15" r="1"/>'],
   cooking: ["Chef hat (cooking)", '<path d="M7 14a4 4 0 0 1-1-7.8 4 4 0 0 1 6-2.2 4 4 0 0 1 6 2.2 4 4 0 0 1-1 7.8M7 14v6h10v-6M7 17h10"/>'],
@@ -19,8 +21,8 @@ export const ICONS = {
 };
 export const ICON_KEYS = Object.keys(ICONS);
 // Words in an event's name that pick an icon when none is chosen, first match wins.
-const GUESS = [[/pizza/, "pizza"], [/check[ -]?in|arriv/, "key"], [/cook/, "cooking"], [/pool|swim/, "pool"], [/wedding|ceremony|vows/, "rings"],
-  [/brunch|breakfast|coffee/, "coffee"], [/dinner|supper|lunch/, "dinner"], [/cocktail|drinks|aperitivo|toast/, "cocktail"], [/cake/, "cake"],
+const GUESS = [[/pizza/, "pizza"], [/check[ -]?in|arriv/, "calendar"], [/cook/, "cooking"], [/pool|swim/, "pool"], [/wedding|ceremony|vows/, "rings"],
+  [/brunch|breakfast|coffee/, "coffee"], [/dinner|supper|lunch/, "plate"], [/cocktail|drinks|aperitivo|toast/, "cocktail"], [/cake/, "cake"],
   [/photo/, "camera"], [/shuttle|bus|transfer/, "bus"], [/depart|flight|farewell/, "plane"], [/party|dance|music|reception/, "music"]];
 // The icon key to show for an event: its chosen one, none for "none", else a guess from the name (null when nothing fits).
 export function iconFor(e) {
@@ -30,4 +32,4 @@ export function iconFor(e) {
   return GUESS.find(([re]) => re.test(name))?.[1] ?? null;
 }
 // The inline SVG for an icon key, or "" for none. Decorative: hidden from screen readers.
-export const iconSvg = key => ICONS[key] ? `<svg class="event-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[key][1]}</svg>` : "";
+export const iconSvg = key => ICONS[key] ? `<svg class="event-icon" viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[key][1]}</svg>` : "";
