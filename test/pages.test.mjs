@@ -165,6 +165,10 @@ test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, regular
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
   // The line sits snug under the date, with more room below it than above (the first event's icon sits 12 px under it).
   assert.match(css, /\.day-rule \{[^}]*margin: 0 auto;/);
+  // Nearly the full text width on a phone (330 px on a 390 px screen), never wider than 340 px.
+  assert.match(css, /\.day-rule \{[^}]*width: 100%; max-width: 340px/);
+  assert.match(h, /<svg class="day-rule" viewBox="0 0 330 32"/);
+  assert.match(h, /<rect x="32\.8" y="15\.3" width="264\.4" height="1\.4"/); // the thin line is 1.4 px, never under 1 px
   assert.match(css, /\.day-rule \+ \.event \.event-icon \{ margin-top: 12px/);
 });
 
