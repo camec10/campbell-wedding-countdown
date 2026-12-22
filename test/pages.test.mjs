@@ -168,7 +168,7 @@ test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, 
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
   const h = view.accommodation(SAMPLE);
-  assert.match(h, /<h2 class="section-title">Villa Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong">The Test Villa<\/p>/);
+  assert.match(h, /<h2 class="section-title">Villa Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong cinzel-line">The Test Villa<\/p>/);
   assert.match(h, /<!--photos:accommodation:the-test-villa-->/);
   assert.match(fillPhotos(h, { "accommodation:the-test-villa": [{ src: "/api/photos/v.jpg", alt: "The villa", focus: { x: 50, y: 50 } }] }), /<img class="villa-photo fx-50 fy-50" src="\/api\/photos\/v\.jpg" alt="The villa" loading="lazy">/);
   assert.doesNotMatch(fillPhotos(h, {}), /<img|<!--photos/);
