@@ -19,7 +19,7 @@ export function build(out = join(here, "dist"), c = content) {
   mkdirSync(out, { recursive: true });
   const put = (rel, text) => { mkdirSync(dirname(join(out, rel)), { recursive: true }); writeFileSync(join(out, rel), text); };
 
-  // The Schedule, Guest Accommodation and Wedding Party pages and the calendar files are not built: the Worker serves them
+  // The Schedule, Guest Accommodation and Wedding Party pages are not built: the Worker serves them
   // from the details saved in the admin page (WS-AD-7), so no addresses or names are in the repository (WS-INV-3).
   for (const p of PAGES.filter(p => p.path in BODIES || p.path === "/rsvp")) put(p.file, p.path === "/rsvp"
     ? layout({ title: p.title, current: p.path, body: lookupStep() })
