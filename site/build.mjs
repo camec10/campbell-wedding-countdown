@@ -33,6 +33,10 @@ export function build(out = join(here, "dist")) {
   Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+/*.css
+  Cache-Control: no-cache
+/*.js
+  Cache-Control: no-cache
 `);
   put("js-flag.js", 'document.documentElement.classList.add("js");\n');
   put("style.css", readFileSync(join(here, "src/style.css"), "utf8"));
