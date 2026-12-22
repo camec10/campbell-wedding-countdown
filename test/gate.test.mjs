@@ -175,11 +175,14 @@ test("WS-GT-7: pages answer noindex and the security headers, and a POST must co
   assert.match(r.headers.get("x-robots-tag"), /noindex/);
   assert.equal((await s.call("/api/unlock", { method: "POST", data: { passcode: PASSCODE }, headers: { origin: "https://evil.test" } })).status, 403);
   assert.equal((await s.call("/api/unlock")).status, 405);
+  assert.match(await r.text(), /<input id="passcode" name="passcode" type="password"/);
+  const admin = await (await s.call("/api/admin/passcode", { headers: { "cf-access-jwt-assertion": s.token } })).text();
+  assert.match(admin, /<input id="passcode" name="passcode" type="text"/, "the admin box shows what is typed");
   const bare = await handleSite(new Request(ORIGIN + "/api/unlock", { method: "POST", body: PASSCODE, headers: { origin: ORIGIN, "content-type": "text/plain" } }), s.env, NOW, {});
   assert.equal(bare.status, 403);
 });
 
-test("WS-GT-8: the site stays closed when the Worker has no database or secret", async () => {
+test("WS-GT-1: the site stays closed when the Worker has no database or secret", async () => {
   const r = await handleSite(new Request(ORIGIN + "/"), {}, NOW, { origin: async () => new Response("leak") });
   assert.equal(r.status, 503);
   assert.notEqual(await r.text(), "leak");
