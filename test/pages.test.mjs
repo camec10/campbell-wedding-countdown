@@ -112,6 +112,8 @@ test("WS-PG-2: the carousel is a continuous looping strip with previous, next an
   assert.doesNotMatch(js, /setInterval|touchend|\.fade|\.active/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.js \.slides \{[^}]*display: flex[^}]*overflow-x: auto[^}]*scrollbar-width: none/);
+  assert.match(css, /\.js \.slides \{[^}]*gap: 0[;\s]/); // photos touch: no space between them
+  assert.doesNotMatch(css, /\.js \.slides \{[^}]*gap: [1-9]/);
   assert.match(css, /\.js \.slides \.slide-photo \{ height: var\(--strip-h\)/);
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
 });
