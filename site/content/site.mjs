@@ -3,8 +3,8 @@ export const HOME = {
   names: ["Jenna", "Cameron"],
   dates: "July 12–15, 2027",
   place: "Tuscany, Italy",
-  // Start of the celebration: July 12, 2027, 5:00 pm in Tuscany (CEST, UTC+2).
-  countdownTo: "2027-07-12T15:00:00Z",
+  // The wedding: July 14, 2027, 5:00 pm in Tuscany (CEST, UTC+2)
+  countdownTo: "2027-07-14T15:00:00Z",
   hero: null, // { src: "/images/hero.jpg", alt: "…" } once Cameron supplies the photo (WS-LK-6)
   loveStory: {
     subtitle: "It all started with a swipe…",
