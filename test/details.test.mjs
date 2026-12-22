@@ -135,3 +135,20 @@ test("WS-INV-3/WS-PG-9: the schedule, addresses, accommodation and wedding party
   for (const f of ["events.mjs", "accommodation.mjs", "wedding-party.mjs"]) assert.ok(!files.includes(f), f);
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /Via di Villa|EVENTS|WEDDING_PARTY|ACCOMMODATION/, f);
 });
+
+test("WS-AD-7: a full schedule (60 long events) and a large import are accepted, not cut off by the form size limit", async () => {
+  const s = await setup();
+  const long = "x".repeat(120);
+  const data = {};
+  for (let n = 0; n < 60; n++) Object.assign(data, { [`${n}_name`]: `Event ${n} ${long}`.slice(0, 120), [`${n}_date`]: "2030-06-01", [`${n}_time`]: `${String(n % 24).padStart(2, "0")}:00`,
+    [`${n}_venue`]: long, [`${n}_address`]: "a".repeat(250), [`${n}_mapUrl`]: `https://maps.example.com/${"m".repeat(450)}`, [`${n}_attire`]: "b".repeat(300), [`${n}_notes`]: "c".repeat(1000) });
+  assert.ok(new URLSearchParams(data).toString().length > 20000);
+  const r1 = await s.admin("/api/admin/details/events", { method: "POST", data });
+  assert.equal(r1.status, 303, (await r1.text()).match(/form-error[^>]*>([^<]*)/)?.[1]);
+  assert.equal((await loadDetails(s.db)).events.length, 60);
+  const json = JSON.stringify({ events: [], party: Array.from({ length: 40 }, (_, i) => ({ name: `P${i}`, role: "r".repeat(100) })), accommodation: [] });
+  const big = JSON.stringify({ events: (await loadDetails(s.db)).events.slice(0, 40) });
+  assert.ok(big.length > 20000 && big.length < 100000);
+  assert.equal((await s.admin("/api/admin/details/import", { method: "POST", data: { json: big } })).status, 303);
+  assert.equal((await s.admin("/api/admin/details/import", { method: "POST", data: { json } })).status, 303);
+});
