@@ -63,10 +63,11 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
   assert.match(css, /@media \(max-width: 899px\)/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(css, /@keyframes/);
-  // The only transition is the menu panel sliding in (WS-LK-4), switched off by reduced motion.
+  // The only transitions are the menu panel sliding in (WS-LK-4) and the Home photo fade (WS-PG-2), switched off by reduced motion.
   const transitions = css.match(/transition:[^;]*;/g).filter(t => !/none/.test(t));
-  assert.equal(transitions.length, 2);
-  assert.ok(transitions.every(t => /transform/.test(t)));
+  assert.equal(transitions.length, 4);
+  assert.equal(transitions.filter(t => /transform/.test(t)).length, 2);
+  assert.equal(transitions.filter(t => /opacity/.test(t)).length, 2);
   assert.match(css, /translateX\(100%\)/);
   assert.match(html, /class="menu-close"[^>]*aria-label="Close menu"/);
   const js = read("menu.js");
