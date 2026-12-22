@@ -50,11 +50,11 @@ test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files
   for (const f of [...BUILT.map(p => p.file), "404.html", "style.css", "menu.js"])
     assert.doesNotMatch(read(f).replace(/<a [^>]*href="https?:[^"]*" target="_blank" rel="noopener">/g, ""), /(src|href)=["']https?:|url\(["']?https?:|@import/i, f); // only links a guest clicks may leave the site (WS-INV-6)
   const files = [...css.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)].map(m => m[1]);
-  assert.equal(files.length, 4); // Pinyon Script for the cursive parts and Cinzel (three weights) for everything else (WS-LK-2)
+  assert.equal(files.length, 7); // Pinyon Script (cursive), Cinzel (three weights, headings and labels) and Cormorant Garamond (500, 500 italic, 700; paragraphs) (WS-LK-2)
   for (const f of files) assert.ok(existsSync(join(out, f)), f);
   assert.match(css, /--script:[^;]*cursive/);
   assert.match(css, /--serif:[^;]*serif/);
-  assert.match(css, /font: 400 16px\/1\.6 var\(--serif\)/);
+  assert.match(css, /font: 500 20px\/1\.55 var\(--body\)/); // body paragraphs (WS-LK-2)
   assert.ok(readdirSync(join(out, "fonts")).filter(f => f.startsWith("LICENSE")).length >= 2);
 });
 
@@ -142,9 +142,12 @@ test("WS-PG-15: the menu script adds a Vendors link after Things To Do only when
   assert.equal(no.list.kids.length, 3);
 });
 
-test("WS-LK-2: typed text and the admin pages stay in a plain serif, not Cinzel", () => {
+test("WS-LK-2: paragraphs and typed text use Cormorant Garamond; the admin pages stay in a plain serif", () => {
   const css = read("style.css");
+  assert.match(css, /--body: "Cormorant Garamond"/);
+  assert.match(css, /body \{[^}]*font: 500 20px\/1\.55 var\(--body\)/);
   assert.match(css, /--plain: Georgia/);
-  assert.match(css, /input:not\(#_\), textarea:not\(#_\), select:not\(#_\) \{ font-family: var\(--plain\)/);
-  assert.match(css, /main:has\(\.admin-bar\)[^{]*\{[^}]*--serif: var\(--plain\)/);
+  assert.match(css, /input:not\(#_\), textarea:not\(#_\), select:not\(#_\) \{ font-family: var\(--body\)/);
+  assert.match(css, /main:has\(\.admin-bar\)[^{]*\{[^}]*--body: var\(--plain\)/);
+  assert.match(css, /\.subtitle, \.region \{ font-style: italic/);
 });
