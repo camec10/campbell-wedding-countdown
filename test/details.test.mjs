@@ -64,7 +64,7 @@ test("WS-AD-7: the admin screen saves each section, shows errors with what was t
   assert.equal((await s.call("/api/admin/details")).status, 401);
   assert.equal((await s.call("/api/admin/details/events", { method: "POST", data: {} })).status, 401);
   const page = await (await s.admin("/api/admin/details")).text();
-  for (const t of ["Schedule", "Guest Accommodation", "Paste all details at once"]) assert.match(page, new RegExp(t));
+  for (const t of ["Schedule", "Guest Accommodation", "Mass update"]) assert.match(page, new RegExp(t));
   assert.doesNotMatch(page, /Wedding Party/, "the party editor is hidden while the switch is off (WS-PG-12)");
   const form = { "0_name": "Dinner <b>x</b>", "0_date": "2030-06-01", "0_time": "19:00", "0_venue": "Hall" };
   const bad = await s.admin("/api/admin/details/events", { method: "POST", data: { ...form, "0_date": "soon" } });
@@ -85,7 +85,7 @@ test("WS-AD-7: pasting all details checks everything first and saves nothing whe
   const db = makeDb();
   const good = { events: [EV], accommodation: [{ heading: "House", name: "The Villa", url: "https://villa.example.com" }], party: [{ name: "A", role: "Bride" }] };
   assert.match((await importDetails(db, "nope")).error, /valid JSON/);
-  assert.match((await importDetails(db, JSON.stringify({ ...good, party: [{ name: "A" }] }), sectionsFor(true))).error, /party/);
+  assert.match((await importDetails(db, JSON.stringify({ ...good, party: [{ name: "A" }] }), sectionsFor(true))).error, /Wedding Party/);
   assert.deepEqual(Object.values(await loadDetails(db)).flat(), []);
   assert.ok((await importDetails(db, JSON.stringify(good), sectionsFor(true))).ok);
   const saved = await loadDetails(db);
@@ -284,4 +284,89 @@ test("WS-AD-7: there are no blank rows; Add row shows one more, keeps what was t
   for (let n = 0; n < 10; n++) Object.assign(full, { [`${n}_heading`]: `H${n}`, [`${n}_name`]: `V${n}` });
   const atLimit = await (await s.admin("/api/admin/details/accommodation", { method: "POST", data: { ...full, extra: "0", add: "1" } })).text();
   assert.doesNotMatch(atLimit.slice(atLimit.indexOf('id="d-accommodation"'), atLimit.indexOf('id="d-attire"')), /Add row/, "no Add row at the limit");
+});
+
+// ---- Mass update (WS-AD-9) ----
+import { buildPrompt, parsePayload, extractJson, diffSections, samplePayload } from "../site/worker/mass-update.mjs";
+
+test("WS-AD-9: the prompt holds the saved details as the sample, the format rules and limits, and asks for JSON only", async () => {
+  const db = makeDb();
+  await importDetails(db, JSON.stringify({ ...TEXT, events: [EV], party: [{ name: "Alex", role: "Bride" }] }), sectionsFor(true));
+  const details = await loadDetails(db);
+  const prompt = buildPrompt(details, sectionsFor(true));
+  assert.doesNotMatch(buildPrompt(details), /Wedding Party/, "the Wedding Party is left out while its switch is off");
+  assert.ok(!("party" in samplePayload(details)));
+  assert.match(prompt, /Reply with ONLY the updated JSON/);
+  assert.match(prompt, /A list you leave out stays exactly as it is/);
+  assert.match(prompt, /REPLACES the saved one completely/);
+  for (const t of ["Home: Love Story", "Schedule", "Guest Accommodation", "Wedding Party", "Wedding Attire", "Things To Do", "FAQs"]) assert.match(prompt, new RegExp(t));
+  assert.match(prompt, /at most 60 rows/); assert.match(prompt, /"answer": Answer[^\n]*at most 4000 characters/);
+  const json = JSON.parse(prompt.slice(prompt.indexOf("{\n  \"story\"")));
+  assert.deepEqual(json, samplePayload(details, sectionsFor(true)));
+  assert.equal(json.faqs[0].id, "dress-code");
+  assert.equal(json.events[0].name, "Welcome Drinks");
+  assert.ok(!("id" in json.events[0]), "event ids are made again from the date and name");
+  assert.doesNotMatch(prompt, /passcode_hash|rsvp_deadline|dietary|contact_lines/);
+});
+
+test("WS-AD-9: a reply in a code block, or with a little text around it, is accepted; lists it leaves out are untouched", () => {
+  const payload = { party: [{ name: "A", role: "r" }] };
+  for (const text of [JSON.stringify(payload), "```json\n" + JSON.stringify(payload, null, 2) + "\n```", "Here you go:\n```\n" + JSON.stringify(payload) + "\n```\nHope that helps!", "Sure! " + JSON.stringify(payload) + " Done."]) {
+    const res = parsePayload(text, sectionsFor(true));
+    assert.deepEqual(Object.keys(res.sections), ["party"], text);
+    assert.equal(res.sections.party[0].id, "a");
+  }
+  assert.equal(extractJson("  {\"a\":1} "), '{"a":1}');
+  for (const [text, re] of [["nope", /valid JSON/], ["[]", /Expected an object/], ['{"nothing": []}', /Unknown section/], ["{}", /Nothing to update/], ['{"events":[{"name":"x"}]}', /Schedule: Row 1/]])
+    assert.match(parsePayload(text, sectionsFor(true)).error, re, text);
+  assert.match(parsePayload(JSON.stringify({ party: [] })).error, /Unknown section: party/, "party is refused while its switch is off");
+});
+
+test("WS-AD-9: the preview lists what is added, changed and removed per section before anything is saved; the confirm step saves it", async () => {
+  const s = await setup();
+  await importDetails(s.db, JSON.stringify({ ...TEXT, events: [EV, { ...EV, name: "Dinner", time: "20:00" }], accommodation: [{ heading: "HA", name: "A" }, { heading: "HB", name: "B" }] }));
+  const before = await loadDetails(s.db);
+  const reply = "```json\n" + JSON.stringify({ events: [{ ...EV, venue: "New Hall" }, { ...EV, name: "Brunch", date: "2030-06-02", time: "09:00" }], accommodation: [{ heading: "HA", name: "A" }],
+    faqs: before.faqs.map(f => ({ ...f })), things: [] }) + "\n```";
+  const res = await s.admin("/api/admin/details/import/preview", { method: "POST", data: { json: reply } });
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.match(html, /Nothing is saved yet/);
+  assert.match(html, /<h2>Schedule<\/h2>[\s\S]*Added: Brunch \(2030-06-02 09:00\)[\s\S]*Changed: Welcome Drinks \(2030-06-01 17:00\)[\s\S]*Removed: Dinner \(2030-06-01 20:00\)/);
+  assert.match(html, /<h2>Guest Accommodation<\/h2>[\s\S]*Removed: HB[\s\S]*1 row unchanged/);
+  assert.match(html, /<h2>FAQs<\/h2>\s*<p class="hint">No change \(3 rows\)/);
+  assert.match(html, /<h2>Things To Do<\/h2>[\s\S]*Removed: Testville; Sample/);
+  assert.doesNotMatch(html, /<h2>(Wedding Attire|Home: Love Story)<\/h2>/, "sections the reply leaves out are not listed");
+  assert.deepEqual(await loadDetails(s.db), before, "the preview saves nothing");
+  const json = html.match(/name="json" value="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  assert.equal((await s.admin("/api/admin/details/import", { method: "POST", data: { json } })).status, 303);
+  const after = await loadDetails(s.db);
+  assert.deepEqual(after.accommodation.map(p => p.name), ["A"]);
+  assert.deepEqual(after.things, []);
+  assert.deepEqual(after.attire, before.attire, "a list the reply left out is unchanged");
+  assert.equal(after.events.length, 2);
+  const bad = await s.admin("/api/admin/details/import/preview", { method: "POST", data: { json: '{"accommodation":[{"name":"x"}]}' } });
+  assert.equal(bad.status, 400);
+  assert.match(await bad.text(), /Guest Accommodation: Row 1/);
+  const same = await (await s.admin("/api/admin/details/import/preview", { method: "POST", data: { json: JSON.stringify({ accommodation: after.accommodation }) } })).text();
+  assert.match(same, /The reply changes nothing/);
+  assert.doesNotMatch(same, /Save these changes/);
+});
+
+test("WS-AD-9: the prompt page needs the Access sign-in, shows the prompt in a box with a Copy button the script reveals, and carries no guest data", async () => {
+  const s = await setup();
+  assert.equal((await s.call("/api/admin/details/prompt")).status, 401);
+  assert.equal((await s.call("/api/admin/details/import/preview", { method: "POST", data: { json: "{}" } })).status, 401);
+  await s.admin("/api/admin/settings", { method: "POST", data: { deadline: "2030-01-01", contact: "Sam Example 555-0123" } });
+  const res = await s.admin("/api/admin/details/prompt");
+  assert.equal(res.status, 200);
+  const html = await res.text();
+  assert.doesNotMatch(html, /555-0123|Sam Example|2030-01-01/, "contact lines and the deadline are not in the prompt");
+  assert.doesNotMatch(html, /[0-9a-f]{40,}/, "no passcode hash");
+  assert.match(html, /<textarea id="prompt-text" rows="24" readonly>[\s\S]*Reply with ONLY the updated JSON/);
+  assert.match(html, /<button class="button" type="button" data-copy="prompt-text" hidden>/);
+  assert.match(html, /no guest list, RSVPs, contact lines or passcode/);
+  const js = await (await s.admin("/api/admin/admin.js")).text();
+  assert.match(js, /data-copy/); assert.match(js, /clipboard/);
+  assert.doesNotMatch(js, /eval\(|innerHTML/);
 });

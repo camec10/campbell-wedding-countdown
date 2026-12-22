@@ -49,13 +49,45 @@ export function detailsPage({ lists, notice = "", error = "", typed = null, impo
 ${bar("details")}
 ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
 <p class="hint">These pages are shown to guests after the passcode. They live only in the site’s database, not in the public code.</p>
-${sections}
-<section class="admin-add" aria-labelledby="d-import">
-<h2 id="d-import">Paste all details at once</h2>
-<p class="hint">For the first load: paste the JSON text you were given (events and accommodation${shownSections.includes("party") ? " and party" : ""}). It replaces every section it contains; nothing changes if any part is wrong.</p>
-<form method="post" action="/api/admin/details/import" class="admin-form">
-<p><label for="import-text">JSON</label><br><textarea id="import-text" name="json" rows="8" maxlength="100000" required>${esc(importText)}</textarea></p>
-<p><button class="button" type="submit">Import</button></p>
+<section class="admin-add" aria-labelledby="d-mass">
+<h2 id="d-mass">Mass update</h2>
+<p class="hint">Change many things at once with an AI assistant: <a href="/api/admin/details/prompt">get a ready-made prompt</a> with today’s details inside, tell your assistant what to change, then paste its reply here. You see what will change before anything is saved. Lists left out of the reply stay as they are.</p>
+<form method="post" action="/api/admin/details/import/preview" class="admin-form">
+<p><label for="import-text">Reply from your assistant (JSON)</label><br><textarea id="import-text" name="json" rows="8" maxlength="300000" required>${esc(importText)}</textarea></p>
+<p><button class="button" type="submit">Preview changes</button></p>
 </form>
-</section>`;
+</section>
+<h2>Edit by hand</h2>
+${sections}
+`;
+}
+
+
+// The page with the prompt to copy into an AI assistant.
+export function promptPage({ prompt }) {
+  return `<h1 class="page-title">Mass update prompt</h1>
+${bar("details")}
+<p class="hint">Copy this whole text into your AI assistant, add the changes you want at the end, and paste its reply back on the <a href="/api/admin/details">Site details</a> page. It holds only the details listed there (schedule, addresses, accommodation, wedding party, page text): no guest list, RSVPs, contact lines or passcode. It will be shared with the assistant you paste it into.</p>
+<p><button class="button" type="button" data-copy="prompt-text" hidden>Copy the prompt</button></p>
+<p><label for="prompt-text" class="sr-only">Prompt</label><textarea id="prompt-text" rows="24" readonly>${esc(prompt)}</textarea></p>
+<p><a href="/api/admin/details">Back to Site details</a></p>`;
+}
+
+const list = (title, items) => items.length ? `<li>${title}: ${items.map(esc).join("; ")}</li>` : "";
+// What a pasted reply would change, with a button to save it. `json` is the checked payload, sent back on confirm.
+export function previewPage({ diffs, json, titles }) {
+  const blocks = Object.entries(diffs).map(([section, d]) => {
+    const none = !d.added.length && !d.removed.length && !d.changed.length && !d.reordered;
+    return `<section class="admin-add"><h2>${esc(titles[section])}</h2>
+${none ? `<p class="hint">No change (${d.same} row${d.same === 1 ? "" : "s"}).</p>` : `<ul>${list("Added", d.added)}${list("Changed", d.changed)}${list("Removed", d.removed)}${d.reordered ? "<li>The order changes.</li>" : ""}${d.same ? `<li>${d.same} row${d.same === 1 ? "" : "s"} unchanged.</li>` : ""}</ul>`}</section>`;
+  }).join("\n");
+  const nothing = Object.values(diffs).every(d => !d.added.length && !d.removed.length && !d.changed.length && !d.reordered);
+  return `<h1 class="page-title">Check the changes</h1>
+${bar("details")}
+<p class="hint">Nothing is saved yet. Lists not mentioned in the reply stay as they are.</p>
+${blocks}
+${nothing ? `<p class="notice">The reply changes nothing.</p>` : `<form method="post" action="/api/admin/details/import" class="admin-form">
+<input type="hidden" name="json" value="${esc(json)}">
+<p><button class="button" type="submit">Save these changes</button> <a href="/api/admin/details">Cancel</a></p>
+</form>`}`;
 }

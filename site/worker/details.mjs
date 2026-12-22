@@ -112,21 +112,13 @@ export async function saveSection(db, section, list) {
   await db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(KEYS[section], JSON.stringify(list)).run();
 }
 
-// Imports a pasted JSON text { events?, accommodation?, party? }. Every section given is checked first; nothing is saved when any is wrong.
+// Saves a pasted payload (see mass-update.mjs). Every section given is checked first; nothing is saved when any is wrong.
 export async function importDetails(db, text, sections = SECTIONS) {
-  let data;
-  try { data = JSON.parse(text); } catch { return { error: "That isn’t valid JSON. Paste the whole text you were given." }; }
-  if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Expected an object with events, accommodation and party lists." };
-  const clean = {};
-  for (const section of sections) {
-    if (!(section in data)) continue;
-    const res = cleanSection(section, data[section]);
-    if (res.error) return { error: `${section}: ${res.error}` };
-    clean[section] = res.list;
-  }
-  if (!Object.keys(clean).length) return { error: "Nothing to import: expected events, accommodation or party." };
-  for (const [section, list] of Object.entries(clean)) await saveSection(db, section, list);
-  return { ok: true, sections: Object.keys(clean) };
+  const { parsePayload } = await import("./mass-update.mjs");
+  const parsed = parsePayload(text, sections);
+  if (parsed.error) return parsed;
+  for (const [section, list] of Object.entries(parsed.sections)) await saveSection(db, section, list);
+  return { ok: true, sections: Object.keys(parsed.sections) };
 }
 
 // ---- Turning saved rows into what the page renderers expect (the same shapes as the sample content) ----
