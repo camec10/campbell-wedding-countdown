@@ -316,6 +316,7 @@ test("WS-AD-9: a reply in a code block, or with a little text around it, is acce
     assert.deepEqual(Object.keys(res.sections), ["party"], text);
     assert.equal(res.sections.party[0].id, "a");
   }
+  assert.match(parsePayload("x".repeat(300001)).error, /too long/, "a reply over 300,000 characters is refused");
   assert.equal(extractJson("  {\"a\":1} "), '{"a":1}');
   for (const [text, re] of [["nope", /valid JSON/], ["[]", /Expected an object/], ['{"nothing": []}', /Unknown section/], ["{}", /Nothing to update/], ['{"events":[{"name":"x"}]}', /Schedule: Row 1/]])
     assert.match(parsePayload(text, sectionsFor(true)).error, re, text);

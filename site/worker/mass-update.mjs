@@ -2,6 +2,8 @@
 // Pure helpers. Nothing here reads or writes guests, RSVPs, contact lines or the passcode, so none of that can reach the prompt.
 import { KEYS, FIELDS, LIMITS, ID_FROM, SECTIONS, cleanSection } from "./details.mjs";
 
+// The longest reply accepted, in characters (the same as the box on the page).
+export const REPLY_MAX = 300000;
 export const SECTION_TITLES = { story: "Home: Love Story", events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", attire: "Wedding Attire", things: "Things To Do", faqs: "FAQs" };
 export const SECTION_ORDER = ["story", "events", "accommodation", "party", "attire", "things", "faqs"];
 const KINDS = { date: "a date like 2027-07-12", time: "24-hour time like 17:00", url: "empty or a link starting with https://", long: "text; a blank line (\\n\\n) starts a new paragraph" };
@@ -53,6 +55,7 @@ export function extractJson(text) {
 
 // Checks a pasted payload. Returns { sections: { name: cleanedList } } or { error }. Sections it does not mention are not touched.
 export function parsePayload(text, shown = SECTIONS) {
+  if (String(text ?? "").length > REPLY_MAX) return { error: `That reply is too long (more than ${REPLY_MAX.toLocaleString("en-US")} characters). Ask your assistant for only the lists that change.` };
   let data;
   try { data = JSON.parse(extractJson(text)); } catch { return { error: "That isn’t valid JSON. Paste the whole reply from your assistant." }; }
   if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Expected an object with lists such as events, faqs and party." };
