@@ -267,7 +267,8 @@ test("WS-RS-12: JSON submit works, and unknown routes and methods are refused", 
   assert.equal((await handle(req("/api/rsvp", { cookie, type: "application/json", body: "[1]" }), e.env, NOW)).status, 400);
   assert.equal((await handle(req("/api/rsvp", { method: "PUT", cookie, body: "x" }), e.env, NOW)).status, 405);
   assert.equal((await handle(req("/api/rsvp/edit", { cookie, body: "" }), e.env, NOW)).status, 405);
-  assert.equal((await handle(req("/api/admin", { method: "GET", origin: null }), e.env, NOW)).status, 404);
+  assert.equal((await handle(req("/api/elsewhere", { method: "GET", origin: null }), e.env, NOW)).status, 404);
+  assert.equal((await handle(req("/api/admin", { method: "GET", origin: null }), e.env, NOW)).status, 503); // admin exists (WS-AD-5) but stays closed until Access is set up
   assert.equal((await handle(req("/api/rsvp", { method: "GET", origin: null }), { DB: e.db }, NOW)).status, 503);
 });
 
