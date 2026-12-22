@@ -149,6 +149,30 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
+test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, regular-weight gold dates, no lines between events", () => {
+  const h = view.schedule(SAMPLE);
+  const days = (h.match(/<h2 class="day-title">/g) || []).length;
+  assert.ok(days >= 1);
+  assert.equal((h.match(/<svg class="day-rule"[^>]*aria-hidden="true"/g) || []).length, days);
+  assert.match(h, /<\/h2>\n<svg class="day-rule"/);
+  // Jenna's design: a line with a fleur-de-lis at each end (two mirrored ends, each with a collar of two rounded bands); the gradient is defined once.
+  assert.equal((h.match(/<rect x="672"/g) || []).length, 2 * days);
+  assert.equal((h.match(/<rect x="765"/g) || []).length, 2 * days);
+  assert.equal((h.match(/id="day-gold"/g) || []).length, 1);
+  assert.doesNotMatch(h, /<image|href=/);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  assert.doesNotMatch(css, /\.event \{[^}]*border/);
+  // The line sits snug under the date, with more room below it than above (the first event's icon sits about 20 px under the line's box: 8 px of event padding plus the 12 px icon margin).
+  assert.match(css, /\.day-rule \{[^}]*margin: 0 auto;/);
+  // Nearly the full text width on a phone (330 px on a 390 px screen), never wider than 340 px.
+  assert.match(css, /\.day-rule \{[^}]*width: 100%; max-width: 340px/);
+  assert.match(h, /<svg class="day-rule" viewBox="0 0 330 32"/);
+  assert.match(h, /<rect x="32\.8" y="15\.3" width="264\.4" height="1\.4"/); // the thin line is 1.4 px, never under 1 px
+  assert.match(css, /\.day-rule \+ \.event \.event-icon \{ margin-top: 12px/);
+  assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
+});
+
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
   const ev = (name, icon) => ({ id: name, name, time: "5:00 pm", ...(icon ? { icon } : {}) });
   const h = view.schedule({ EVENTS: [{ day: "Day", items: [ev("Welcome Pizza Party"), ev("Pool Party"), ev("Quiet hour"), ev("Pool Party", "none"), ev("Quiet hour", "cake")] }] });

@@ -158,13 +158,16 @@ fieldset.guest label { margin-right: 24px; }
 .countdown .cd-n { font-size: clamp(1.5rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
+.day-title { color: #946D14; font-weight: 400; margin-bottom: 0; }
+.day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
+.day-rule + .event .event-icon { margin-top: 12px; }
 .story { max-width: 700px; margin: 32px auto 0; }
 .subtitle { font-style: italic; }
 .strong { font-weight: 700; }
 .cinzel-line { font-family: var(--serif); font-size: 1rem; } /* the Villa name and address (WS-LK-2) */
 .attire-title { font: 700 clamp(1.25rem, 5.4vw, 1.9rem)/1.3 var(--serif); letter-spacing: .02em; text-wrap: balance; overflow-wrap: break-word; } /* attire event titles: bold Cinzel, wraps evenly on a phone (WS-LK-2) */
 .event, .block, .answer, .places li { max-width: 640px; margin-left: auto; margin-right: auto; }
-.event { border-top: 1px solid var(--ink); padding: 8px 0 16px; }
+.event { padding: 8px 0 20px; }
 .event h3 { font: 700 1.05rem/1.4 var(--serif); margin: 12px 0 4px; }
 .event-icon { display: block; margin: 32px auto 12px; }
 .event p, .block p { margin: 0 0 8px; }
