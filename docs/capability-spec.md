@@ -235,7 +235,7 @@ Added Dec 22 (Cameron and Jenna: “password protect the site for all guests, si
 | WS-GT-5 | Stored safely | The passcode is saved only as a salted SHA-256 hash with a random salt, plus a version number and the change time, in the `settings` table; it is never shown again, logged or written to Git. Saving a new passcode raises the version, which signs every guest out until they enter the new one |
 | WS-GT-6 | Admin screen | `GET`/`POST /api/admin/passcode` (a “Passcode” link in the admin bar) says whether a passcode is set and when it changed, and takes a new one of 4 to 64 characters with no control characters; a bad one is refused and nothing changes. There is no way to turn the passcode off |
 | WS-GT-7 | Same safety rules | Every gate page and answer carries the security headers (WS-SC-2) and `noindex`; the passcode is typed into a password field and never put in an address or a page |
-| WS-GT-8 | Content in the repository | The passcode does not hide the repository: the page text, schedule and addresses in `site/content/` are public in Git and its history (WS-PG-9). Cameron decided (Dec 22) how to treat this; the passcode protects the live site only |
+| WS-GT-8 | Content in the repository | The passcode does not hide the repository: the page text, schedule and addresses in `site/content/` are public in Git and its history (WS-PG-9). Cameron decided (Dec 22) to keep the repository public for now and to move addresses, the schedule and guests into the admin page in later steps; until then the passcode protects the live site only |
 
 ### Checks
 
