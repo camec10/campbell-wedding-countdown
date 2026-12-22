@@ -156,10 +156,10 @@ The website is not a widget: it is not on the approved widget list, INV-2 does n
 | WS-LK-1 | Palette | White ground (#FFFFFF), dark gray text and accents (#3E3E3E), and no other accent color except two status colors used only for form state: deep red #A3283C for the required-field asterisk and error messages, and green #2E7D5B for the “Will Attend” check mark (both reach 4.5:1 on white, WS-LK-5). The RSVP and other buttons are filled dark gray with white text, square corners, small radius |
 | WS-LK-2 | Type | Headings, the couple’s names and the date in a cursive script, large (names about 110px on desktop); body in a classic serif at 16px with 1.6 line height. Both open-licensed lookalikes of Zola’s fonts, self-hosted, with a readable fallback if they fail |
 | WS-LK-3 | Layout | Centered column, generous white space. A site title in script at the top, the nav row under it, a thin rule under the nav, a footer with a short line and no Zola mention |
-| WS-LK-4 | Responsive | Works from 320px to desktop with no sideways scrolling; below the desktop breakpoint the nav becomes a menu button |
+| WS-LK-4 | Responsive | Works from 320px to desktop with no sideways scrolling; below the desktop breakpoint (900px) the nav becomes a hamburger button at the top right that slides a menu panel in from the right, with a close button, a dimmed backdrop, and closing by Escape, a link tap or a backdrop tap. It works under the site’s content security policy (a script file, no inline script or style). Without scripts the nav stays visible as a plain list |
 | WS-LK-5 | Contrast | Every text color reaches 4.5:1 on its background |
 | WS-LK-6 | Photos | Each page that has a hero or photo slot on Zola has one; photos come from Cameron, are resized, have metadata removed and carry alt text. Until supplied, a slot shows plain white, never a broken image |
-| WS-LK-7 | Motion | Little or none; the countdown ticks, nothing else animates, and `prefers-reduced-motion` stops even that |
+| WS-LK-7 | Motion | Little or none; the countdown ticks, the menu panel slides in and out (WS-LK-4) and nothing else animates, and `prefers-reduced-motion` stops even that |
 
 ### Pages
 

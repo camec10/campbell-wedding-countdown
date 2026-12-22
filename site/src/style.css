@@ -20,7 +20,7 @@ main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0
 
 .site-header { text-align: center; padding-top: 32px; }
 .site-title { display: inline-block; font: 400 clamp(2.6rem, 9vw, 4rem)/1.1 var(--script); text-decoration: none; }
-.menu-button { display: none; }
+.menu-button, .menu-close { display: none; }
 #site-nav { border-bottom: 1px solid var(--ink); margin-top: 20px; }
 #site-nav ul { list-style: none; margin: 0; padding: 0 0 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
 #site-nav a { text-decoration: none; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; padding: 4px 0; }
@@ -37,13 +37,25 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
 .site-footer { text-align: center; padding-bottom: 40px; font-size: .9rem; }
 .site-footer p { margin: 0; border-top: 1px solid var(--ink); padding-top: 20px; }
 
-/* Narrow screens: the nav becomes a menu button (only when scripts run, so the nav is never lost). */
+/* Narrow screens: a hamburger button at the top right slides the menu in from the right (WS-LK-4).
+   Only when scripts run, so the nav is never lost. */
 @media (max-width: 899px) {
-  .js .menu-button { display: inline-block; margin-top: 12px; background: var(--ink); color: #FFFFFF; border: 0; border-radius: 3px; padding: 10px 24px; font: 400 .85rem var(--serif); text-transform: uppercase; letter-spacing: .08em; cursor: pointer; }
-  .js #site-nav { display: none; border-bottom: 0; }
-  .js #site-nav.open { display: block; }
-  #site-nav ul { flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
-  .js #site-nav.open ul { border-bottom: 1px solid var(--ink); }
+  .site-header { position: relative; }
+  .js .menu-button { display: block; position: absolute; top: 20px; right: 12px; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; cursor: pointer; }
+  .menu-bars, .menu-bars::before, .menu-bars::after { position: absolute; left: 10px; width: 24px; height: 2px; background: var(--ink); content: ""; }
+  .menu-bars { top: 21px; }
+  .menu-bars::before { left: 0; top: -7px; }
+  .menu-bars::after { left: 0; top: 7px; }
+  .js #site-nav { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(320px, 85vw); margin: 0; padding: 72px 28px 28px; overflow-y: auto; background: var(--ground); border: 0; border-left: 1px solid var(--ink); text-align: left; transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+  .js #site-nav.open { transform: none; visibility: visible; transition: transform .25s ease; }
+  .js .menu-close { display: block; position: absolute; top: 14px; right: 12px; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; color: var(--ink); font: 400 2rem/1 var(--serif); cursor: pointer; }
+  .js .menu-close:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .js #site-nav ul { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 0; }
+  .js #site-nav li { border-bottom: 1px solid rgba(62, 62, 62, .25); }
+  .js #site-nav a { display: block; padding: 16px 0; font-size: .9rem; }
+  .menu-backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(62, 62, 62, .45); }
+  .menu-backdrop[hidden] { display: none; }
+  body.menu-open { overflow: hidden; }
 }
 @media (min-width: 900px) { .site-header { padding-bottom: 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
