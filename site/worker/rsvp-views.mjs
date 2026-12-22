@@ -1,7 +1,7 @@
 // HTML for the RSVP pages (WS-RS-1 to WS-RS-5, WS-RS-8). Pure functions returning page bodies.
 // Every guest-supplied value goes through esc(): it is text, never HTML (WS-SC-3).
 import { esc } from "./layout.mjs";
-import { CELEBRATION, EVENTS } from "../content/events.mjs";
+import { CELEBRATION } from "../content/site.mjs";
 import { STEAK_OPTIONS, steakLabel, maskEmail, DIETARY_MAX, MAX_GUESTS } from "./rsvp.mjs";
 
 const NOT_FOUND = "We could not find exactly one party for that. Try the party’s email address, or a different guest’s full name. If you have not signed up yet, register your party instead.";
@@ -39,8 +39,8 @@ export const lookupNotFound = () => lookupStep({ message: NOT_FOUND });
 export const lookupSlowDown = seconds => lookupStep({ error: `Too many tries. Please wait about ${Math.max(1, Math.ceil(seconds / 60))} minute${seconds > 60 ? "s" : ""} and try again.` });
 
 // The card that says the registration covers the whole celebration (WS-RS-2).
-function celebrationCard() {
-  const events = EVENTS.map(day => `<h3>${esc(day.day)}</h3><ul>${day.items.map(e => `<li>${esc(e.time)} · ${esc(e.name)}</li>`).join("")}</ul>`).join("");
+function celebrationCard(days = []) {
+  const events = days.map(day => `<h3>${esc(day.day)}</h3><ul>${day.items.map(e => `<li>${esc(e.time)} · ${esc(e.name)}</li>`).join("")}</ul>`).join("");
   return `<section class="card" aria-labelledby="whole-stay">
 <h2 id="whole-stay">Registering covers the whole celebration, ${esc(CELEBRATION.dates)}</h2>
 <p>${esc(CELEBRATION.place)}</p>${events}
@@ -56,7 +56,7 @@ const forgetForm = `<form method="post" action="/api/rsvp/forget"><button class=
 
 // The sign-up form. action: where it posts; email: the address on file (shown masked, never filled in);
 // guests: [{ id, name, dietary, steak }]; typedEmail: what was typed before an error; error shown above the form.
-export function partyForm({ action, email = "", typedEmail = "", guests, error = "" }) {
+export function partyForm({ action, email = "", typedEmail = "", guests, error = "", days = [] }) {
   const rows = guests.map((g, i) => `<fieldset class="guest">
 <legend>Guest ${i + 1}</legend>
 <input type="hidden" name="i${i}" value="${esc(g.id ?? "")}">
@@ -69,7 +69,7 @@ export function partyForm({ action, email = "", typedEmail = "", guests, error =
 ${guests.length > 1 ? `<p><button class="link-button" type="submit" name="remove" value="${i}" formnovalidate>Remove ${esc(g.name || `guest ${i + 1}`)}</button></p>` : ""}
 </fieldset>`).join("\n");
   return `<h1 class="page-title">${action === "/api/rsvp/new" ? "Register your party" : "Edit your RSVP"}</h1>
-${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}${celebrationCard()}
+${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}${celebrationCard(days)}
 <form class="rsvp-form" method="post" action="${esc(action)}">
 <input type="hidden" name="count" value="${guests.length}">
 <p><label for="email">Party email address <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
@@ -83,13 +83,13 @@ ${action === "/api/rsvp/new" ? `<p><a href="/rsvp">Back</a></p>` : forgetForm}`;
 }
 
 // "Your RSVP Response" (WS-RS-4). canEdit: false after the deadline (WS-RS-5).
-export function summary({ email, guests, canEdit, closedOn = "", contactLines = [], justSaved = false }) {
+export function summary({ email, guests, canEdit, closedOn = "", contactLines = [], justSaved = false, days = [] }) {
   const rows = guests.map(g => `<li class="answer"><span class="name">${esc(g.name)}</span> <span class="status yes">${esc(steakLabel(g.steak) || "No steak choice yet")}</span>${g.dietary ? `<br><span class="dietary">Dietary restrictions: ${esc(g.dietary)}</span>` : ""}</li>`).join("\n");
   const action = canEdit
     ? `<p><a class="button" href="/api/rsvp/edit">Edit RSVP</a></p>`
     : closedNotice(closedOn, contactLines);
   return `<h1 class="page-title">Your RSVP Response</h1>
-${justSaved ? `<p class="notice" role="status">Thank you! Your party is registered.</p>` : ""}${celebrationCard()}
+${justSaved ? `<p class="notice" role="status">Thank you! Your party is registered.</p>` : ""}${celebrationCard(days)}
 <p>${email ? `Party email: ${esc(maskEmail(email))}` : "No party email on file yet."}</p>
 <ul class="answers">
 ${rows}

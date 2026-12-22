@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { handle } from "../site/worker/index.mjs";
 import { listAll } from "../site/worker/photos.mjs";
 import { knownSlots, slug } from "../site/worker/photo-slots.mjs";
+import { saveSection } from "../site/worker/details.mjs";
 import { makeDb, makeAccess } from "./helpers.mjs";
 import { enc, has, jpeg, png, fakeBucket } from "./photo-fixtures.mjs";
 
@@ -13,6 +14,8 @@ const NOW = 1_800_000_000;
 async function setup() {
   const access = await makeAccess();
   const env = { DB: makeDb(), PHOTOS: fakeBucket(), VISITOR_SALT: "s", ...access.env };
+  await saveSection(env.DB, "party", [{ name: "Jenna", role: "Bride" }, { name: "Alex & Sam", role: "Parents" }]);
+  await saveSection(env.DB, "accommodation", [{ heading: "House Or Rental", name: "Villa Test" }]);
   const token = await access.sign();
   const call = (path, { method = "GET", form, data, jwt = token, origin = ORIGIN, headers = {} } = {}) =>
     handle(new Request(ORIGIN + path, { method, body: form ?? (data === undefined ? undefined : new URLSearchParams(data).toString()),
@@ -26,13 +29,26 @@ async function setup() {
 }
 const loc = r => r.headers.get("location");
 
-test("slots come from the content files: the Home carousel, each wedding-party person, each attire event", () => {
-  const ids = knownSlots().map(s => s.id);
+test("slots come from the saved details and the content files: Home, each accommodation block, each person, each attire event", async () => {
+  const s = await setup();
+  const slots = await knownSlots(s.env.DB), ids = slots.map(x => x.id);
   assert.equal(ids[0], "home");
-  assert.ok(ids.includes("party:jenna") && ids.includes("attire:wedding-day"));
+  assert.deepEqual(ids.slice(1, 4), ["accommodation:villa-test", "party:jenna", "party:alex-sam"]);
+  assert.ok(ids.includes("attire:wedding-day"));
   assert.equal(new Set(ids).size, ids.length, "ids are unique");
   assert.equal(slug("Al Fresco Dinner & Wine Tasting"), "al-fresco-dinner-wine-tasting");
-  assert.equal(knownSlots().find(s => s.id === "party:jenna").limit, 1);
+  const limit = id => slots.find(x => x.id === id).limit;
+  assert.deepEqual([limit("home"), limit("accommodation:villa-test"), limit("party:jenna"), limit("attire:wedding-day")], [8, 1, 1, 8]);
+  await saveSection(s.env.DB, "party", [{ name: "Zed", role: "Friend" }]);
+  assert.ok((await knownSlots(s.env.DB)).some(x => x.id === "party:zed") && !(await knownSlots(s.env.DB)).some(x => x.id === "party:jenna"), "a saved change shows at once");
+});
+test("one Villa photo: the accommodation place takes one picture and then asks for Replace", async () => {
+  const s = await setup();
+  const ok = await s.upload(jpeg(), { slot: "accommodation:villa-test", alt: "The villa" });
+  assert.equal(ok.status, 303);
+  assert.match(await (await s.call("/api/admin/photos")).text(), /Guest Accommodation: Villa Test/);
+  const again = await s.upload(jpeg(), { slot: "accommodation:villa-test", alt: "Again" });
+  assert.equal(again.status, 400); assert.match(await again.text(), /holds one photo/);
 });
 test("sign-in and origin: no token gets 401 and nothing stored; a cross-site post gets 403", async () => {
   const s = await setup();

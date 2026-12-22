@@ -13,7 +13,7 @@ const fail = (status, error) => new Response(JSON.stringify({ error }), { status
 
 // The Photos screen; `error` shows a plain message above the page.
 async function screen(env, { notice = "", error = "", status = 200 } = {}) {
-  return html(photosPage({ slots: knownSlots(), photos: await listAll(env.DB), usage: await usage(env.DB), notice, error }), status);
+  return html(photosPage({ slots: await knownSlots(env.DB), photos: await listAll(env.DB), usage: await usage(env.DB), notice, error }), status);
 }
 
 // Reads an upload form (multipart) of at most the photo limit plus a little; null when it is too big or not readable.
@@ -53,7 +53,7 @@ export async function handlePhotosAdmin(request, env, now, path, url) {
       const bytes = new Uint8Array(await file.arrayBuffer());
       if (path.endsWith("/replace")) { await replacePhoto(env, String(form.get("id") ?? ""), bytes); return redirect("/api/admin/photos?done=replaced"); }
       const slot = String(form.get("slot") ?? "");
-      if (!knownSlots().some(s => s.id === slot)) return screen(env, { error: "Choose where the photo goes.", status: 400 });
+      if (!(await knownSlots(env.DB)).some(s => s.id === slot)) return screen(env, { error: "Choose where the photo goes.", status: 400 });
       await addPhoto(env, { bytes, slot, alt: String(form.get("alt") ?? ""), now });
       return redirect("/api/admin/photos?done=added");
     } catch (e) { return screen(env, { error: messageOf(e), status: e?.name === "PhotoError" ? 400 : 500 }); }
