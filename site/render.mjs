@@ -2,7 +2,9 @@
 import { esc } from "./worker/layout.mjs";
 
 // Text with **bold** runs, escaped first so nothing in content can become markup.
-export const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+export const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\[([^\]]+)\]\((\/[a-z-]*)\)/g, '<a href="$2">$1</a>');
+// FAQ text: the deadline and contact markers become the spots the page script fills (WS-PG-8).
+const faqText = s => rich(s).replace("{{deadline}}", '<span id="faq-deadline">the deadline on your invitation</span>').replace("{{contact}}", '<span id="faq-contact" class="contact-lines">Contact details are coming soon.</span>');
 const paragraphs = list => list.map(p => `<p>${rich(p)}</p>`).join("\n");
 // A photo slot: the picture when supplied, otherwise nothing (plain white, WS-LK-6).
 const photo = (p, cls) => p ? `<img class="${cls}" src="${esc(p.src)}" alt="${esc(p.alt || "")}">` : "";
@@ -29,7 +31,7 @@ export function schedule(c) {
   const days = c.EVENTS.map(d => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>
 ${d.items.map(e => `<article class="event">
 <h3>${esc(e.name)}</h3>
-<p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)} · <a href="${esc(mapUrl(e.mapQuery || [e.venue, e.address].filter(Boolean).join(", ")))}" target="_blank" rel="noopener">Map</a></p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
+<p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)} · <a href="${esc(e.mapUrl || mapUrl(e.mapQuery || [e.venue, e.address].filter(Boolean).join(", ")))}" target="_blank" rel="noopener">Map</a></p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
 <p><a class="button small" href="/calendar/${esc(e.id)}.ics" download>Add to calendar</a></p>
 </article>`).join("\n")}</section>`).join("\n");
   return `<h1 class="page-title">Schedule</h1>\n${days}`;
@@ -73,15 +75,14 @@ ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
 </ol>`;
 }
 
+// The dress-code list (WS-PG-8) built from the attire content: a line per event, as on the Wedding Attire page.
+const dressList = c => c.ATTIRE.map(a => `<p><strong>${esc([a.date, a.event].filter(Boolean).join(" | "))} — ${esc(a.look)}</strong><br>${
+  a.line ? esc(a.line) : [a.ladies && `Ladies: ${esc(a.ladies)}`, a.gentlemen && `Gentlemen: ${esc(a.gentlemen)}`].filter(Boolean).join("<br>")}</p>`).join("\n");
+
 // FAQs (WS-PG-8): collapsed details elements, so they open by click or keyboard even without scripts.
 export function faqs(c) {
-  const dress = c.ATTIRE.length ? c.ATTIRE.map(a => `<p><strong>${esc(a.event)}:</strong> ${esc(a.line || [a.ladies && `Ladies: ${a.ladies}`, a.gentlemen && `Gentlemen: ${a.gentlemen}`].filter(Boolean).join(" · "))}</p>`).join("\n") : "<p>Details are coming soon. They will also be on the Wedding Attire page.</p>";
-  const special = {
-    dress,
-    rsvp: `<p>Open the <a href="/rsvp">RSVP page</a>, type the name of one person in your party exactly as it is printed on your invitation, and answer for everyone in your party. One answer covers the whole celebration. Please reply by <span id="faq-deadline">the deadline on your invitation</span>; until then you can come back and change your answer.</p>`,
-    contact: `<p id="faq-contact" class="contact-lines">Contact details are coming soon.</p>`,
-  };
-  const body = f => special[f.answer] ?? (f.answer ? paragraphs(f.answer) : "<p>Answer coming soon.</p>");
+  const part = (c, x) => typeof x === "string" ? `<p>${faqText(x)}</p>` : x.dress ? dressList(c) : "";
+  const body = f => f.answer ? f.answer.map(x => part(c, x)).join("\n") : "<p>Answer coming soon.</p>";
   return `<h1 class="page-title">FAQs</h1>
 <div class="faqs">
 ${c.FAQS.map(f => `<details id="${esc(f.id)}"><summary><h2>${esc(f.q)}</h2></summary>\n<div class="answer">${body(f)}</div></details>`).join("\n")}

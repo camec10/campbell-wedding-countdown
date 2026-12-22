@@ -35,7 +35,7 @@ test("WS-INV-8: every page says noindex, robots.txt disallows all, headers say n
 test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files", () => {
   const css = read("style.css");
   for (const f of [...PAGES.map(p => p.file), "404.html", "style.css", "menu.js"])
-    assert.doesNotMatch(read(f), /(src|href)=["']https?:|url\(["']?https?:|@import/i, f);
+    assert.doesNotMatch(read(f).replace(/<a [^>]*href="https?:[^"]*" target="_blank" rel="noopener">/g, ""), /(src|href)=["']https?:|url\(["']?https?:|@import/i, f); // only links a guest clicks may leave the site (WS-INV-6)
   const files = [...css.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)].map(m => m[1]);
   assert.equal(files.length, 4);
   for (const f of files) assert.ok(existsSync(join(out, f)), f);
