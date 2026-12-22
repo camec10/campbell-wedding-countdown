@@ -1,14 +1,20 @@
-// Site details the couple edit in the admin page (WS-AD-7): the schedule, the accommodation blocks and the wedding party.
-// They live in the D1 `settings` table (keys details_events, details_accommodation, details_party), never in Git (WS-INV-3).
+// Site details the couple edit in the admin page (WS-AD-7, WS-AD-8): the schedule, the accommodation blocks, the wedding party and the page text
+// (Love Story, FAQs, Wedding Attire, Things To Do). They live in the D1 `settings` table (keys details_* and text_*), never in Git (WS-INV-3).
 // Pure helpers plus small D1 reads/writes; `db` is a D1 binding.
 import { layout } from "./layout.mjs";
+import { HOME } from "../content/site.mjs";
 import * as view from "../render.mjs";
 import { eventIcs } from "../ics.mjs";
 import { SECURITY_HEADERS } from "./security.mjs";
 
-export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party" };
-export const LIMITS = { events: 60, accommodation: 10, party: 40 };
+export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party",
+  story: "text_story", faqs: "text_faqs", attire: "text_attire", things: "text_things" };
+export const LIMITS = { events: 60, accommodation: 10, party: 40, story: 1, faqs: 30, attire: 15, things: 20 };
 export const BLANK_ROWS = 3;
+// Blank rows offered to add more: none for the Love Story, which is one fixed entry.
+export const blankRows = section => section === "story" ? 0 : BLANK_ROWS;
+// Sections whose rows keep an id (the anchor of a FAQ, the photo slot of a person) and what the first id is made from.
+export const ID_FROM = { party: "name", faqs: "question" };
 // The form fields of each section, in order: [name, label, max length, kind]. `kind` is "text", "date", "time", "url" or "long".
 export const FIELDS = {
   events: [["name", "Event name", 120, "text"], ["date", "Date (YYYY-MM-DD)", 10, "date"], ["time", "Starts (24-hour, like 17:00)", 5, "time"], ["endTime", "Ends (optional)", 5, "time"],
@@ -17,8 +23,14 @@ export const FIELDS = {
   accommodation: [["heading", "Heading", 120, "text"], ["name", "Name", 120, "text"], ["address", "Address (optional)", 250, "text"],
     ["text", "Short text (optional)", 600, "long"], ["url", "Website (optional, https://…)", 500, "url"]],
   party: [["name", "Name", 120, "text"], ["role", "Role", 120, "text"]],
+  story: [["subtitle", "Subtitle (optional)", 200, "text"], ["story", "Story (leave a blank line between paragraphs; **bold** works)", 8000, "long"]],
+  faqs: [["question", "Question", 200, "text"], ["answer", "Answer (blank line between paragraphs; **bold**, [link text](/schedule); on its own line: {{dress}} the dress-code list, {{deadline}} the RSVP date, {{contact}} the contact lines)", 4000, "long"]],
+  attire: [["event", "Event", 120, "text"], ["date", "Date (optional, like July 12)", 40, "text"], ["look", "Look (like Black Tie)", 120, "text"],
+    ["ladies", "Ladies (optional)", 300, "text"], ["gentlemen", "Gentlemen (optional)", 300, "text"], ["line", "One line for everyone (optional; used instead of the two above)", 300, "text"]],
+  things: [["name", "Place", 120, "text"], ["region", "Region", 120, "text"], ["blurb", "One-line description", 300, "text"], ["attractions", "Main attractions", 400, "text"],
+    ["url", "Tourism page (optional, https://…)", 500, "url"]],
 };
-const REQUIRED = { events: ["name", "date", "time"], accommodation: ["heading", "name"], party: ["name", "role"] };
+const REQUIRED = { events: ["name", "date", "time"], accommodation: ["heading", "name"], party: ["name", "role"], story: [], faqs: ["question"], attire: ["event", "look"], things: ["name", "region"] };
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
@@ -56,14 +68,14 @@ export function cleanSection(section, rows) {
     if (FIELDS[section].every(([k]) => !String(raw[k] ?? "").trim())) continue;
     const res = cleanRow(section, raw, list.length + 1); // the number the redrawn form shows: empty and removed rows are not shown again
     if (res.error) return res;
-    if (section === "party") res.row.id = typeof raw.id === "string" && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : "";
+    if (ID_FROM[section]) res.row.id = typeof raw.id === "string" && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : "";
     list.push(res.row);
   }
   if (list.length > LIMITS[section]) return { error: `At most ${LIMITS[section]} rows here.` };
-  if (section === "party") {
-    // A person keeps the id they were saved with (so their photo slot, WS-PH-7, stays theirs when the name is edited); a new one gets it from the name.
+  if (ID_FROM[section]) {
+    // A row keeps the id it was saved with (so a person's photo slot, WS-PH-7, and a FAQ's address stay theirs when the text is edited); a new one gets it from the name or question.
     const used = new Set();
-    for (const p of list) { let id = p.id || slugName(p.name) || "person", n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); p.id = id; }
+    for (const r of list) { let id = r.id || slugName(r[ID_FROM[section]]) || "item", n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); r.id = id; }
   }
   if (section === "events") {
     const used = new Set();
@@ -77,10 +89,10 @@ export function cleanSection(section, rows) {
 // Wedding party rows keep the order typed in their `<n>_order` boxes (then their place in the form).
 export function rowsFromForm(section, body) {
   const rows = [];
-  for (let n = 0; n < LIMITS[section] + BLANK_ROWS + 1; n++) {
+  for (let n = 0; n < LIMITS[section] + blankRows(section) + 1; n++) {
     if (body[`${n}_remove`]) continue;
     const o = Number(String(body[`${n}_order`] ?? "").trim());
-    rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: { ...Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])), ...(section === "party" ? { id: String(body[`${n}_id`] ?? "") } : {}) } });
+    rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: { ...Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])), ...(ID_FROM[section] ? { id: String(body[`${n}_id`] ?? "") } : {}) } });
   }
   if (section === "party") rows.sort((a, b) => a.o - b.o || a.n - b.n);
   return rows.map(r => r.row);
@@ -88,10 +100,10 @@ export function rowsFromForm(section, body) {
 
 // ---- Storage ----
 export async function loadDetails(db) {
-  const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('details_events', 'details_accommodation', 'details_party')").all();
+  const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('details_events', 'details_accommodation', 'details_party', 'text_story', 'text_faqs', 'text_attire', 'text_things')").all();
   const m = new Map(results.map(r => [r.key, r.value]));
   const read = k => { try { const v = JSON.parse(m.get(k) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-  return { events: read(KEYS.events), accommodation: read(KEYS.accommodation), party: read(KEYS.party) };
+  return Object.fromEntries(Object.keys(KEYS).map(k => [k, read(KEYS[k])]));
 }
 export async function saveSection(db, section, list) {
   await db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(KEYS[section], JSON.stringify(list)).run();
@@ -130,10 +142,25 @@ export function toDays(events) {
   return days.map(({ date, ...d }) => d);
 }
 
-// The three pages and the calendar files (WS-PG-3 to WS-PG-5) answered from the saved details. null when the path is not one of them.
-const PAGES = { "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
+// Paragraphs of a typed text: blank lines separate them.
+const paras = t => String(t ?? "").split(/\n{2,}/).map(x => x.trim()).filter(Boolean);
+// The Love Story as the Home page expects it.
+export const toStory = rows => ({ subtitle: rows[0]?.subtitle ?? "", paragraphs: paras(rows[0]?.story) });
+// FAQs: an answer paragraph that is just {{dress}} becomes the dress-code list; an empty answer shows "Answer coming soon".
+export const toFaqs = rows => rows.map(r => ({ id: r.id, q: r.question, answer: paras(r.answer).length ? paras(r.answer).map(x => x === "{{dress}}" ? { dress: true } : x) : null }));
+export const toAttire = rows => rows.map(({ date, event, look, ladies, gentlemen, line }) => ({ date, event, look, ladies, gentlemen, line }));
+export const toThings = rows => rows.map(r => ({ ...r, url: r.url || null }));
+
+// The pages and the calendar files answered from the saved details: [title, body(details), scripts].
+const PAGES = {
+  "/": ["Home", d => view.home({ HOME: { ...HOME, photos: [], loveStory: toStory(d.story) } }), ["/countdown.js", "/carousel.js"]],
+  "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
   "/accommodation": ["Guest Accommodation", d => view.accommodation({ ACCOMMODATION: d.accommodation })],
-  "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })] };
+  "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })],
+  "/attire": ["Wedding Attire", d => view.attire({ ATTIRE: toAttire(d.attire) })],
+  "/things-to-do": ["Things To Do", d => view.thingsToDo({ THINGS_TO_DO: toThings(d.things) })],
+  "/faqs": ["FAQs", d => view.faqs({ FAQS: toFaqs(d.faqs), ATTIRE: toAttire(d.attire) }), ["/faqs.js"]],
+};
 export const isDetailsPath = path => path in PAGES || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
 
 export async function detailsResponse(db, path, method) {
@@ -141,8 +168,8 @@ export async function detailsResponse(db, path, method) {
   const details = await loadDetails(db);
   const headers = { ...SECURITY_HEADERS, "cache-control": "private, no-store" };
   if (path in PAGES) {
-    const [title, body] = PAGES[path];
-    return new Response(layout({ title, current: path, body: body(details) }), { status: 200, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+    const [title, body, scripts = []] = PAGES[path];
+    return new Response(layout({ title, current: path, body: body(details), scripts }), { status: 200, headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
   }
   const id = path.slice("/calendar/".length, -".ics".length);
   const event = toDays(details.events).flatMap(d => d.items).find(e => e.id === id);

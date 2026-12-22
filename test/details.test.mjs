@@ -83,7 +83,7 @@ test("WS-AD-7: pasting all details checks everything first and saves nothing whe
   const good = { events: [EV], accommodation: [{ heading: "House", name: "The Villa", url: "https://villa.example.com" }], party: [{ name: "A", role: "Bride" }] };
   assert.match((await importDetails(db, "nope")).error, /valid JSON/);
   assert.match((await importDetails(db, JSON.stringify({ ...good, party: [{ name: "A" }] }))).error, /party/);
-  assert.deepEqual(await loadDetails(db), { events: [], accommodation: [], party: [] });
+  assert.deepEqual(Object.values(await loadDetails(db)).flat(), []);
   assert.ok((await importDetails(db, JSON.stringify(good))).ok);
   const saved = await loadDetails(db);
   assert.equal(saved.events[0].id, "2030-06-01-welcome-drinks");
@@ -115,7 +115,7 @@ test("WS-PG-3/4/5, WS-GT-1: the pages and calendar files come from the saved det
   assert.match(await ics.text(), /DTSTART;TZID=Europe\/Rome:20300601T170000/);
   assert.equal((await s.guest("/calendar/nope.ics")).status, 404);
   assert.equal((await s.call("/schedule", { method: "POST", data: {}, headers: { cookie: "x" } })).status, 401);
-  assert.ok(isDetailsPath("/schedule") && !isDetailsPath("/faqs") && !isDetailsPath("/calendar/../x.ics"));
+  assert.ok(isDetailsPath("/schedule") && !isDetailsPath("/rsvp") && !isDetailsPath("/calendar/../x.ics"));
 });
 
 test("WS-RS-2: the RSVP card lists the saved events, and nothing is listed before any are saved", async () => {
@@ -175,4 +175,67 @@ test("WS-AD-7: an error names the row as the redrawn form shows it: rows ticked 
   assert.match(html, /Row 1: “Role” is needed/);
   assert.match(html, /<legend>Row 1<\/legend>/);
   assert.equal([...html.matchAll(/id="party-\d+-name"/g)].length, 1 + 3, "only the typed row comes back, plus the blank rows to add");
+});
+
+const TEXT = {
+  story: [{ subtitle: "How we met", story: "First **paragraph** <script>x</script>.\n\nSecond paragraph." }],
+  faqs: [{ id: "dress-code", question: "What to wear?", answer: "See the [Attire page](/attire).\n\n{{dress}}\n\nHave fun!" }, { question: "When is the deadline?", answer: "By {{deadline}}." }, { question: "Empty one", answer: "" }],
+  attire: [{ event: "Dinner", date: "June 1", look: "Cocktail", ladies: "A dress", gentlemen: "A jacket" }, { event: "Pool", look: "Casual", line: "Swimwear" }],
+  things: [{ name: "Testville", region: "Nowhere", blurb: "Wedding town", attractions: "The Wall", url: "https://tourism.example.com/t" }, { name: "Sample", region: "Elsewhere", blurb: "", attractions: "" }],
+};
+
+test("WS-AD-8: the Love Story, FAQs, Wedding Attire and Things To Do are saved in the admin page and served by the Worker, with 'coming soon' before that", async () => {
+  const s = await setup();
+  for (const [p, soon] of [["/attire", /posted here soon/], ["/things-to-do", /posted here soon/], ["/faqs", /posted here soon/]]) assert.match(await (await s.guest(p)).text(), soon, p);
+  assert.doesNotMatch(await (await s.guest("/")).text(), /Love Story/);
+  assert.ok((await importDetails(s.db, JSON.stringify(TEXT))).ok);
+  const home = await (await s.guest("/")).text();
+  assert.match(home, /<h2 class="section-title">Love Story<\/h2>\s*<p class="subtitle">How we met<\/p>/);
+  assert.match(home, /First <strong>paragraph<\/strong> &lt;script&gt;x&lt;\/script&gt;\./);
+  assert.equal([...home.matchAll(/<section class="story">[\s\S]*?<\/section>/g)][0][0].match(/<p>/g).length, 2);
+  assert.match(home, /src="\/countdown\.js"/);
+  const faqs = await (await s.guest("/faqs")).text();
+  assert.deepEqual([...faqs.matchAll(/<details id="([^"]+)">/g)].map(m => m[1]), ["dress-code", "when-is-the-deadline", "empty-one"]);
+  assert.match(faqs, /id="dress-code"[\s\S]*<a href="\/attire">Attire page<\/a>[\s\S]*<strong>June 1 \| Dinner — Cocktail<\/strong><br>Ladies: A dress<br>Gentlemen: A jacket[\s\S]*Swimwear[\s\S]*Have fun!/);
+  assert.match(faqs, /id="faq-deadline"/);
+  assert.match(faqs, /id="empty-one"[\s\S]*Answer coming soon/);
+  assert.match(faqs, /src="\/faqs\.js"/);
+  const attire = await (await s.guest("/attire")).text();
+  assert.match(attire, /Dinner[\s\S]*Cocktail[\s\S]*Ladies:<\/strong> A dress[\s\S]*Pool[\s\S]*<p>Swimwear<\/p>/);
+  const things = await (await s.guest("/things-to-do")).text();
+  assert.deepEqual([...things.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), ["Testville", "Sample"]);
+  assert.equal([...things.matchAll(/>View<\/a>/g)].length, 1);
+  for (const p of ["/", "/faqs", "/attire", "/things-to-do", "/schedule", "/accommodation", "/wedding-party"]) {
+    const r = await s.call(p);
+    assert.equal(r.status, 303, `${p} needs the passcode`);
+    const ok = await s.guest(p);
+    assert.match(ok.headers.get("content-security-policy"), /default-src 'self'/, p);
+    assert.match(await ok.text(), /noindex/, p);
+  }
+});
+
+test("WS-AD-8: the admin edits each text section; a FAQ keeps its address when its question is edited; bad rows are refused with the typed text kept", async () => {
+  const s = await setup();
+  await importDetails(s.db, JSON.stringify({ faqs: TEXT.faqs, story: TEXT.story }));
+  const page = await (await s.admin("/api/admin/details")).text();
+  for (const t of ["Home: Love Story", "Wedding Attire", "Things To Do", "FAQs"]) assert.match(page, new RegExp(t));
+  assert.match(page, /name="0_id" value="dress-code"/);
+  assert.equal([...page.matchAll(/id="story-\d+-story"/g)].length, 1, "the Love Story is one fixed entry, with no blank rows");
+  const ok = await s.admin("/api/admin/details/faqs", { method: "POST", data: { "0_id": "dress-code", "0_question": "What should I wear?", "0_answer": "Dress up.", "1_question": "New one", "1_answer": "Yes." } });
+  assert.equal(ok.status, 303);
+  assert.deepEqual((await loadDetails(s.db)).faqs.map(f => f.id), ["dress-code", "new-one"]);
+  const bad = await s.admin("/api/admin/details/things", { method: "POST", data: { "0_name": "A", "0_region": "B", "0_url": "http://insecure.example.com" } });
+  assert.equal(bad.status, 400);
+  assert.match(await bad.text(), /must be a link starting with https:\/\//);
+  assert.equal((await s.admin("/api/admin/details/attire", { method: "POST", data: { "0_event": "Only an event" } })).status, 400, "the look is needed");
+  const story = await s.admin("/api/admin/details/story", { method: "POST", data: { "0_subtitle": "", "0_story": "x".repeat(8001) } });
+  assert.equal(story.status, 400);
+  assert.match(await story.text(), /too long/);
+});
+
+test("WS-AD-8: the repository no longer holds the Love Story, FAQ, attire or Things To Do text", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = new URL("../site/content/", import.meta.url);
+  assert.deepEqual(readdirSync(dir).sort(), ["index.mjs", "site.mjs"]);
+  assert.doesNotMatch(readFileSync(new URL("site.mjs", dir), "utf8"), /loveStory|paragraphs/);
 });
