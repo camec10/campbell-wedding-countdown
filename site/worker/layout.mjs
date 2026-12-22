@@ -24,8 +24,9 @@ export function layout({ title, body, current = null, scripts = [] }) {
 <body>
 <header class="site-header">
   <a class="site-title" href="/">${esc(SITE_TITLE)}</a>
-  <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+  <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></button>
   <nav id="site-nav" aria-label="Main">
+    <button class="menu-close" type="button" aria-label="Close menu"><span aria-hidden="true">&times;</span></button>
     <ul>
       ${nav}
     </ul>
