@@ -3,7 +3,7 @@
   var button = document.querySelector(".menu-button");
   var nav = document.getElementById("site-nav");
   if (!nav) return;
-  // The Vendors page is in the menu only once at least one vendor is saved (WS-PG-13); the page itself is built by the Worker, so this asks it.
+  // The Vendors page is in the menu only once at least one vendor is saved (WS-PG-15); the page itself is built by the Worker, so this asks it.
   var list = nav.querySelector("ul");
   if (list && window.fetch) fetch("/api/site-settings", { headers: { accept: "application/json" } }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) {
     if (!s || !s.vendors) return;
