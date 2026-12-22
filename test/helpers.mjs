@@ -29,3 +29,11 @@ export async function makeAccess({ team = "wedding-test.cloudflareaccess.com", a
   return { sign, deps: { fetchJwks: async () => [jwk] }, privateKey: pair.privateKey,
     env: { ACCESS_TEAM_DOMAIN: team, ACCESS_AUD: aud, ADMIN_EMAILS: "Admin1@example.com, admin2@example.com" } };
 }
+
+// Adds a made-up party straight into the database (as if signed up at `at`; registered false makes an earlier guest-list row). Returns the guest ids.
+export function seedParty(db, id, guests, { email = "", registered = true, at = 1000 } = {}) {
+  const key = email.trim().toLowerCase();
+  db.sql.prepare("INSERT INTO parties (id, created_at, email, email_key, registered_at, updated_at) VALUES (?, 0, ?, ?, ?, ?)").run(id, email, key, registered ? at : 0, registered ? at : 0);
+  return guests.map((g, i) => Number(db.sql.prepare("INSERT INTO guests (party_id, name, name_key, position, dietary, steak_temp) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(id, g.name, g.name.normalize("NFD").replace(/\p{M}+/gu, "").toLowerCase().replace(/\s+/g, " ").trim(), i, g.dietary ?? "", g.steak ?? "medium").lastInsertRowid));
+}
