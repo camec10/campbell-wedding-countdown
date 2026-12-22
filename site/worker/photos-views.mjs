@@ -41,8 +41,8 @@ ${p.width && p.width < minWidth(p.slot) ? `<p class="form-error" role="alert">Th
     return `<section class="photo-slot-admin"><h3 class="photo-slot-title">${esc(label(id))}</h3><div class="photo-slot-body">${warn}<ul class="photo-list">${items}</ul>${add}</div></section>`;
   };
   // Places are grouped under the page they appear on, in the order of the site's menu.
-  const groupOf = id => id === "home" || id === "monogram" ? "Welcome" : id === "crest" ? "Sign-in" : id === "map" ? "Things To Do" : id.startsWith("accommodation:") ? "Guest Accommodation" : id.startsWith("vendor:") ? "Vendors" : id.startsWith("attire:") ? "Wedding Attire" : id.startsWith("party:") ? "Wedding Party" : "Other";
-  const order = ["Welcome", "Sign-in", "Guest Accommodation", "Vendors", "Wedding Attire", "Wedding Party", "Things To Do", "Other"];
+  const groupOf = id => id === "home" || id === "crest" || id === "monogram" ? "Welcome" : id === "map" ? "Things To Do" : id.startsWith("accommodation:") ? "Guest Accommodation" : id.startsWith("vendor:") ? "Vendors" : id.startsWith("attire:") ? "Wedding Attire" : id.startsWith("party:") ? "Wedding Party" : "Other";
+  const order = ["Welcome", "Guest Accommodation", "Vendors", "Wedding Attire", "Wedding Party", "Things To Do", "Other"];
   const ids = [...slots.map(s => s.id), ...[...by.keys()].filter(k => !slots.some(s => s.id === k))];
   return `<h1 class="page-title">Photos</h1>
 ${bar("photos")}

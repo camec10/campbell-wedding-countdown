@@ -15,8 +15,7 @@ export function home(c) {
   const h = c.HOME, story = h.loveStory;
   return `<section class="hero">
 ${marker("home")}
-${marker("monogram")}
-<h1 class="couple"><span>${esc(h.names[0])}</span><span class="amp">&amp;</span><span>${esc(h.names[1])}</span></h1>
+${marker("home-crest")}
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
 <div class="countdown" id="countdown" data-date="${esc(h.countdownDate)}" aria-live="off"><p class="cd-line"><span class="cd-n" data-unit="days">0</span> <span class="cd-l" data-label="days">Days</span></p><p class="cd-line"><span class="cd-n" data-unit="hours">0</span> <span class="cd-l" data-label="hours">Hours</span></p><p class="cd-line"><span class="cd-n" data-unit="minutes">0</span> <span class="cd-l" data-label="minutes">Minutes</span></p><p class="cd-line"><span class="cd-n" data-unit="seconds">0</span> <span class="cd-l" data-label="seconds">Seconds</span></p></div>
