@@ -277,3 +277,17 @@ test("WS-INV-3: the migrations hold structure only, and RSVP answers are never w
   assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql"]);
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /^\s*INSERT\s+INTO/im, f);
 });
+
+test("WS-RS-4: a guest added after the party answered shows \"No answer yet\", never \"Will Not Attend\"", async () => {
+  const e = env();
+  const { cookie } = await selectParty(e);
+  const [a, b, c] = e.fortune;
+  await handle(req("/api/rsvp", { cookie, body: form({ [`g${a}`]: "yes", [`g${b}`]: "no", [`g${c}`]: "yes" }) }), e.env, NOW);
+  e.db.sql.prepare("INSERT INTO guests (party_id, name, name_key, position) VALUES ('p1', 'Newly Added', 'newly added', 9)").run();
+  const html = await text(await handle(req("/api/rsvp", { method: "GET", cookie, origin: null }), e.env, NOW));
+  assert.match(html, /Newly Added<\/span> <span class="status none">No answer yet<\/span>/);
+  assert.equal((html.match(/Will Not Attend/g) || []).length, 1); // only Tom
+  assert.equal((html.match(/Will Attend/g) || []).length, 2);
+  // editing asks for the new guest's answer too
+  assert.match(await text(await handle(req("/api/rsvp/edit", { method: "GET", cookie, origin: null }), e.env, NOW)), /Newly Added/);
+});

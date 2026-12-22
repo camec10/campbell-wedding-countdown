@@ -71,9 +71,12 @@ ${forgetForm}`;
 
 // "Your RSVP Response" (WS-RS-4). canEdit: false after the deadline (WS-RS-5).
 export function summary({ guests, answers, dietary = "", canEdit, closedOn = "", justSaved = false }) {
-  const rows = guests.map(g => answers[g.id]
-    ? `<li class="answer"><span class="name">${esc(g.name)}</span> <span class="status yes"><span aria-hidden="true">✓</span> Will Attend</span></li>`
-    : `<li class="answer"><span class="name">${esc(g.name)}</span> <span class="status no"><span aria-hidden="true">✕</span> Will Not Attend</span></li>`).join("\n");
+  const mark = (g) => answers[g.id] === true
+    ? `<span class="status yes"><span aria-hidden="true">✓</span> Will Attend</span>`
+    : answers[g.id] === false
+      ? `<span class="status no"><span aria-hidden="true">✕</span> Will Not Attend</span>`
+      : `<span class="status none">No answer yet</span>`; // a guest added after the party answered
+  const rows = guests.map(g => `<li class="answer"><span class="name">${esc(g.name)}</span> ${mark(g)}</li>`).join("\n");
   const action = canEdit
     ? `<p><a class="button" href="/api/rsvp/edit">Edit RSVP</a></p>`
     : `<p class="notice">RSVPs closed on ${esc(closedOn)}. To make a change, please contact us (you will find how on the <a href="/faqs">FAQs</a> page).</p>`;
