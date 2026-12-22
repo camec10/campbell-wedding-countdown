@@ -223,26 +223,27 @@ test("WS-SC-4: a change must come from the site, as JSON or a form", async () =>
   assert.equal(count(e.db, "parties"), 1);
 });
 
-test("WS-RS-5: sign-up and edits are open until 11:59 pm US Eastern on March 14, 2027 and closed after", async () => {
+test("WS-RS-5: sign-up and edits are open until 11:59 pm US Eastern on March 15, 2027 and closed after", async () => {
   // March 14, 2027 is the day daylight time starts: the end is 03:59:59 UTC on March 15
   assert.equal(deadlineEnd("2027-03-14"), Date.UTC(2027, 2, 15, 3, 59, 59) / 1000);
   assert.equal(deadlineEnd("2027-01-10"), Date.UTC(2027, 0, 11, 4, 59, 59) / 1000); // winter: UTC-5
-  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-14") }), true);
-  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-14") + 1 }), false);
-  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-14") + 100, reopenedUntil: deadlineEnd("2027-03-14") + 101 }), true);
-  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-14") + 100, reopenedUntil: deadlineEnd("2027-03-14") + 100 }), false);
-  assert.equal(deadlineLabel("2027-03-14"), "March 14");
+  assert.equal(deadlineEnd("2027-03-15"), Date.UTC(2027, 2, 16, 3, 59, 59) / 1000); // the default deadline, already in daylight time
+  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-15") }), true);
+  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-15") + 1 }), false);
+  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-15") + 100, reopenedUntil: deadlineEnd("2027-03-15") + 101 }), true);
+  assert.equal(rsvpOpen({ now: deadlineEnd("2027-03-15") + 100, reopenedUntil: deadlineEnd("2027-03-15") + 100 }), false);
+  assert.equal(deadlineLabel("2027-03-15"), "March 15");
   assert.throws(() => deadlineEnd("2027-02-30"));
 
   const e = setup();
   const cookie = cookieOf(await register(e, "a@example.com", [{ name: "Ann Alpha", steak: "rare" }]));
-  const late = deadlineEnd("2027-03-14") + 1;
+  const late = deadlineEnd("2027-03-15") + 1;
   const summary = await text(await handle(get("/api/rsvp", cookie), e.env, NOW + 60));
   assert.match(summary, /Edit RSVP/);
   const lateCookie = cookieOf(await handle(req("/api/lookup", { body: form({ query: "ann alpha" }) }), e.env, late));
   const closedSummary = await text(await handle(get("/api/rsvp", lateCookie), e.env, late));
   assert.match(closedSummary, /Rare/); // still sees the summary
-  assert.match(closedSummary, /RSVPs closed on March 14\. To make a change, please contact us/);
+  assert.match(closedSummary, /RSVPs closed on March 15\. To make a change, please contact us/);
   assert.doesNotMatch(closedSummary, /Edit RSVP/);
   const edit = await handle(get("/api/rsvp/edit", lateCookie), e.env, late);
   assert.equal(edit.status, 303);
@@ -250,7 +251,7 @@ test("WS-RS-5: sign-up and edits are open until 11:59 pm US Eastern on March 14,
   assert.equal((await handle(req("/api/rsvp", { cookie: lateCookie, body: form(fields("a@example.com", [{ name: "Changed", steak: "rare" }])) }), e.env, late)).status, 403);
   assert.equal(e.db.sql.prepare("SELECT name FROM guests").get().name, "Ann Alpha");
   // a new party cannot sign up after the deadline
-  assert.match(await text(await handle(get("/api/rsvp/new"), e.env, late)), /RSVPs closed on March 14/);
+  assert.match(await text(await handle(get("/api/rsvp/new"), e.env, late)), /RSVPs closed on March 15/);
   assert.equal((await register(e, "late@example.com", [{ name: "Late Guest", steak: "rare" }], late)).status, 403);
   assert.equal(count(e.db, "parties"), 1);
   // reopening one party (admin) and moving the deadline (setting)
@@ -297,7 +298,7 @@ test("WS-RS-12: JSON sign-up and edit work, and unknown routes and methods are r
   assert.equal((await bad.json()).error, "invalid");
   assert.equal((await handle(json({ email: 5, guests: "no" }), e.env, NOW)).status, 400);
   assert.equal((await handle(req("/api/rsvp", { type: "application/json", body: JSON.stringify({}) }), e.env, NOW)).status, 401);
-  const closed = await handle(json({ email: "j3@example.com", guests: [{ name: "X", steak: "rare" }] }), e.env, deadlineEnd("2027-03-14") + 5);
+  const closed = await handle(json({ email: "j3@example.com", guests: [{ name: "X", steak: "rare" }] }), e.env, deadlineEnd("2027-03-15") + 5);
   assert.equal(closed.status, 403);
   assert.equal((await handle(req("/api/rsvp/new", { method: "PUT", body: "" }), e.env, NOW)).status, 405);
   assert.equal((await handle(req("/api/nope", { method: "GET", origin: null }), e.env, NOW)).status, 404);

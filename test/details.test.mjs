@@ -33,7 +33,7 @@ async function setup() {
 test("WS-AD-7: rows are checked: needed fields, dates, times, links, lengths; nothing is accepted half-way", () => {
   assert.equal(cleanSection("events", [EV]).list.length, 1);
   for (const [bad, what] of [[{ ...EV, name: "" }, /“Event name” is needed/], [{ ...EV, date: "2030-02-30" }, /date like/], [{ ...EV, time: "5pm" }, /time like/],
-    [{ ...EV, endTime: "16:00" }, /end time must be after/], [{ ...EV, mapUrl: "javascript:alert(1)" }, /https/], [{ ...EV, name: "x".repeat(121) }, /too long/],
+    [{ ...EV, endTime: "16:00" }, /end time must be after/], [{ ...EV, name: "x".repeat(121) }, /too long/],
     [{ ...EV, venue: "a\u0000b" }, /aren’t allowed/], [{ ...EV, venue: "two\nlines" }, /aren’t allowed/]])
     assert.match(cleanSection("events", [bad]).error, what);
   assert.match(cleanSection("accommodation", [{ heading: "H", name: "N", url: "http://insecure.example.com" }]).error, /https/);
@@ -142,12 +142,18 @@ test("WS-INV-3/WS-PG-9: the schedule, addresses, accommodation and wedding party
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /Via di Villa|EVENTS|WEDDING_PARTY|ACCOMMODATION/, f);
 });
 
+test("WS-PG-3: an event that still carries a map link is accepted and the link is dropped", () => {
+  const r = cleanSection("events", [{ ...EV, mapUrl: "https://maps.example.com/x" }]);
+  assert.equal(r.list.length, 1);
+  assert.equal("mapUrl" in r.list[0], false);
+});
+
 test("WS-AD-7: a full schedule (60 long events) and a large import are accepted, not cut off by the form size limit", async () => {
   const s = await setup();
   const long = "x".repeat(120);
   const data = {};
   for (let n = 0; n < 60; n++) Object.assign(data, { [`${n}_name`]: `Event ${n} ${long}`.slice(0, 120), [`${n}_date`]: "2030-06-01", [`${n}_time`]: `${String(n % 24).padStart(2, "0")}:00`,
-    [`${n}_venue`]: long, [`${n}_address`]: "a".repeat(250), [`${n}_mapUrl`]: `https://maps.example.com/${"m".repeat(450)}`, [`${n}_attire`]: "b".repeat(300), [`${n}_notes`]: "c".repeat(1000) });
+    [`${n}_venue`]: long, [`${n}_address`]: "a".repeat(250), [`${n}_attire`]: "b".repeat(300), [`${n}_notes`]: "c".repeat(1000) });
   assert.ok(new URLSearchParams(data).toString().length > 20000);
   const r1 = await s.admin("/api/admin/details/events", { method: "POST", data });
   assert.equal(r1.status, 303, (await r1.text()).match(/form-error[^>]*>([^<]*)/)?.[1]);

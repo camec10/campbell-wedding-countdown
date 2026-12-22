@@ -4,13 +4,14 @@ import { HOME, CELEBRATION } from "../content/site.mjs";
 import { validEmail, steakLabel, normalizeEmail } from "./rsvp.mjs";
 import { deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
+import { SITE_TITLE } from "../pages.mjs";
 
 // Sends from a subdomain of the site's domain, so the site's own DNS records are left alone (the address is made, not written out, WS-INV-3).
 export const MAIL_DOMAIN = "send.thecampbellwedding2027.com";
 export const SITE_URL = "https://thecampbellwedding2027.com";
-export const FROM = `${HOME.names.join(" & ")} <${"rsvp"}@${MAIL_DOMAIN}>`;
+export const FROM = `${SITE_TITLE} <${"rsvp"}@${MAIL_DOMAIN}>`;
 export const SUBJECTS = {
-  new: `Your RSVP for ${HOME.names.join(" & ")}’s wedding`,
+  new: `Your RSVP for ${SITE_TITLE}`,
   changed: "Your RSVP has been updated",
   test: "Test: your RSVP confirmation",
   couple_new: "RSVP: a party signed up",
@@ -89,7 +90,7 @@ export function confirmationEmail({ guests, wording, ctx, isNew }) {
   const e = esc;
   const p = s => s.split(/\n{2,}/).map(x => `<p style="margin:0 0 16px">${e(x).replace(/\n/g, "<br>")}</p>`).join("");
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#ffffff"><div style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#3E3E3E">
-<p style="margin:0 0 24px;text-align:center;font-size:30px;line-height:1.2;font-style:italic">${e(HOME.names.join(" & "))}</p>
+<p style="margin:0 0 24px;text-align:center;font-size:30px;line-height:1.2;font-style:italic">${e(SITE_TITLE)}</p>
 ${p(intro)}
 <table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 20px">${lines.map(l => `<tr><td style="padding:8px 0;border-top:1px solid #dddddd">${e(l.name)}</td><td style="padding:8px 0 8px 12px;border-top:1px solid #dddddd;text-align:right">${e(l.steak)}${l.note ? "<br><span style=\"font-size:14px\">dietary note saved</span>" : ""}</td></tr>`).join("")}</table>
 ${p(closing)}${p(signoff)}

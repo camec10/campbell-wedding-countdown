@@ -9,7 +9,6 @@ export const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
 // FAQ text: the deadline and contact markers become the spots the page script fills (WS-PG-8).
 const faqText = s => rich(s).replaceAll("{{deadline}}", '<span id="faq-deadline">the deadline on your invitation</span>').replaceAll("{{contact}}", '<span id="faq-contact" class="contact-lines">Contact details are coming soon.</span>');
 const paragraphs = list => list.map(p => `<p>${rich(p)}</p>`).join("\n");
-const mapUrl = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 
 // Home (WS-PG-2).
 export function home(c) {
@@ -33,7 +32,7 @@ export function schedule(c) {
   const days = c.EVENTS.map(d => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>
 ${d.items.map(e => `<article class="event">
 <h3>${iconSvg(iconFor(e))}${esc(e.name)}</h3>
-<p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)} · <a href="${esc(e.mapUrl || mapUrl(e.mapQuery || [e.venue, e.address].filter(Boolean).join(", ")))}" target="_blank" rel="noopener">Map</a></p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
+<p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)}</p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
 </article>`).join("\n")}</section>`).join("\n");
   return `<h1 class="page-title">Schedule</h1>\n${days}`;
 }

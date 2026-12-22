@@ -118,11 +118,12 @@ test("WS-PG-2: the carousel is a continuous looping strip with previous, next an
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
 });
 
-test("WS-PG-3: Schedule groups events under day headings with map links and an icon per event, and no calendar buttons", () => {
+test("WS-PG-3: Schedule groups events under day headings with no map link and an icon per event, and no calendar buttons", () => {
   const h = view.schedule(SAMPLE);
   assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
   assert.match(h, /<h3>(?:<svg[\s\S]*?<\/svg>)?Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
-  assert.match(h, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=The%20Test%20Villa%2C%201%20Sample%20Road%2C%20Testville" target="_blank" rel="noopener">Map/);
+  assert.match(h, /1 Sample Road, Testville<\/p>/);
+  assert.doesNotMatch(h, /Map<|google\.com\/maps/);
   assert.match(h, /Attire: Casual/);
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
@@ -237,7 +238,7 @@ test("WS-PG-8, WS-PG-9: /api/site-settings gives the deadline and saved contact 
   const get = () => handle(new Request("https://wedding.test/api/site-settings"), { DB: db });
   let r = await get();
   assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await r.json(), { deadline: "March 14, 2027", contactLines: [], vendors: false });
+  assert.deepEqual(await r.json(), { deadline: "March 15, 2027", contactLines: [], vendors: false });
   db.sql.prepare("INSERT INTO settings (key, value) VALUES ('contact_lines', ?)").run("Jenna 555-0100\nCameron 555-0101");
   db.sql.prepare("INSERT INTO settings (key, value) VALUES ('rsvp_deadline', '2027-04-01')").run();
   assert.deepEqual(await (await get()).json(), { deadline: "April 1, 2027", contactLines: ["Jenna 555-0100", "Cameron 555-0101"], vendors: false });
@@ -252,6 +253,48 @@ test("WS-PG-8: the FAQ script builds tel: and sms: links from contact lines as t
 test("WS-PH-6: photos with width and height attributes still take the shape the style sheet gives them (the attributes must not set the height)", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.slide-photo, \.hero-photo, \.attire-photo, \.villa-photo \{ height: auto; \}/);
+});
+
+test("WS-PG-2: a resize that only changes the height (a phone's address bar) does not restart the carousel; a width change keeps the same photo", async () => {
+  const { default: vm } = await import("node:vm");
+  const js = readFileSync(new URL("../site/src/carousel.js", import.meta.url), "utf8");
+  const mk = () => {
+    const n = { children: [], parentNode: null, attrs: {}, offsetLeft: 0, offsetWidth: 100, listeners: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute() {}, addEventListener(t, f) { this.listeners[t] = f; },
+      querySelector() { return null; }, querySelectorAll() { return []; }, appendChild(c) { c.parentNode = this; this.children.push(c); },
+      insertBefore(c, ref) { c.parentNode = this; this.children.splice(this.children.indexOf(ref), 0, c); },
+      removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; },
+      cloneNode() { return mk(); }, matches: () => false };
+    return n;
+  };
+  const strip = mk(), box = mk(), slides = [mk(), mk(), mk()];
+  strip.scrollLeft = 0; strip.clientWidth = 400; box.clientWidth = 400;
+  strip.querySelectorAll = () => slides;
+  strip.scrollBy = () => {};
+  slides.forEach((s, i) => { s.parentNode = strip; strip.children.push(s); });
+  // Every slide sits after the copies in front: offsetLeft = index of the node in the strip * its width.
+  const layout = () => strip.children.forEach((c, i) => { c.offsetLeft = i * box.slideW; });
+  box.slideW = 100;
+  box.querySelector = () => strip;
+  let resize, writes = 0;
+  const win = { addEventListener: (t, f) => { if (t === "resize") resize = f; }, matchMedia: () => ({ matches: true }) };
+  const origAppend = strip.appendChild.bind(strip), origInsert = strip.insertBefore.bind(strip);
+  strip.appendChild = c => { origAppend(c); layout(); };
+  strip.insertBefore = (c, r) => { origInsert(c, r); layout(); };
+  Object.defineProperty(strip, "scrollLeft", { get() { return this._s || 0; }, set(v) { this._s = v; writes++; } });
+  vm.runInNewContext(js, { document: { querySelector: () => box, createElement: () => mk() }, window: win,
+    requestAnimationFrame: () => 1, performance: { now: () => 0 } });
+  layout();
+  strip._s = 150; // a visitor-visible position partway through the originals
+  const before = strip.children.length, w0 = writes;
+  box.clientHeight = 500;
+  resize(); // height only: the width is still 400
+  assert.equal(strip._s, 150);
+  assert.equal(strip.children.length, before);
+  assert.equal(writes, w0);
+  box.clientWidth = 300; // a real width change rebuilds, with the strip kept inside the originals
+  resize();
+  assert.ok(writes > w0);
 });
 
 test("WS-PG-8: FAQ questions show a CSS plus that becomes a minus when open, with the native triangle hidden and no animation", () => {
