@@ -275,8 +275,7 @@ test("WS-RS-12: JSON submit works, and unknown routes and methods are refused", 
 test("WS-INV-3: the migrations hold structure only, and RSVP answers are never written to Git", () => {
   const dir = new URL("../site/worker/migrations/", import.meta.url);
   const files = readdirSync(dir).sort();
-  assert.deepEqual(files.slice(0, 2), ["0001_guests.sql", "0002_responses.sql"]);
-  for (const f of files) assert.match(f, /^\d{4}_[a-z_]+\.sql$/, f);
+  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0003_guest_passcode.sql"]);
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /^\s*INSERT\s+INTO/im, f);
 });
 

@@ -35,6 +35,7 @@ test("WS-GT-1: without the passcode, no page, photo, script or RSVP route is ser
   for (const p of ["/api/site-settings", "/api/rsvp", "/api/rsvp/edit", "/api/photos?slot=home"]) assert.equal((await s.call(p)).status, 401, p);
   assert.equal((await s.call("/api/lookup", { method: "POST", data: { name: "A B" } })).status, 401);
   assert.equal((await s.call("/api/rsvp", { method: "POST", data: {} })).status, 401);
+  assert.equal((await s.call("/schedule", { method: "POST", data: {} })).status, 401, "a POST to a page address gets 401, not a redirect");
   assert.deepEqual(s.asked, [], "the origin was never asked for anything");
   assert.equal((await (await s.call("/api/rsvp")).json()).error, "passcode_required");
 });
@@ -114,8 +115,19 @@ test("WS-GT-4: wrong guesses are rate limited per visitor", async () => {
   for (let i = 0; i < 20; i++) await t.unlock("nope" + i, { now: NOW + i * 61 });
   assert.equal((await t.unlock(PASSCODE, { now: NOW + 20 * 61 })).status, 429);
   assert.equal((await t.unlock(PASSCODE, { now: NOW + 20 * 61 + 3601 })).status, 303);
-  // old attempts are deleted
-  assert.equal(t.db.sql.prepare("SELECT COUNT(*) n FROM unlock_attempts").get().n <= 22, true);
+  // tries older than two hours are deleted on the next try
+  const before = t.db.sql.prepare("SELECT COUNT(*) n FROM unlock_attempts").get().n;
+  assert.ok(before >= 20);
+  await t.unlock("late", { now: NOW + 6 * 3600 });
+  assert.equal(t.db.sql.prepare("SELECT COUNT(*) n FROM unlock_attempts WHERE at <= ?").get(NOW + 6 * 3600 - 7200).n, 0);
+  assert.equal(t.db.sql.prepare("SELECT COUNT(*) n FROM unlock_attempts").get().n, 1);
+  // a site-wide cap of 600 tries an hour, whoever is asking
+  const u = await setup();
+  const ins = u.db.sql.prepare("INSERT INTO unlock_attempts (visitor, at, ok) VALUES (?, ?, 0)");
+  for (let i = 0; i < 600; i++) ins.run(`v${i}`, NOW - 10);
+  const capped = await u.unlock(PASSCODE);
+  assert.equal(capped.status, 429);
+  assert.ok(Number(capped.headers.get("retry-after")) >= 1);
 });
 
 test("WS-GT-5: the passcode is stored only as a salted hash and changing it signs everyone out", async () => {
