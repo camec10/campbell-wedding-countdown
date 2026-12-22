@@ -142,7 +142,8 @@ fieldset.guest label { margin-right: 24px; }
 .strong { font-weight: 700; }
 .event, .block, .answer, .places li { max-width: 640px; margin-left: auto; margin-right: auto; }
 .event { border-top: 1px solid var(--ink); padding: 8px 0 16px; }
-.event h3 { font: 700 1.05rem/1.4 var(--serif); margin: 12px 0 4px; }
+.event h3 { font: 700 1.05rem/1.4 var(--serif); margin: 12px 0 4px; display: flex; align-items: center; gap: 10px; }
+.event-icon { flex: none; }
 .event p, .block p { margin: 0 0 8px; }
 .party-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 24px; }
 .party-grid li { display: flex; flex-direction: column; align-items: center; }

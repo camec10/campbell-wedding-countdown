@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "../site/build.mjs";
-import { eventIcs } from "../site/ics.mjs";
+import { iconFor, iconSvg, ICON_KEYS } from "../site/icons.mjs";
 import * as view from "../site/render.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
 import { THINGS_TO_DO, FAQS } from "../site/content/index.mjs";
@@ -88,28 +88,28 @@ test("WS-PG-2: the carousel script has previous, next and pause, keys and swipe,
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
 });
 
-test("WS-PG-3: Schedule groups events under day headings with map links and calendar buttons", () => {
+test("WS-PG-3: Schedule groups events under day headings with map links and an icon per event, and no calendar buttons", () => {
   const h = view.schedule(SAMPLE);
   assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
-  assert.match(h, /<h3>Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
+  assert.match(h, /<h3>(?:<svg[\s\S]*?<\/svg>)?Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
   assert.match(h, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=The%20Test%20Villa%2C%201%20Sample%20Road%2C%20Testville" target="_blank" rel="noopener">Map/);
   assert.match(h, /Attire: Casual/);
-  assert.equal([...h.matchAll(/Add to calendar/g)].length, 3);
-  assert.match(h, /href="\/calendar\/welcome\.ics" download/);
+  assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-3: each event's .ics has the right time, Europe/Rome zone, title, location and notes", () => {
-  const ics = eventIcs(SAMPLE.EVENTS[0].items[0]).replace(/\r\n /g, "");
-  assert.match(ics, /DTSTART;TZID=Europe\/Rome:20300601T170000\r\n/);
-  assert.match(ics, /DTEND;TZID=Europe\/Rome:20300601T190000\r\n/); // default two hours
-  assert.match(ics, /SUMMARY:Welcome Drinks/);
-  assert.match(ics, /LOCATION:The Test Villa\\, 1 Sample Road\\, Testville/);
-  assert.match(ics, /DESCRIPTION:Bring a \*\*jacket\*\*\\; it gets cool\\, and commas\\, too\\; yes\.\\nAttire: Casual\r\n/);
-  assert.match(ics, /TZID:Europe\/Rome/);
-  assert.match(eventIcs(SAMPLE.EVENTS[0].items[1]), /DTEND;TZID=Europe\/Rome:20300601T233000/);
-  assert.match(eventIcs({ id: "x", name: "Late", start: "2030-06-01T23:00" }), /DTEND;TZID=Europe\/Rome:20300602T010000/);
-  const raw = eventIcs(SAMPLE.EVENTS[0].items[0]);
-  assert.ok(raw.split("\r\n").every(l => l.length <= 75));
+test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
+  const ev = (name, icon) => ({ id: name, name, time: "5:00 pm", ...(icon ? { icon } : {}) });
+  const h = view.schedule({ EVENTS: [{ day: "Day", items: [ev("Welcome Pizza Party"), ev("Pool Party"), ev("Quiet hour"), ev("Pool Party", "none"), ev("Quiet hour", "cake")] }] });
+  assert.equal([...h.matchAll(/<svg class="event-icon"/g)].length, 3);
+  assert.match(h, /<h3><svg class="event-icon"[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Welcome Pizza Party<\/h3>/);
+  assert.match(h, /<h3>Quiet hour<\/h3>/);
+  assert.equal(h.includes("<h3>Pool Party</h3>"), true, "the one set to none has no icon");
+  for (const [name, key] of [["Welcome Pizza Party", "pizza"], ["Pool Party", "pool"], ["Cooking Class", "cooking"], ["Villa Check In", "key"], ["Al Fresco Dinner", "dinner"], ["Wedding", "rings"], ["Farewell Brunch", "coffee"]]) assert.equal(iconFor({ name }), key, name);
+  assert.equal(iconFor({ name: "Pool Party", icon: "heart" }), "heart");
+  assert.equal(iconFor({ name: "Pool Party", icon: "bogus" }), "pool");
+  assert.ok(ICON_KEYS.length >= 12);
+  for (const k of ICON_KEYS) assert.match(iconSvg(k), /^<svg [^>]*stroke="currentColor"[^>]*>.+<\/svg>$/, k);
+  assert.equal(iconSvg("nope"), "");
 });
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {

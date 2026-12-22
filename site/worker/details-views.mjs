@@ -2,10 +2,11 @@
 import { esc } from "./layout.mjs";
 import { FIELDS, BLANK_ROWS, SECTIONS } from "./details.mjs";
 import { bar } from "./admin-views.mjs";
+import { ICONS } from "../icons.mjs";
 
 const TITLES = { events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party" };
 const HINTS = {
-  events: "One event per row. Days and the “Add to calendar” files are made from the date and time (Italy time). Tick Remove to delete an event; leave a row empty to skip it.",
+  events: "One event per row. Days are made from the date and time (Italy time). Each event gets a small black-and-white icon: leave Icon on Automatic to pick one from the name, choose one yourself, or choose No icon. Tick Remove to delete an event; leave a row empty to skip it.",
   accommodation: "Each row is one block on the Guest Accommodation page.",
   party: "Shown in the order of the Order boxes (1 first). The couple first, then parents, then the rest.",
 };
@@ -13,7 +14,8 @@ const HINTS = {
 function row(section, n, r, hidden) {
   const boxes = FIELDS[section].map(([key, label, max, kind]) => {
     const id = `${section}-${n}-${key}`, v = r[key] ?? "";
-    const input = kind === "long" ? `<textarea id="${id}" name="${n}_${key}" rows="2" maxlength="${max}">${esc(v)}</textarea>` : `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" value="${esc(v)}">`;
+    const input = kind === "icon" ? `<select id="${id}" name="${n}_${key}"><option value=""${v ? "" : " selected"}>Automatic</option><option value="none"${v === "none" ? " selected" : ""}>No icon</option>${Object.entries(ICONS).map(([k, [label]]) => `<option value="${k}"${v === k ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`
+      : kind === "long" ? `<textarea id="${id}" name="${n}_${key}" rows="2" maxlength="${max}">${esc(v)}</textarea>` : `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" value="${esc(v)}">`;
     return `<p><label for="${id}">${esc(label)}</label><br>${input}</p>`;
   }).join("\n");
   const order = section === "party" ? `<p><label for="party-${n}-order">Order</label><br><input id="party-${n}-order" name="${n}_order" type="text" inputmode="numeric" maxlength="3" size="3" value="${hidden ? "" : n + 1}"></p>` : "";
