@@ -6,7 +6,7 @@ import { slug } from "./slug.mjs";
 // Text with **bold** runs, escaped first so nothing in content can become markup.
 export const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\[([^\]]+)\]\((\/[a-z-]*)\)/g, '<a href="$2">$1</a>');
 // FAQ text: the deadline and contact markers become the spots the page script fills (WS-PG-8).
-const faqText = s => rich(s).replace("{{deadline}}", '<span id="faq-deadline">the deadline on your invitation</span>').replace("{{contact}}", '<span id="faq-contact" class="contact-lines">Contact details are coming soon.</span>');
+const faqText = s => rich(s).replaceAll("{{deadline}}", '<span id="faq-deadline">the deadline on your invitation</span>').replaceAll("{{contact}}", '<span id="faq-contact" class="contact-lines">Contact details are coming soon.</span>');
 const paragraphs = list => list.map(p => `<p>${rich(p)}</p>`).join("\n");
 const mapUrl = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 

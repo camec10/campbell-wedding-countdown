@@ -49,3 +49,18 @@ test("WS-AD-7: a mass update keeps the ids: by the id given, or by the name of a
   assert.equal(d.attire[0].id, "dinner-old");
   assert.equal(d.attire[0].event, "Gala Dinner");
 });
+
+test("WS-AD-9: the mass-update prompt carries the ids, and a preview matches a pasted row without an id to the saved row of that name", async () => {
+  const { buildPrompt, parsePayload, diffSections } = await import("../site/worker/mass-update.mjs");
+  const db = makeDb();
+  await saveSection(db, "accommodation", [{ heading: "H", name: "Renamed Villa", id: "villa" }]);
+  await saveSection(db, "attire", [{ event: "Gala", look: "Black Tie", id: "dinner-old" }]);
+  const saved = await loadDetails(db);
+  const prompt = buildPrompt(saved, ["accommodation", "attire"]);
+  assert.match(prompt, /"id": "villa"/); assert.match(prompt, /"id": "dinner-old"/);
+  const parsed = parsePayload(JSON.stringify({ accommodation: [{ heading: "H", name: "Renamed Villa", text: "New text" }], attire: [{ id: "dinner-old", event: "Gala Dinner", look: "Black Tie" }] }), ["accommodation", "attire"], saved);
+  assert.equal(parsed.sections.accommodation[0].id, "villa");
+  const d = diffSections(saved, parsed.sections);
+  assert.deepEqual([d.accommodation.added, d.accommodation.removed, d.accommodation.changed.length], [[], [], 1]);
+  assert.deepEqual([d.attire.added, d.attire.removed, d.attire.changed.length], [[], [], 1]);
+});
