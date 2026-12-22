@@ -15,6 +15,16 @@ test("names: the sample content set may use guest-style names, but never xlsx/sq
   assert.deepEqual(checkName("site/sample/parties.csv"), []);
   assert.ok(checkName("site/sample/guests.xlsx").length);
 });
+test("names: a structure-only D1 migration may be .sql, other .sql files stay blocked", () => {
+  assert.deepEqual(checkName("site/worker/migrations/0001_guests.sql"), []);
+  assert.ok(checkName("site/worker/guests.sql").length);
+  assert.ok(checkName("site/worker/migrations/sub/dump.sql").length);
+  const read = f => ({ "site/worker/migrations/0001_a.sql": "CREATE TABLE t (a TEXT); -- insert into x values (1)",
+    "site/worker/migrations/0002_b.sql": "INSERT INTO guests (name) VALUES ('Zed Q');",
+    "site/worker/migrations/0003_c.sql": "create table u (a int);\n  values ('x')" })[f];
+  const out = checkFiles(Object.keys({ "site/worker/migrations/0001_a.sql": 1, "site/worker/migrations/0002_b.sql": 1, "site/worker/migrations/0003_c.sql": 1 }), read);
+  assert.deepEqual(out.map(p => p.split(": ")[0]), ["site/worker/migrations/0002_b.sql:1", "site/worker/migrations/0003_c.sql:2"]);
+});
 test("text: emails are blocked unless on a reserved domain", () => {
   assert.equal(checkText('<a href="mailto:jane.doe@gmail.com">').length, 1);
   assert.equal(checkText("hello@thecampbellwedding2027.com").length, 1);
