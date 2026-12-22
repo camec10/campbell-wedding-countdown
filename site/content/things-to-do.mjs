@@ -1,13 +1,13 @@
-// Things To Do (WS-PG-7): ten destinations, ranked. `url` is the destination's tourism page (View button; added with Cameron's pick).
+// Things To Do (WS-PG-7): ten destinations, ranked. `url` is the destination’s tourism page (View button).
 export const THINGS_TO_DO = [
-  { name: "Lucca", region: "Tuscany", blurb: "Our wedding city, a walled Renaissance town best seen by bicycle.", attractions: "Walls of Lucca, Piazza dell’Anfiteatro, Torre Guinigi", url: null },
-  { name: "Amalfi Coast", region: "Campania", blurb: "Cliffside villages, lemon groves and a turquoise sea.", attractions: "Positano, Amalfi, Ravello", url: null },
-  { name: "Bologna", region: "Emilia-Romagna", blurb: "Italy’s food capital, with porticoes, towers and a famous university.", attractions: "Two Towers, Piazza Maggiore, Via del Pratello", url: null },
-  { name: "Dolomites", region: "Trentino-Alto Adige and Veneto", blurb: "Jagged alpine peaks, mountain huts and huge hiking.", attractions: "Tre Cime di Lavaredo, Lago di Braies, Seceda", url: null },
-  { name: "Florence", region: "Tuscany", blurb: "The cradle of the Renaissance, packed with art.", attractions: "The Duomo, Uffizi Gallery, Ponte Vecchio", url: null },
-  { name: "Lake Como", region: "Lombardy", blurb: "A deep alpine lake ringed by grand villas and gardens.", attractions: "Bellagio, Varenna, Villa del Balbianello", url: null },
-  { name: "Milan", region: "Lombardy", blurb: "Italy’s fashion and design capital.", attractions: "Duomo di Milano, Galleria Vittorio Emanuele II, The Last Supper", url: null },
-  { name: "Rome", region: "Lazio", blurb: "The Eternal City, with three thousand years of history.", attractions: "Colosseum, Vatican Museums, Trevi Fountain", url: null },
-  { name: "Venice", region: "Veneto", blurb: "A city of canals, bridges and palaces on a lagoon.", attractions: "St. Mark’s Basilica, Grand Canal, Rialto Bridge", url: null },
-  { name: "Verona", region: "Veneto", blurb: "The city of Romeo and Juliet, with a Roman arena.", attractions: "Arena di Verona, Juliet’s House, Piazza delle Erbe", url: null },
+  { name: "Lucca", region: "Tuscany, Italy", blurb: "Wedding city", attractions: "Renaissance city walls, Piazza dell’Anfiteatro, Guinigi Tower", url: "https://www.italia.it/en/tuscany/lucca" },
+  { name: "Amalfi Coast", region: "Campania, Italy", blurb: "Dramatic cliffs & Mediterranean views", attractions: "Positano, Amalfi, Ravello", url: "https://www.italia.it/en/campania/costiera-amalfitana" },
+  { name: "Bologna", region: "Emilia-Romagna, Italy", blurb: "Italy’s culinary capital", attractions: "Piazza Maggiore, Two Towers, food markets", url: "https://www.italia.it/en/emilia-romagna/bologna" },
+  { name: "Dolomites", region: "Veneto, Italy", blurb: "Breathtaking mountain landscapes", attractions: "Tre Cime di Lavaredo, Seceda, Lago di Braies", url: "https://www.italia.it/en/italy/things-to-do/dolomites" },
+  { name: "Florence", region: "Tuscany, Italy", blurb: "Renaissance art & Tuscan charm", attractions: "Cathedral of Santa Maria del Fiore, Ponte Vecchio, Uffizi Gallery", url: "https://www.italia.it/en/tuscany/florence" },
+  { name: "Lake Como", region: "Lombardy, Italy", blurb: "Elegant lakeside villages & alpine scenery", attractions: "Villa del Balbianello, Bellagio, ferry cruises", url: "https://www.italia.it/en/lombardy/lake-como" },
+  { name: "Milan", region: "Lombardy, Italy", blurb: "Fashion, shopping & architecture", attractions: "Milan Cathedral, Galleria Vittorio Emanuele II, The Last Supper", url: "https://www.italia.it/en/lombardy/milan" },
+  { name: "Rome", region: "Lazio, Italy", blurb: "Ancient history & vibrant city life", attractions: "Colosseum, Trevi Fountain, Vatican Museums", url: "https://www.italia.it/en/lazio/rome" },
+  { name: "Venice", region: "Veneto, Italy", blurb: "Canals & timeless romance", attractions: "St. Mark’s Basilica, Doge’s Palace, Grand Canal", url: "https://www.italia.it/en/veneto/venice" },
+  { name: "Verona", region: "Verona, Veneto, Italy", blurb: "Romance & Roman history", attractions: "Verona Arena, Juliet’s House, Piazza delle Erbe", url: "https://www.italia.it/en/veneto/verona" },
 ];
