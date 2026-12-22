@@ -107,7 +107,9 @@ test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, 
   for (const [name, key] of [["Welcome Pizza Party", "pizza"], ["Pool Party", "pool"], ["Cooking Class", "cooking"], ["Villa Check In", "key"], ["Al Fresco Dinner", "dinner"], ["Wedding", "rings"], ["Farewell Brunch", "coffee"]]) assert.equal(iconFor({ name }), key, name);
   assert.equal(iconFor({ name: "Pool Party", icon: "heart" }), "heart");
   assert.equal(iconFor({ name: "Pool Party", icon: "bogus" }), "pool");
-  assert.ok(ICON_KEYS.length >= 12);
+  assert.deepEqual(ICON_KEYS, ["key", "pizza", "cooking", "pool", "dinner", "rings", "coffee", "cocktail", "music", "cake", "camera", "bus", "plane", "sun", "heart"]);
+  for (const [name, key] of [["Welcome Drinks", "cocktail"], ["Closing Party", "music"], ["Cake Cutting", "cake"], ["Group Photos", "camera"], ["Airport Shuttle", "bus"], ["Pizza Night", "pizza"]]) assert.equal(iconFor({ name }), key, name);
+  assert.equal(iconFor({ name: "Quiet hour" }), null);
   for (const k of ICON_KEYS) assert.match(iconSvg(k), /^<svg [^>]*stroke="currentColor"[^>]*>.+<\/svg>$/, k);
   assert.equal(iconSvg("nope"), "");
 });
