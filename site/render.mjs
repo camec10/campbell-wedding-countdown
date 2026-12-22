@@ -1,5 +1,6 @@
 // The body of each static page (WS-PG-2 to WS-PG-8), built from content (WS-PG-9). Pure: content is passed in.
 import { esc } from "./worker/layout.mjs";
+import { iconFor, iconSvg } from "./icons.mjs";
 import { marker } from "./photo-html.mjs";
 import { slug } from "./slug.mjs";
 
@@ -15,6 +16,7 @@ export function home(c) {
   const h = c.HOME, story = h.loveStory;
   return `<section class="hero">
 ${marker("home")}
+${marker("monogram")}
 <h1 class="couple"><span>${esc(h.names[0])}</span><span class="amp">&amp;</span><span>${esc(h.names[1])}</span></h1>
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
@@ -25,14 +27,13 @@ ${marker("home")}
 ${paragraphs(story.paragraphs)}</section>` : ""}`;
 }
 
-// Schedule (WS-PG-3). The Worker serves the event files at /calendar/<id>.ics (WS-PG-9).
+// Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).
 export function schedule(c) {
   if (!c.EVENTS.length) return `<h1 class="page-title">Schedule</h1>\n<p class="coming">The schedule will be posted here soon.</p>`;
   const days = c.EVENTS.map(d => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>
 ${d.items.map(e => `<article class="event">
-<h3>${esc(e.name)}</h3>
+<h3>${iconSvg(iconFor(e))}${esc(e.name)}</h3>
 <p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)} · <a href="${esc(e.mapUrl || mapUrl(e.mapQuery || [e.venue, e.address].filter(Boolean).join(", ")))}" target="_blank" rel="noopener">Map</a></p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
-<p><a class="button small" href="/calendar/${esc(e.id)}.ics" download>Add to calendar</a></p>
 </article>`).join("\n")}</section>`).join("\n");
   return `<h1 class="page-title">Schedule</h1>\n${days}`;
 }
@@ -42,7 +43,7 @@ export function accommodation(c) {
   if (!c.ACCOMMODATION.length) return `<h1 class="page-title">Guest Accommodation</h1>\n<p class="coming">Details about where we’ll stay are coming soon.</p>`;
   return `<h1 class="page-title">Guest Accommodation</h1>\n${c.ACCOMMODATION.map(b => `<section class="block">
 <h2 class="section-title">${esc(b.heading)}</h2>
-${marker(`accommodation:${slug(b.name)}`)}
+${marker(`accommodation:${b.id || slug(b.name)}`)}
 <p class="strong">${esc(b.name)}</p>${b.address ? `\n<p>${esc(b.address)}</p>` : ""}${b.text ? `\n<p>${rich(b.text)}</p>` : ""}${b.url ? `\n<p><a class="button" href="${esc(b.url)}" target="_blank" rel="noopener">View</a></p>` : ""}
 </section>`).join("\n")}`;
 }
@@ -51,7 +52,19 @@ ${marker(`accommodation:${slug(b.name)}`)}
 export function weddingParty(c) {
   return `<h1 class="page-title">Wedding Party</h1>
 <ul class="party-grid">
-${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${slug(p.name)}`)}<span class="person">${esc(p.name)}</span><span class="role">${esc(p.role)}</span></li>`).join("\n")}
+${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${p.id || slug(p.name)}`)}<span class="person">${esc(p.name)}</span><span class="role">${esc(p.role)}</span></li>`).join("\n")}
+</ul>`;
+}
+
+// Vendors (WS-PG-15): one block per vendor with its photo, type, name, description and Instagram link.
+export function vendors(c) {
+  if (!c.VENDORS.length) return `<h1 class="page-title">Vendors</h1>\n<p class="coming">The people behind our celebration will be listed here soon.</p>`;
+  return `<h1 class="page-title">Vendors</h1>
+<p class="intro">The people who are making our celebration what it is.</p>
+<ul class="vendor-list">
+${c.VENDORS.map(v => `<li class="vendor">${marker(`vendor:${v.id || slug(v.name)}`)}
+<p class="vendor-type">${esc(v.type)}</p>
+<h2 class="vendor-name">${esc(v.name)}</h2>${v.description ? `\n<p>${rich(v.description)}</p>` : ""}${v.instagram ? `\n<p><a class="button small" href="https://www.instagram.com/${esc(v.instagram)}/" target="_blank" rel="noopener">Instagram @${esc(v.instagram)}</a></p>` : ""}</li>`).join("\n")}
 </ul>`;
 }
 
@@ -62,14 +75,15 @@ const attireLines = a => a.line ? `<p>${esc(a.line)}</p>` : `<p><strong>Ladies:<
 export function attire(c) {
   if (!c.ATTIRE.length) return `<h1 class="page-title">Wedding Attire</h1>\n<p class="coming">What to wear will be posted here soon.</p>`;
   return `<h1 class="page-title">Wedding Attire</h1>
-${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}\n${marker(`attire:${slug(a.event)}`)}</section>`).join("\n")}
+${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}\n${marker(`attire:${a.id || slug(a.event)}`)}</section>`).join("\n")}
 ${marker("attire-note")}`;
 }
 
 // Things To Do (WS-PG-7).
 export function thingsToDo(c) {
-  if (!c.THINGS_TO_DO.length) return `<h1 class="page-title">Things To Do</h1>\n<p class="coming">Ideas for your trip will be posted here soon.</p>`;
+  if (!c.THINGS_TO_DO.length) return `<h1 class="page-title">Things To Do</h1>\n${marker("map")}\n<p class="coming">Ideas for your trip will be posted here soon.</p>`;
   return `<h1 class="page-title">Things To Do</h1>
+${marker("map")}
 <ol class="places">
 ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
 <p class="region">${esc(t.region)}</p>

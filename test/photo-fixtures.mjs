@@ -18,6 +18,8 @@ const chunk = (t, d) => { const h = new Uint8Array(8); new DataView(h.buffer).se
 const ihdr = (() => { const d = new Uint8Array(13); new DataView(d.buffer).setUint32(0, 7); new DataView(d.buffer).setUint32(4, 5); return d; })();
 export const png = () => cat(Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), chunk("IHDR", ihdr), chunk("sRGB", Uint8Array.of(0)), chunk("tEXt", enc("GPS\0LOCSECRET")),
   chunk("eXIf", enc("EXIFSECRET")), chunk("tIME", new Uint8Array(7)), chunk("IDAT", enc("PIXELDATA")), chunk("IEND", new Uint8Array(0)), enc("TRAILERSECRET"));
+// A made-up PNG with a transparency chunk, as a crest with a clear background has.
+export const pngTransparent = () => cat(Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a), chunk("IHDR", ihdr), chunk("tRNS", enc("ALPHAVALUES")), chunk("tEXt", enc("GPS\0LOCSECRET")), chunk("IDAT", enc("PIXELDATA")), chunk("IEND", new Uint8Array(0)));
 const le32 = n => { const a = new Uint8Array(4); new DataView(a.buffer).setUint32(0, n, true); return a; };
 const wchunk = (t, d) => cat(enc(t), le32(d.length), d, d.length & 1 ? Uint8Array.of(0) : new Uint8Array(0));
 export const webp = (o = 1, extended = true) => {

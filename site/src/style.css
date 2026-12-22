@@ -117,6 +117,9 @@ fieldset.guest label { margin-right: 24px; }
 
 /* Content pages (WS-PG-2 to WS-PG-8). */
 .hero { padding-bottom: 24px; }
+/* The wedding crest on the sign-in page and the monogram above the names (WS-PH-11): shown whole, never cropped; multiply lets a white JPEG sit on the white page. */
+.crest { display: block; width: min(260px, 70vw); height: auto; margin: 0 auto 16px; mix-blend-mode: multiply; }
+.monogram { display: block; width: auto; height: 84px; max-width: 40vw; margin: -8px auto 12px; mix-blend-mode: multiply; }
 .hero-photo { display: block; width: 100%; max-height: 520px; object-fit: cover; margin: 0 0 32px; }
 .carousel { position: relative; margin: 0 0 32px; }
 .slides { list-style: none; margin: 0; padding: 0; }
@@ -143,10 +146,18 @@ fieldset.guest label { margin-right: 24px; }
 .event, .block, .answer, .places li { max-width: 640px; margin-left: auto; margin-right: auto; }
 .event { border-top: 1px solid var(--ink); padding: 8px 0 16px; }
 .event h3 { font: 700 1.05rem/1.4 var(--serif); margin: 12px 0 4px; }
+.event-icon { display: block; margin: 32px auto 12px; }
 .event p, .block p { margin: 0 0 8px; }
 .party-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 24px; }
 .party-grid li { display: flex; flex-direction: column; align-items: center; }
 .party-photo, .photo-slot { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; margin-bottom: 12px; }
+.intro { text-align: center; margin: 0 0 32px; }
+.vendor-list { list-style: none; margin: 0 auto; padding: 0; max-width: 640px; display: grid; gap: 48px; }
+.vendor { text-align: center; }
+.vendor-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 4 / 3; object-fit: cover; margin: 0 auto 16px; }
+.vendor p { margin: 0 0 12px; }
+.vendor-type { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+.vendor-name { font: 700 1.25rem/1.3 var(--serif); margin: 0 0 12px; }
 .person { font: 700 1rem/1.4 var(--serif); }
 .role { font-style: italic; }
 .places { list-style: none; margin: 0; padding: 0; counter-reset: place; }
@@ -171,7 +182,7 @@ fieldset.guest label { margin-right: 24px; }
 @media (max-width: 600px) { .photo-item { grid-template-columns: 1fr; } .photo-item img { grid-row: auto; } }
 
 /* Photos placed by the Worker (WS-PH-6): the focus point as classes, since the content security policy allows no inline style */
-.slide-photo, .hero-photo, .party-photo, .attire-photo, .villa-photo { object-position: var(--fx, 50%) var(--fy, 50%); }
+.slide-photo, .hero-photo, .party-photo, .attire-photo, .villa-photo, .map-photo, .vendor-photo { object-position: var(--fx, 50%) var(--fy, 50%); }
 .fx-0 { --fx: 0%; } .fy-0 { --fy: 0%; }
 .fx-10 { --fx: 10%; } .fy-10 { --fy: 10%; }
 .fx-20 { --fx: 20%; } .fy-20 { --fy: 20%; }
@@ -185,6 +196,8 @@ fieldset.guest label { margin-right: 24px; }
 .fx-100 { --fx: 100%; } .fy-100 { --fy: 100%; }
 .attire-photos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 12px 0 0; }
 .attire-photo { width: 100%; max-width: 360px; aspect-ratio: 3 / 2; object-fit: cover; }
+.map-link { display: block; margin: 0 0 24px; }
+.map-photo { display: block; width: 100%; height: auto; }
 .villa-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0 12px; }
 
 /* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */
@@ -193,3 +206,4 @@ fieldset.guest label { margin-right: 24px; }
 /* The admin Emails screen (WS-AD-10): the reply-to box and the preview of the confirmation. */
 .admin-form input[type="email"] { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 8px 10px; }
 .email-preview { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; border: 1px solid var(--ink); border-radius: 3px; padding: 12px; }
+.vendor-photo { height: auto; }

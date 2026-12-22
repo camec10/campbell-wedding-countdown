@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "../site/build.mjs";
-import { eventIcs } from "../site/ics.mjs";
+import { iconFor, iconSvg, ICON_KEYS } from "../site/icons.mjs";
 import * as view from "../site/render.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
 import { fillPhotos, slotsIn } from "../site/photo-html.mjs";
@@ -112,28 +112,30 @@ test("WS-PG-2: the carousel script has previous, next and pause, keys and swipe,
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
 });
 
-test("WS-PG-3: Schedule groups events under day headings with map links and calendar buttons", () => {
+test("WS-PG-3: Schedule groups events under day headings with map links and an icon per event, and no calendar buttons", () => {
   const h = view.schedule(SAMPLE);
   assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
-  assert.match(h, /<h3>Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
+  assert.match(h, /<h3>(?:<svg[\s\S]*?<\/svg>)?Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
   assert.match(h, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=The%20Test%20Villa%2C%201%20Sample%20Road%2C%20Testville" target="_blank" rel="noopener">Map/);
   assert.match(h, /Attire: Casual/);
-  assert.equal([...h.matchAll(/Add to calendar/g)].length, 3);
-  assert.match(h, /href="\/calendar\/welcome\.ics" download/);
+  assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-3: each event's .ics has the right time, Europe/Rome zone, title, location and notes", () => {
-  const ics = eventIcs(SAMPLE.EVENTS[0].items[0]).replace(/\r\n /g, "");
-  assert.match(ics, /DTSTART;TZID=Europe\/Rome:20300601T170000\r\n/);
-  assert.match(ics, /DTEND;TZID=Europe\/Rome:20300601T190000\r\n/); // default two hours
-  assert.match(ics, /SUMMARY:Welcome Drinks/);
-  assert.match(ics, /LOCATION:The Test Villa\\, 1 Sample Road\\, Testville/);
-  assert.match(ics, /DESCRIPTION:Bring a \*\*jacket\*\*\\; it gets cool\\, and commas\\, too\\; yes\.\\nAttire: Casual\r\n/);
-  assert.match(ics, /TZID:Europe\/Rome/);
-  assert.match(eventIcs(SAMPLE.EVENTS[0].items[1]), /DTEND;TZID=Europe\/Rome:20300601T233000/);
-  assert.match(eventIcs({ id: "x", name: "Late", start: "2030-06-01T23:00" }), /DTEND;TZID=Europe\/Rome:20300602T010000/);
-  const raw = eventIcs(SAMPLE.EVENTS[0].items[0]);
-  assert.ok(raw.split("\r\n").every(l => l.length <= 75));
+test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
+  const ev = (name, icon) => ({ id: name, name, time: "5:00 pm", ...(icon ? { icon } : {}) });
+  const h = view.schedule({ EVENTS: [{ day: "Day", items: [ev("Welcome Pizza Party"), ev("Pool Party"), ev("Quiet hour"), ev("Pool Party", "none"), ev("Quiet hour", "cake")] }] });
+  assert.equal([...h.matchAll(/<svg class="event-icon"/g)].length, 3);
+  assert.match(h, /<h3><svg class="event-icon"[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Welcome Pizza Party<\/h3>/);
+  assert.match(h, /<h3>Quiet hour<\/h3>/);
+  assert.equal(h.includes("<h3>Pool Party</h3>"), true, "the one set to none has no icon");
+  for (const [name, key] of [["Welcome Pizza Party", "pizza"], ["Pool Party", "pool"], ["Cooking Class", "cooking"], ["Villa Check In", "calendar"], ["Al Fresco Dinner", "plate"], ["Wedding", "rings"], ["Farewell Brunch", "coffee"]]) assert.equal(iconFor({ name }), key, name);
+  assert.equal(iconFor({ name: "Pool Party", icon: "heart" }), "heart");
+  assert.equal(iconFor({ name: "Pool Party", icon: "bogus" }), "pool");
+  assert.deepEqual(ICON_KEYS, ["calendar", "plate", "key", "pizza", "cooking", "pool", "dinner", "rings", "coffee", "cocktail", "music", "cake", "camera", "bus", "plane", "sun", "heart"]);
+  for (const [name, key] of [["Welcome Drinks", "cocktail"], ["Closing Party", "music"], ["Cake Cutting", "cake"], ["Group Photos", "camera"], ["Airport Shuttle", "bus"], ["Pizza Night", "pizza"]]) assert.equal(iconFor({ name }), key, name);
+  assert.equal(iconFor({ name: "Quiet hour" }), null);
+  for (const k of ICON_KEYS) assert.match(iconSvg(k), /^<svg [^>]*stroke="currentColor"[^>]*>.+<\/svg>$/, k);
+  assert.equal(iconSvg("nope"), "");
 });
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
@@ -158,6 +160,17 @@ test("WS-PG-6: Wedding Attire has a block per event and the visuals note", () =>
   assert.match(h, /<!--photos:attire-note-->/);
 });
 
+test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tapping opens it full size, and nothing shows without a photo", () => {
+  const h = read("things-to-do/index.html");
+  assert.ok(h.indexOf("<!--photos:map-->") > h.indexOf("Things To Do</h1>") && h.indexOf("<!--photos:map-->") < h.indexOf('<ol class="places">'), "marker sits between the title and the list");
+  assert.match(view.thingsToDo({ THINGS_TO_DO: [] }), /<!--photos:map-->/, "also while the list is empty");
+  assert.equal(fillPhotos("<!--photos:map-->", {}), "");
+  const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
+  assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
+  assert.deepEqual(slotsIn(h), ["map"]);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
+});
 test("WS-PG-7: Things To Do is a ranked list, each with region, blurb, attractions and a View button only where a tourism page is given", () => {
   const h = read("things-to-do/index.html");
   assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), ["Testville", "Sample City"]);
@@ -218,10 +231,10 @@ test("WS-PG-8, WS-PG-9: /api/site-settings gives the deadline and saved contact 
   const get = () => handle(new Request("https://wedding.test/api/site-settings"), { DB: db });
   let r = await get();
   assert.equal(r.status, 200); assert.equal(r.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await r.json(), { deadline: "March 14, 2027", contactLines: [] });
+  assert.deepEqual(await r.json(), { deadline: "March 14, 2027", contactLines: [], vendors: false });
   db.sql.prepare("INSERT INTO settings (key, value) VALUES ('contact_lines', ?)").run("Jenna 555-0100\nCameron 555-0101");
   db.sql.prepare("INSERT INTO settings (key, value) VALUES ('rsvp_deadline', '2027-04-01')").run();
-  assert.deepEqual(await (await get()).json(), { deadline: "April 1, 2027", contactLines: ["Jenna 555-0100", "Cameron 555-0101"] });
+  assert.deepEqual(await (await get()).json(), { deadline: "April 1, 2027", contactLines: ["Jenna 555-0100", "Cameron 555-0101"], vendors: false });
   assert.equal((await handle(new Request("https://wedding.test/api/site-settings", { method: "POST" }), { DB: db })).status, 405);
 });
 

@@ -25,7 +25,7 @@ export function build(out = join(here, "dist"), c = content) {
   const put = (rel, text) => { mkdirSync(dirname(join(out, rel)), { recursive: true }); writeFileSync(join(out, rel), text); };
 
   // With the real content only the RSVP page is built here: the Worker serves every other page from the details saved in the admin page
-  // (WS-AD-7, WS-AD-8), so no addresses, names or page text are in the repository (WS-INV-3). The calendar files are made by the Worker too.
+  // (WS-AD-7, WS-AD-8), so no addresses, names or page text are in the repository (WS-INV-3).
   for (const p of PAGES.filter(p => p.path === "/rsvp" || NEEDS[p.path]?.(c))) put(p.file, p.path === "/rsvp"
     ? layout({ title: p.title, current: p.path, body: lookupStep() })
     : layout({ title: p.title, current: p.path, body: BODIES[p.path](c), scripts: SCRIPTS[p.path] || [] }));

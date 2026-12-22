@@ -26,11 +26,21 @@ ${list.map((p, i) => `<li class="slide" role="group" aria-roledescription="slide
 // One wedding-party person's photo, or the plain round slot when there is none (WS-LK-6).
 export const partyPhoto = list => list.length ? img(list[0], "party-photo", true) : '<span class="photo-slot" aria-hidden="true"></span>';
 
+// A vendor's one picture, or nothing (WS-PG-15).
+export const vendorPhoto = list => list.length ? img(list[0], "vendor-photo", true) : "";
+
 // The photos of one attire event.
 export const attireGallery = list => list.length ? `<div class="attire-photos">${list.map(p => img(p, "attire-photo", true)).join("")}</div>` : "";
 
+// The monogram above the couple's names on the Home page (WS-PG-2), or nothing when none is uploaded.
+export const monogramPhoto = list => list.length ? img(list[0], "monogram", false) : "";
+
 // An accommodation block's one picture (the Villa), or nothing.
 export const accommodationPhoto = list => list.length ? img(list[0], "villa-photo", true) : "";
+
+// The Things To Do map (WS-PG-7): one picture at full width and uncropped, a link to the picture itself so a tap opens it at full size.
+export const mapPhoto = list => list.length
+  ? `<a class="map-link" href="${esc(list[0].src)}" target="_blank" rel="noopener" aria-label="Open the map full size (opens in a new tab)">${img(list[0], "map-photo", false)}</a>` : "";
 
 // The "Visuals to come" note stays until at least one attire photo exists (WS-PG-6).
 const NOTE = '<p class="coming">Visuals to come.</p>';
@@ -41,8 +51,11 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
   return html.replace(MARKER, (_, slot) => {
     const list = bySlot[slot] || [];
     if (slot === "home") return carousel(list, names);
+    if (slot === "map") return mapPhoto(list);
+    if (slot === "monogram") return monogramPhoto(list);
     if (slot.startsWith("party:")) return partyPhoto(list);
     if (slot.startsWith("accommodation:")) return accommodationPhoto(list);
+    if (slot.startsWith("vendor:")) return vendorPhoto(list);
     if (slot.startsWith("attire:")) return attireGallery(list);
     if (slot === "attire-note") return anyAttire ? "" : NOTE;
     return "";

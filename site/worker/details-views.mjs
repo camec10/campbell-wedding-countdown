@@ -1,14 +1,16 @@
 // The admin "Site details" screen (WS-AD-7): one form per section, each row a small group of boxes. Every value goes through esc() (WS-SC-3).
 import { esc } from "./layout.mjs";
-import { FIELDS, LIMITS, canAdd, ID_FROM, SECTIONS } from "./details.mjs";
+import { FIELDS, LIMITS, canAdd, ID_FROM, SECTIONS, VENDOR_TYPES } from "./details.mjs";
 import { bar } from "./admin-views.mjs";
+import { ICONS } from "../icons.mjs";
 
-const TITLES = { events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", story: "Home: Love Story", faqs: "FAQs", attire: "Wedding Attire", things: "Things To Do" };
-const ORDER = ["story", "events", "accommodation", "party", "attire", "things", "faqs"];
+const TITLES = { events: "Schedule", accommodation: "Guest Accommodation", party: "Wedding Party", vendors: "Vendors", story: "Home: Love Story", faqs: "FAQs", attire: "Wedding Attire", things: "Things To Do" };
+const ORDER = ["story", "events", "accommodation", "party", "vendors", "attire", "things", "faqs"];
 const HINTS = {
-  events: "One event per row. Days and the “Add to calendar” files are made from the date and time (Italy time). Tick Remove to delete an event; press Add row for another one (an added row left empty is skipped when you save).",
+  events: "One event per row. Days are made from the date and time (Italy time). Each event gets a thin black-and-white icon: leave Icon on Automatic to pick one from the name, choose one yourself, or choose No icon. Tick Remove to delete an event; press Add row for another one (an added row left empty is skipped when you save).",
   accommodation: "Each row is one block on the Guest Accommodation page.",
   party: "Shown in the order of the Order boxes (1 first). The couple first, then parents, then the rest.",
+  vendors: "One vendor per row, shown in the order of the Order boxes (1 first). Rows with only a type are skipped, so the types below wait for a name. The Vendors page appears in the menu once one vendor is saved. Add each vendor’s photo on the Photos screen. Instagram can be @name or a link.",
   story: "The text under “Love Story” on the Home page. Leave it empty to hide the section.",
   faqs: "One row per question, in the order shown on the FAQs page. Add a row to add a question.",
   attire: "One row per event on the Wedding Attire page, in the order shown. Fill Ladies and Gentlemen, or just the single line.",
@@ -34,10 +36,11 @@ const TIPS_FOR = { story: true, faqs: true };
 function row(section, n, r, hidden) {
   const boxes = FIELDS[section].map(([key, label, max, kind]) => {
     const id = `${section}-${n}-${key}`, v = r[key] ?? "";
-    const input = kind === "long" ? `<textarea id="${id}" name="${n}_${key}" rows="${max > 1000 ? 10 : 3}" maxlength="${max}">${esc(v)}</textarea>` : `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" value="${esc(v)}">`;
+    const input = key === "type" && section === "vendors" ? `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" list="vendor-types" value="${esc(v)}">` : kind === "icon" ? `<select id="${id}" name="${n}_${key}"><option value=""${v ? "" : " selected"}>Automatic</option><option value="none"${v === "none" ? " selected" : ""}>No icon</option>${Object.entries(ICONS).map(([k, [label]]) => `<option value="${k}"${v === k ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`
+      : kind === "long" ? `<textarea id="${id}" name="${n}_${key}" rows="${max > 1000 ? 10 : 3}" maxlength="${max}">${esc(v)}</textarea>` : `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" value="${esc(v)}">`;
     return `<p><label for="${id}">${esc(label)}</label><br>${input}${section === "faqs" && key === "answer" ? placeholderHelp(v) : ""}</p>`;
   }).join("\n");
-  const order = section === "party" ? `<p><label for="party-${n}-order">Order</label><br><input id="party-${n}-order" name="${n}_order" type="text" inputmode="numeric" maxlength="3" size="3" value="${hidden ? "" : n + 1}"></p>` : "";
+  const order = section === "party" || section === "vendors" ? `<p><label for="party-${n}-order">Order</label><br><input id="party-${n}-order" name="${n}_order" type="text" inputmode="numeric" maxlength="3" size="3" value="${hidden ? "" : n + 1}"></p>` : "";
   const idField = ID_FROM[section] && r.id ? `<input type="hidden" name="${n}_id" value="${esc(r.id)}">` : "";
   const remove = hidden ? "" : `<p><label><input type="checkbox" name="${n}_remove" value="1"> Remove this row</label></p>`;
   return `<li class="admin-party"><fieldset><legend>${hidden ? "New" : `Row ${n + 1}`}</legend>\n${idField}${order}${boxes}\n${remove}</fieldset></li>`;
@@ -48,15 +51,18 @@ export function detailsPage({ lists, notice = "", error = "", typed = null, impo
   const sections = ORDER.filter(s => shownSections.includes(s)).map(section => {
     const rows = typed?.section === section ? typed.rows : lists[section];
     const shown = rows.map((r, n) => row(section, n, r, false));
+    // New vendor rows come with the types not used yet already filled in; they are skipped when saved without a name.
+    const free = section === "vendors" ? VENDOR_TYPES.filter(t => !rows.some(r => r.type === t)) : [];
+    free.forEach((type, i) => shown.push(row(section, rows.length + i, { type }, true)));
     const extra = typed?.section === section ? Math.min(typed.extra ?? 0, LIMITS[section] - rows.length) : 0;
-    for (let i = 0; i < extra; i++) shown.push(row(section, rows.length + i, {}, true));
-    const add = canAdd(section, rows.length + extra) ? ` <button class="button small" type="submit" name="add" value="1" formnovalidate>Add row</button>` : "";
+    for (let i = 0; i < extra; i++) shown.push(row(section, rows.length + free.length + i, {}, true));
+    const add = canAdd(section, rows.length + free.length + extra) ? ` <button class="button small" type="submit" name="add" value="1" formnovalidate>Add row</button>` : "";
     return `<section class="admin-add" aria-labelledby="d-${section}">
 <h2 id="d-${section}">${TITLES[section]}</h2>
 <p class="hint">${HINTS[section]}</p>
 ${TIPS_FOR[section] ? TIPS : ""}
 <form method="post" action="/api/admin/details/${section}#d-${section}" class="admin-form">
-<input type="hidden" name="extra" value="${extra}">
+${section === "vendors" ? `<datalist id="vendor-types">${VENDOR_TYPES.map(t => `<option value="${esc(t)}">`).join("")}</datalist>\n` : ""}<input type="hidden" name="extra" value="${extra}">
 <ul class="admin-parties">\n${shown.join("\n") || '<li class="hint">Nothing here yet.</li>'}\n</ul>
 <p><button class="button" type="submit">Save ${TITLES[section]}</button>${add}</p>
 </form>

@@ -102,3 +102,31 @@ test("WS-SC-2: security headers on every page, and no inline script or style", (
     assert.doesNotMatch(html, /\sstyle=|<style|\son[a-z]+=/i, `${f}: inline style or handler`);
   }
 });
+
+// A tiny stand-in for the browser to run site/src/menu.js (WS-PG-15).
+function runMenu(settings, pathname = "/faqs") {
+  const el = (tag, kids = []) => ({ tag, kids, attrs: {}, classList: { toggle() {} }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? null; }, addEventListener() {},
+    appendChild(c) { this.kids.push(c); }, insertBefore(c, ref) { this.kids.splice(ref ? this.kids.indexOf(ref) : this.kids.length, 0, c); }, set href(v) { this.attrs.href = v; }, set textContent(v) { this.text = v; },
+    querySelector(sel) { return sel === "a" ? this.kids[0] : sel === "ul" ? list : null; }, querySelectorAll() { return this.kids; }, focus() {} });
+  const link = h => ({ ...el("a"), attrs: { href: h } });
+  const items = ["/", "/things-to-do", "/faqs"].map(h => el("li", [link(h)]));
+  const list = el("ul", items);
+  items.forEach(li => Object.defineProperty(li, "nextSibling", { get: () => list.kids[list.kids.indexOf(li) + 1] ?? null }));
+  const nav = { ...el("nav"), querySelector: sel => sel === "ul" ? list : null };
+  const doc = { querySelector: () => el("button"), getElementById: () => nav, createElement: t => el(t), body: { appendChild() {}, classList: { toggle() {} } }, addEventListener() {} };
+  const fetched = [];
+  const win = { fetch: async u => { fetched.push(u); return { ok: true, json: async () => settings }; }, matchMedia: null };
+  new Function("document", "window", "location", "fetch", readFileSync(new URL("../site/src/menu.js", import.meta.url), "utf8"))(doc, win, { pathname }, win.fetch);
+  return { list, fetched };
+}
+
+test("WS-PG-15: the menu script adds a Vendors link after Things To Do only when the Worker says a vendor is saved", async () => {
+  const yes = runMenu({ vendors: true }, "/vendors");
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(yes.fetched, ["/api/site-settings"]);
+  assert.deepEqual(yes.list.kids.map(li => li.kids[0].attrs.href), ["/", "/things-to-do", "/vendors", "/faqs"]);
+  assert.equal(yes.list.kids[2].kids[0].attrs["aria-current"], "page");
+  const no = runMenu({ vendors: false });
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(no.list.kids.length, 3);
+});

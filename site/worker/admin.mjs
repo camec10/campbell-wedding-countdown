@@ -7,7 +7,7 @@ import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveS
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
-import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS, SECTIONS } from "./details.mjs";
+import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, isBlankRow, SECTIONS } from "./details.mjs";
 import { detailsPage, promptPage, previewPage } from "./details-views.mjs";
 import { buildPrompt, parsePayload, diffSections, SECTION_TITLES } from "./mass-update.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
@@ -126,9 +126,9 @@ export async function handleAdmin(request, env, now, deps = {}) {
   }
   if (path === "/api/admin/details/import/preview") {
     const text = String(body.json ?? "");
-    const parsed = parsePayload(text, SECTIONS);
+    const saved = await loadDetails(env.DB), parsed = parsePayload(text, SECTIONS, saved);
     if (parsed.error) return detailsScreen(env, { error: parsed.error, importText: text, status: 400 });
-    return page(previewPage({ diffs: diffSections(await loadDetails(env.DB), parsed.sections), json: JSON.stringify(parsed.sections), titles: SECTION_TITLES }), 200, "Check the changes");
+    return page(previewPage({ diffs: diffSections(saved, parsed.sections), json: JSON.stringify(parsed.sections), titles: SECTION_TITLES }), 200, "Check the changes");
   }
   if (path === "/api/admin/details/import") {
     const res = await importDetails(env.DB, String(body.json ?? ""));
@@ -137,7 +137,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const section = /^\/api\/admin\/details\/([a-z]+)$/.exec(path)?.[1];
   if (section && SECTIONS.includes(section)) {
     const rows = rowsFromForm(section, body);
-    const typedRows = rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim()));
+    const typedRows = rows.filter(r => !isBlankRow(section, r));
     const extra = /^\d{1,2}$/.test(String(body.extra ?? "")) ? Number(body.extra) : 0;
     // "Add row" saves nothing: it shows the typed rows again with one more blank row.
     if (body.add) return detailsScreen(env, { typed: { section, rows: typedRows, extra: extra + 1 } });

@@ -37,7 +37,8 @@ ${p.width && p.width < minWidth(p.slot) ? `<p class="form-error" role="alert">Th
 <p><label>Photo (JPEG, PNG or WebP, up to 25 MB) <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required></label></p>
 <p><label>Alt text (what the photo shows, for screen readers)<br><input type="text" name="alt" maxlength="300" required></label></p>
 <p><button class="button" type="submit">Upload</button></p></form>`;
-    return `<section class="photo-slot-admin"><h2>${esc(label(id))}</h2><ul class="photo-list">${items}</ul>${add}</section>`;
+    const warn = id === "crest" ? '<p class="hint"><strong>Anyone who opens the website can see this crest, even without the passcode</strong>, because the sign-in page shows it. Every other photo stays behind the passcode.</p>' : "";
+    return `<section class="photo-slot-admin"><h2>${esc(label(id))}</h2>${warn}<ul class="photo-list">${items}</ul>${add}</section>`;
   };
   const ids = [...slots.map(s => s.id), ...[...by.keys()].filter(k => !slots.some(s => s.id === k))];
   return `<h1 class="page-title">Photos</h1>
