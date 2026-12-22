@@ -4,6 +4,8 @@ import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, fromSite, bodyKind, readBody } from "./security.mjs";
 import { verifyAccess, accessConfigured } from "./access.mjs";
 import { parseParty, parseImport, listParties, addParty, addParties, updateParty, deleteParty, guestsCsv } from "./guests.mjs";
+import { loadOverview, nudgeWindow, responsesCsv, reopenParty, loadSettings, saveSettings } from "./responses.mjs";
+import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./admin-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 
@@ -24,6 +26,17 @@ async function guestsScreen(env, { notice = "", error = "", draft = {}, status =
   return page(views.guestsPage({ parties: await listParties(env.DB), notice, error, draft }), status, "Guests");
 }
 
+// The Responses screen for the current moment.
+async function responsesScreen(env, now, { filter = "", notice = "", error = "", status = 200 } = {}) {
+  const { deadline } = await loadSettings(env.DB);
+  return page(views.responsesPage({ overview: await loadOverview(env.DB), nudge: nudgeWindow(now, deadline), deadlineLabel: deadlineLabel(deadline), filter, notice, error }), status, "Responses");
+}
+// The Settings screen with the saved values (or the values just typed, when they were refused).
+async function settingsScreen(env, { notice = "", error = "", typed = null, status = 200 } = {}) {
+  const saved = await loadSettings(env.DB);
+  return page(views.settingsPage({ deadline: typed?.deadline ?? saved.deadline, contactLines: typed ? String(typed.contact ?? "").split(/\r\n|\r|\n/) : saved.contactLines, notice, error }), status, "Settings");
+}
+
 // Handles one /api/admin request. Returns a Response. `deps` lets tests supply the Access signing keys.
 export async function handleAdmin(request, env, now, deps = {}) {
   const url = new URL(request.url);
@@ -34,6 +47,9 @@ export async function handleAdmin(request, env, now, deps = {}) {
 
   const method = request.method;
   if (method === "GET") {
+    if (path === "/api/admin/responses") return responsesScreen(env, now, { filter: url.searchParams.get("filter") === "noreply" ? "noreply" : "", notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/responses.csv") return file(responsesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="responses.csv"' });
+    if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin") return redirect("/api/admin/guests");
     if (path === "/api/admin/admin.js") return file(ADMIN_JS, "text/javascript; charset=utf-8");
     if (path === "/api/admin/guests") return guestsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
@@ -68,6 +84,15 @@ export async function handleAdmin(request, env, now, deps = {}) {
     if (!parsed.rows.length || parsed.rows.some(r => r.error)) return page(views.importPreview({ text, rows: parsed.rows, error: "Fix the rows marked in the list first. Nothing was added." }), 400, "Import guests");
     const res = await addParties(env.DB, parsed.rows, now);
     return res.error ? page(views.importPreview({ text, rows: parsed.rows, error: `${res.error} Nothing was added.` }), 400, "Import guests") : redirect("/api/admin/guests?done=imported");
+  }
+  if (path === "/api/admin/responses/reopen") {
+    const days = /^\d{1,3}$/.test(String(body.days ?? "").trim()) ? Number(body.days) : NaN;
+    const res = await reopenParty(env.DB, String(body.id ?? ""), days, now);
+    return res.error ? responsesScreen(env, now, { error: res.error, status: 400 }) : redirect(`/api/admin/responses?done=${days ? "reopened" : "closed"}`);
+  }
+  if (path === "/api/admin/settings") {
+    const res = await saveSettings(env.DB, { deadline: String(body.deadline ?? ""), contact: body.contact });
+    return res.error ? settingsScreen(env, { error: res.error, typed: body, status: 400 }) : redirect("/api/admin/settings?done=settings");
   }
   return fail(404, "not_found");
 }

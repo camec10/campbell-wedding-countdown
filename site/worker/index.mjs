@@ -57,9 +57,9 @@ async function currentParty(request, env, now) {
 async function rsvpRoute(request, env, now, { edit = false, justSaved = false } = {}) {
   const party = await currentParty(request, env, now);
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
-  const { open, closedOn } = await openStatus(env.DB, party, now);
-  if (party.answered && !edit) return page(views.summary({ guests: party.guests, answers: party.answers, dietary: party.dietary, canEdit: open, closedOn, justSaved }), 200, {}, "Your RSVP Response");
-  if (!open) return party.answered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn));
+  const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
+  if (party.answered && !edit) return page(views.summary({ guests: party.guests, answers: party.answers, dietary: party.dietary, canEdit: open, closedOn, contactLines, justSaved }), 200, {}, "Your RSVP Response");
+  if (!open) return party.answered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
   return page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary }));
 }
 
@@ -68,8 +68,8 @@ async function submitRoute(request, env, now) {
   const kind = bodyKind(request);
   const party = await currentParty(request, env, now);
   if (!party) return kind === "json" ? json({ error: "no_party" }, 401) : redirect("/rsvp", setCookie(clearedCookie()));
-  const { open, closedOn } = await openStatus(env.DB, party, now);
-  if (!open) return kind === "json" ? json({ error: "closed" }, 403) : page(views.closedNoAnswer(closedOn), 403);
+  const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
+  if (!open) return kind === "json" ? json({ error: "closed" }, 403) : page(views.closedNoAnswer(closedOn, contactLines), 403);
 
   const body = await readBody(request, kind);
   if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary, error: "Something went wrong. Please try again." }), 400);

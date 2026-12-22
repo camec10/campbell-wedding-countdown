@@ -42,6 +42,11 @@ function celebrationCard() {
 </section>`;
 }
 
+// The closed message (WS-RS-5): the contact lines from the admin settings, or a link to the FAQs until some are saved.
+const closedNotice = (closedOn, contactLines = []) => contactLines.length
+  ? `<p class="notice">RSVPs closed on ${esc(closedOn)}. To make a change, please contact us:<br>${contactLines.map(esc).join("<br>")}</p>`
+  : `<p class="notice">RSVPs closed on ${esc(closedOn)}. To make a change, please contact us (you will find how on the <a href="/faqs">FAQs</a> page).</p>`;
+
 const forgetForm = `<form method="post" action="/api/rsvp/forget"><button class="link-button" type="submit">Not you? Search again</button></form>`;
 
 // The answer form. guests: [{ id, name }]; answers: { [guestId]: true|false }; error shown above the form.
@@ -70,7 +75,7 @@ ${forgetForm}`;
 }
 
 // "Your RSVP Response" (WS-RS-4). canEdit: false after the deadline (WS-RS-5).
-export function summary({ guests, answers, dietary = "", canEdit, closedOn = "", justSaved = false }) {
+export function summary({ guests, answers, dietary = "", canEdit, closedOn = "", contactLines = [], justSaved = false }) {
   const mark = (g) => answers[g.id] === true
     ? `<span class="status yes"><span aria-hidden="true">✓</span> Will Attend</span>`
     : answers[g.id] === false
@@ -79,7 +84,7 @@ export function summary({ guests, answers, dietary = "", canEdit, closedOn = "",
   const rows = guests.map(g => `<li class="answer"><span class="name">${esc(g.name)}</span> ${mark(g)}</li>`).join("\n");
   const action = canEdit
     ? `<p><a class="button" href="/api/rsvp/edit">Edit RSVP</a></p>`
-    : `<p class="notice">RSVPs closed on ${esc(closedOn)}. To make a change, please contact us (you will find how on the <a href="/faqs">FAQs</a> page).</p>`;
+    : closedNotice(closedOn, contactLines);
   return `<h1 class="page-title">Your RSVP Response</h1>
 ${justSaved ? `<p class="notice" role="status">Thank you! Your RSVP is saved.</p>` : ""}${celebrationCard()}
 <ul class="answers">
@@ -90,6 +95,6 @@ ${forgetForm}`;
 }
 
 // A party that never answered, after the deadline.
-export const closedNoAnswer = closedOn => `<h1 class="page-title">RSVP</h1>
-<p class="notice">RSVPs closed on ${esc(closedOn)}. To make a change, please contact us (you will find how on the <a href="/faqs">FAQs</a> page).</p>
+export const closedNoAnswer = (closedOn, contactLines = []) => `<h1 class="page-title">RSVP</h1>
+${closedNotice(closedOn, contactLines)}
 ${forgetForm}`;

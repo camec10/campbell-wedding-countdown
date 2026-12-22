@@ -1,15 +1,18 @@
 // HTML for the admin pages (WS-AD-1 to WS-AD-3). Pure functions returning page bodies.
 // Every name, spelling and note goes through esc(): it is text, never HTML (WS-SC-3).
 import { esc } from "./layout.mjs";
+import { whenLabel, nudgeNames, MAX_REOPEN_DAYS } from "./responses.mjs";
 
 // Fixed notices shown after an action (never text taken from the address bar).
-export const NOTICES = { added: "Party added.", saved: "Party saved.", deleted: "Party deleted.", imported: "Parties added." };
+export const NOTICES = { added: "Party added.", saved: "Party saved.", deleted: "Party deleted.", imported: "Parties added.",
+  reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved." };
 
 // The line-per-guest text of a party, as shown in its text box ("Name | alternate spelling").
 const partyText = p => p.guests.map(g => [g.name, ...g.spellings].join(" | ")).join("\n");
 
 // Top bar linking the admin screens.
-const bar = current => `<nav class="admin-bar" aria-label="Admin"><a href="/api/admin/guests"${current === "guests" ? ' aria-current="page"' : ""}>Guests</a></nav>`;
+const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["guests", "Guests"], ["responses", "Responses"], ["settings", "Settings"]].map(([k, t]) =>
+  `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
 
 // The Guests screen: add form, import link, export link and one editable row per party.
 export function guestsPage({ parties, notice = "", error = "", draft = {} }) {
@@ -78,3 +81,54 @@ ${bad.length || !rows.length ? "" : `<p><button class="button" type="submit">Add
 
 // A bare message page (not signed in, not set up, not found).
 export const messagePage = (title, text) => `<h1 class="page-title">${esc(title)}</h1><p>${esc(text)}</p>`;
+
+// The status word for one guest's answer.
+const answerText = a => a === true ? "Attending" : a === false ? "Not attending" : "No reply";
+
+// The Responses screen (WS-AD-3): totals, a table of parties, dietary answers, the no-reply filter with a nudge list.
+export function responsesPage({ overview, nudge, deadlineLabel, filter = "", notice = "", error = "" }) {
+  const { parties, totals: t } = overview;
+  const shown = filter === "noreply" ? parties.filter(p => !p.replied) : parties;
+  const rows = shown.map(p => {
+    const open = p.reopenedUntil ? `<br><span class="hint">Reopened until ${esc(whenLabel(p.reopenedUntil))}</span>` : "";
+    return `<tr${!p.replied && nudge ? ' class="nudge"' : ""}>
+<td>${p.guests.map(g => `${esc(g.name)}: <span class="status ${g.attending === true ? "yes" : g.attending === false ? "no" : "none"}">${answerText(g.attending)}</span>`).join("<br>")}${open}</td>
+<td>${esc(p.dietary)}</td>
+<td>${p.replied ? esc(whenLabel(p.updatedAt)) : "No reply"}</td>
+<td><form method="post" action="/api/admin/responses/reopen" class="reopen-form">
+<input type="hidden" name="id" value="${esc(p.id)}">
+<label>Days <input name="days" type="number" min="0" max="${MAX_REOPEN_DAYS}" value="7" required></label>
+<button class="button small" type="submit">Reopen</button></form></td>
+</tr>`;
+  }).join("\n");
+  const names = nudgeNames(parties);
+  return `<h1 class="page-title">Responses</h1>
+${bar("responses")}
+${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
+<dl class="totals">
+<div><dt>Attending</dt><dd>${t.attending}</dd></div><div><dt>Not attending</dt><dd>${t.notAttending}</dd></div><div><dt>No reply</dt><dd>${t.noReply}</dd></div>
+<div><dt>Parties replied</dt><dd>${t.partiesReplied} of ${t.parties}</dd></div>
+</dl>
+<p class="hint">The RSVP deadline is ${esc(deadlineLabel)} (change it in Settings). Reopen lets one party answer or edit for that many days; 0 closes it again.</p>
+${nudge && t.partiesNoReply ? `<section class="nudge-box" aria-labelledby="nudge-title"><h2 id="nudge-title">${t.partiesNoReply} part${t.partiesNoReply === 1 ? "y has" : "ies have"} not replied, and the deadline is close</h2>
+<p><label for="nudge-names">Names for a nudge text</label><br><textarea id="nudge-names" readonly rows="${Math.min(10, t.partiesNoReply + 1)}">${esc(names)}</textarea></p>
+<p><button class="button small" type="button" data-copy="nudge-names" hidden>Copy names</button></p></section>` : ""}
+<p class="admin-links">${filter === "noreply" ? `<a href="/api/admin/responses">Show everyone</a>` : `<a href="/api/admin/responses?filter=noreply">Show only parties that have not replied</a>`} · <a href="/api/admin/responses.csv">Download CSV</a></p>
+${!nudge && filter === "noreply" && t.partiesNoReply ? `<p><label for="nudge-names">Names of parties that have not replied</label><br><textarea id="nudge-names" readonly rows="${Math.min(10, t.partiesNoReply + 1)}">${esc(names)}</textarea></p>
+<p><button class="button small" type="button" data-copy="nudge-names" hidden>Copy names</button></p>` : ""}
+<table class="admin-table"><thead><tr><th>Party</th><th>Dietary</th><th>Last change</th><th>Reopen</th></tr></thead><tbody>
+${rows || '<tr><td colspan="4">Nobody to show.</td></tr>'}
+</tbody></table>`;
+}
+
+// The Settings screen (WS-AD-4): the RSVP deadline and the contact lines shown when RSVPs are closed.
+export function settingsPage({ deadline, contactLines, notice = "", error = "" }) {
+  return `<h1 class="page-title">Settings</h1>
+${bar("settings")}
+${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}<form method="post" action="/api/admin/settings" class="admin-form">
+<p><label for="deadline">RSVP deadline (answers close at 11:59 pm US Eastern that day)</label><br><input id="deadline" name="deadline" type="date" value="${esc(deadline)}" required></p>
+<p><label for="contact">Contact lines shown to guests once RSVPs are closed (one per line, up to 5, for example a phone number or an email)</label><br>
+<textarea id="contact" name="contact" rows="5" maxlength="1200">${esc(contactLines.join("\n"))}</textarea></p>
+<p><button class="button" type="submit">Save settings</button></p>
+</form>`;
+}

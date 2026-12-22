@@ -20,10 +20,17 @@ export async function deadlineSetting(db) {
   return results.length && validDate(results[0].value) ? results[0].value : DEFAULT_DEADLINE;
 }
 
-// Whether this party can still answer or edit now, plus the deadline's label for messages.
+// The contact lines the couple saved in the admin settings (WS-AD-4), or none.
+export async function contactLinesSetting(db) {
+  const { results } = await db.prepare("SELECT value FROM settings WHERE key = 'contact_lines'").all();
+  return results.length ? results[0].value.split("\n").filter(Boolean) : [];
+}
+
+// Whether this party can still answer or edit now, plus the deadline's label and contact lines for messages.
 export async function openStatus(db, party, now) {
   const deadline = await deadlineSetting(db);
-  return { open: rsvpOpen({ now, deadline, reopenedUntil: party.reopenedUntil }), closedOn: deadlineLabel(deadline), deadline };
+  const open = rsvpOpen({ now, deadline, reopenedUntil: party.reopenedUntil });
+  return { open, closedOn: deadlineLabel(deadline), deadline, contactLines: open ? [] : await contactLinesSetting(db) };
 }
 
 // Cleans the free-text box: line breaks as \n, no control characters, at most 800 characters.
