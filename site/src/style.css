@@ -91,3 +91,13 @@ fieldset.guest label { margin-right: 24px; }
 .admin-table { border-collapse: collapse; margin: 0 auto 20px; text-align: left; }
 .admin-table th, .admin-table td { border: 1px solid var(--ink); padding: 6px 10px; vertical-align: top; }
 .admin-table .row-error td { color: var(--error); font-weight: 700; }
+.totals { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin: 0 0 16px; }
+.totals div { text-align: center; }
+.totals dt { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+.totals dd { margin: 0; font-size: 1.6rem; }
+.admin-table tr.nudge td { background: rgba(163, 40, 60, .1); }
+.nudge-box { max-width: 760px; margin: 0 auto 20px; border: 2px solid var(--error); border-radius: 3px; padding: 4px 20px 8px; text-align: left; }
+.nudge-box h2 { font: 700 1.05rem/1.4 var(--serif); }
+.nudge-box textarea, #nudge-names { width: 100%; font: inherit; }
+.reopen-form input[type="number"] { width: 4.5em; font: inherit; }
+[hidden] { display: none !important; }
