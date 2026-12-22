@@ -75,7 +75,7 @@ const attireLines = a => a.line ? `<p>${esc(a.line)}</p>` : `<p><strong>Ladies:<
 export function attire(c) {
   if (!c.ATTIRE.length) return `<h1 class="page-title">Wedding Attire</h1>\n<p class="coming">What to wear will be posted here soon.</p>`;
   return `<h1 class="page-title">Wedding Attire</h1>
-${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n<p class="strong">${esc(a.look)}</p>\n${attireLines(a)}\n${marker(`attire:${a.id || slug(a.event)}`)}</section>`).join("\n")}
+${c.ATTIRE.map(a => `<section class="block"><h2 class="section-title">${esc(a.event)}</h2>\n${marker(`attire:${a.id || slug(a.event)}`)}\n${a.look ? `<p class="strong">${esc(a.look)}</p>\n` : ""}${attireLines(a)}</section>`).join("\n")}
 ${marker("attire-note")}`;
 }
 
@@ -93,7 +93,7 @@ ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
 }
 
 // The dress-code list (WS-PG-8) built from the attire content: a line per event, as on the Wedding Attire page.
-const dressList = c => c.ATTIRE.map(a => `<p><strong>${esc([a.date, a.event].filter(Boolean).join(" | "))} — ${esc(a.look)}</strong><br>${
+const dressList = c => c.ATTIRE.map(a => `<p><strong>${esc([a.date, a.event].filter(Boolean).join(" | "))}${a.look ? ` — ${esc(a.look)}` : ""}</strong><br>${
   a.line ? esc(a.line) : [a.ladies && `Ladies: ${esc(a.ladies)}`, a.gentlemen && `Gentlemen: ${esc(a.gentlemen)}`].filter(Boolean).join("<br>")}</p>`).join("\n");
 
 // FAQs (WS-PG-8): collapsed details elements, so they open by click or keyboard even without scripts.

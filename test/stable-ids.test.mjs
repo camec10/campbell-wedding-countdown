@@ -64,3 +64,10 @@ test("WS-AD-9: the mass-update prompt carries the ids, and a preview matches a p
   assert.deepEqual([d.accommodation.added, d.accommodation.removed, d.accommodation.changed.length], [[], [], 1]);
   assert.deepEqual([d.attire.added, d.attire.removed, d.attire.changed.length], [[], [], 1]);
 });
+
+test("WS-PG-6: attire block order is title, photos, description; an empty look leaves no empty line", () => {
+  const html = view.attire({ ATTIRE: [{ event: "Welcome", ladies: "Sundresses", gentlemen: "Collared shirts" }, { event: "Wedding Day", look: "Black Tie", line: "Formal" }] });
+  assert.doesNotMatch(html, /<p class="strong"><\/p>/);
+  assert.match(html, /Welcome<\/h2>\n<!--photos:attire:welcome-->\n<p><strong>Ladies:/);
+  assert.match(html, /Wedding Day<\/h2>\n<!--photos:attire:wedding-day-->\n<p class="strong">Black Tie<\/p>/);
+});
