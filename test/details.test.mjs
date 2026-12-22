@@ -338,7 +338,7 @@ test("WS-AD-9: the preview lists what is added, changed and removed per section 
   assert.match(html, /<h2>Things To Do<\/h2>[\s\S]*Removed: Testville; Sample/);
   assert.doesNotMatch(html, /<h2>(Wedding Attire|Home: Love Story)<\/h2>/, "sections the reply leaves out are not listed");
   assert.deepEqual(await loadDetails(s.db), before, "the preview saves nothing");
-  const json = html.match(/name="json" value="([^"]*)"/)[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const json = html.match(/name="json" value="([^"]*)"/)[1].replace(/&(quot|#39|lt|gt|amp);/g, (_, e) => ({ quot: '"', "#39": "'", lt: "<", gt: ">", amp: "&" })[e]);
   assert.equal((await s.admin("/api/admin/details/import", { method: "POST", data: { json } })).status, 303);
   const after = await loadDetails(s.db);
   assert.deepEqual(after.accommodation.map(p => p.name), ["A"]);
