@@ -77,7 +77,7 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
   assert.equal(transitions.filter(t => /opacity/.test(t)).length, 1);
   assert.match(css, /translateX\(100%\)/);
   assert.match(html, /class="menu-close"[^>]*aria-label="Close menu"/);
-  // The open menu's small header, then the links in bold sans-serif, like Zola's (WS-LK-4).
+  // The open menu's small header, then the links in bold Cinzel, like Zola's (WS-LK-4).
   assert.match(html, /<div class="menu-head"><p class="menu-name">The Campbell Wedding<\/p><p>July 12 – 15, 2027<\/p><p>Tuscany, Italy<\/p><\/div>/);
   assert.match(css, /\.js #site-nav a \{[^}]*font: 600 [^}]*var\(--sans\)/);
   assert.match(css, /--sans: "Cinzel"/);
