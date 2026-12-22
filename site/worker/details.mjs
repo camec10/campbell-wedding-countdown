@@ -23,7 +23,7 @@ export const ID_FROM = { accommodation: "name", party: "name", vendors: "name", 
 // The form fields of each section, in order: [name, label, max length, kind]. `kind` is "text", "date", "time", "url" or "long".
 export const FIELDS = {
   events: [["name", "Event name", 120, "text"], ["date", "Date (YYYY-MM-DD)", 10, "date"], ["time", "Starts (24-hour, like 17:00)", 5, "time"], ["endTime", "Ends (optional)", 5, "time"],
-    ["venue", "Venue (optional)", 120, "text"], ["address", "Address (optional)", 250, "text"], ["mapUrl", "Map link (optional, https://…)", 500, "url"],
+    ["venue", "Venue (optional)", 120, "text"], ["address", "Address (optional)", 250, "text"],
     ["attire", "Attire note (optional)", 300, "text"], ["notes", "Notes (optional)", 1000, "long"], ["icon", "Icon (optional)", 20, "icon"]],
   accommodation: [["heading", "Heading", 120, "text"], ["name", "Name", 120, "text"], ["address", "Address (optional)", 250, "text"],
     ["text", "Short text (optional)", 600, "long"], ["url", "Website (optional, https://…)", 500, "url"]],
@@ -171,7 +171,7 @@ export function toDays(events) {
     let d = days.find(x => x.date === e.date);
     if (!d) days.push(d = { date: e.date, day: dayLabel(e.date), items: [] });
     d.items.push({ id: e.id, name: e.name, time: timeLabel(e.time), start: `${e.date}T${e.time}`, ...(e.endTime ? { end: `${e.date}T${e.endTime}` } : {}),
-      ...Object.fromEntries(["venue", "address", "mapUrl", "attire", "notes", "icon"].filter(k => e[k]).map(k => [k, e[k]])) });
+      ...Object.fromEntries(["venue", "address", "attire", "notes", "icon"].filter(k => e[k]).map(k => [k, e[k]])) });
   }
   return days.map(({ date, ...d }) => d);
 }

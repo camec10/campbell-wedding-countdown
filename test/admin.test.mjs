@@ -9,7 +9,7 @@ import { makeDb, makeAccess, seedParty } from "./helpers.mjs";
 const ORIGIN = "https://wedding.test";
 const NOW = 1_800_000_000;
 const BEFORE = Date.UTC(2027, 0, 20) / 1000;          // Jan 20, 2027
-const AFTER = deadlineEnd("2027-03-14") + 3600;
+const AFTER = deadlineEnd("2027-03-15") + 3600;
 
 // A signed-in setup with made-up parties: two signed up and one earlier guest-list row. `at` is the Worker's clock.
 async function setup(at = NOW) {
@@ -145,7 +145,7 @@ test("WS-AD-4: the deadline moves for everyone, and the closed message shows the
   const first = await closedPage();
   assert.equal(first.status, 303, "closed: Edit sends the party back to its summary");
   const summary = await (await handle(new Request(ORIGIN + "/api/rsvp", { headers: { cookie: "__Host-rsvp=" + (await closedCookie(s)) } }), s.env, AFTER)).text();
-  assert.match(summary, /RSVPs closed on March 14/);
+  assert.match(summary, /RSVPs closed on March 15/);
   assert.match(summary, /you will find how on the/, "until contact lines are saved, the FAQs link stays");
   const save = await s.call("/api/admin/settings", { method: "POST", data: { deadline: "2027-03-14", contact: "Call Pat: 555-0100\n<b>Email</b> help@example.com\n\n" } });
   assert.equal(save.status, 303);
