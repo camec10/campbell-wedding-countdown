@@ -27,8 +27,26 @@ test("WS-PG-2: Home has the names stacked with an ampersand, dates, place, count
   assert.match(h, /src="\/countdown\.js"/);
 });
 
-test("WS-PG-2: the real countdown starts July 12, 2027, 5:00 pm in Tuscany (15:00 UTC)", () => {
-  assert.match(readFileSync(join(real, "index.html"), "utf8"), /data-target="2027-07-12T15:00:00Z"/);
+test("WS-PG-2: the real countdown ends at the wedding, July 14, 2027, 5:00 pm in Tuscany (15:00 UTC, 11:00 am US Eastern)", () => {
+  assert.match(readFileSync(join(real, "index.html"), "utf8"), /data-target="2027-07-14T15:00:00Z"/);
+});
+
+test("WS-PG-2: the countdown shows the same days and hours whatever the viewer's time zone, across Eastern midnight and daylight saving", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const js = readFileSync(new URL("../site/src/countdown.js", import.meta.url), "utf8");
+  const show = (nowIso) => {
+    const out = {}; const RealDate = Date;
+    const el = { getAttribute: () => "2027-07-14T15:00:00Z", querySelector: (q) => (out[q.match(/"(\w+)"/)[1]] = {}) };
+    class D extends RealDate { constructor(...a) { a.length ? super(...a) : super(nowIso); } static now() { return new RealDate(nowIso).getTime(); } }
+    runInNewContext(js, { document: { getElementById: () => el }, window: { matchMedia: () => ({ matches: true }) }, Date: D, Math });
+    return ["days", "hours", "minutes", "seconds"].map(u => out[u].textContent).join(":");
+  };
+  // 11:59 pm EST Mar 13 (04:59Z Mar 14) and 12:01 am EST Mar 14: one calendar day apart in New York, 2 minutes apart as instants
+  assert.equal(show("2027-03-14T04:59:00Z"), "122:10:1:0");
+  assert.equal(show("2027-03-14T05:01:00Z"), "122:9:59:0");
+  assert.equal(show("2027-07-13T15:00:00Z"), "1:0:0:0");
+  assert.equal(show("2027-07-14T15:00:00Z"), "0:0:0:0");
+  assert.equal(show("2027-07-14T16:00:00Z"), "0:0:0:0");
 });
 
 test("WS-PG-2: the countdown script counts down, stops at zero and respects reduced motion", () => {
