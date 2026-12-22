@@ -118,11 +118,12 @@ test("WS-PG-2: the carousel is a continuous looping strip with previous, next an
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
 });
 
-test("WS-PG-3: Schedule groups events under day headings with map links and an icon per event, and no calendar buttons", () => {
+test("WS-PG-3: Schedule groups events under day headings with no map link and an icon per event, and no calendar buttons", () => {
   const h = view.schedule(SAMPLE);
   assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
   assert.match(h, /<h3>(?:<svg[\s\S]*?<\/svg>)?Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
-  assert.match(h, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=The%20Test%20Villa%2C%201%20Sample%20Road%2C%20Testville" target="_blank" rel="noopener">Map/);
+  assert.match(h, /1 Sample Road, Testville<\/p>/);
+  assert.doesNotMatch(h, /Map<|google\.com\/maps/);
   assert.match(h, /Attire: Casual/);
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
