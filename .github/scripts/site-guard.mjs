@@ -22,6 +22,8 @@ export function checkName(path) {
   const out = [];
   if (/^\.env(\..*)?$/i.test(base) && !/\.(example|sample)$/i.test(base)) out.push(".env file");
   if (/\.(xlsx?|sqlite3?|db|sql|dump)$/i.test(base) && !isMigration(path)) out.push("spreadsheet, database or SQL dump");
+  // WS-PH-1: website photos live in Cloudflare R2, never in Git (the widget's photo under assets/ is the one picture file). SVG is text, so icons stay allowed.
+  if (path.startsWith("site/") && /\.(jpe?g|png|gif|webp|avif|heic|heif|tiff?|bmp)$/i.test(base)) out.push("image file (website photos live in Cloudflare R2, WS-PH-1)");
   if (!path.startsWith(SAMPLE)) {
     if (/\.(csv|tsv)$/i.test(base)) out.push("CSV/TSV export");
     if (/\.json$/i.test(base) && /(guest|rsvp|part(y|ies)|invit|export|dump|response)/i.test(base)) out.push("guest-list or RSVP JSON");
