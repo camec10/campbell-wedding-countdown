@@ -7,6 +7,8 @@ import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, cre
 import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
+import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
+import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
 const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" };
 // A JSON response with the security headers.
@@ -131,5 +133,60 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
 // Every POST needs JSON or a form body; the "forget" button posts an empty form, which is fine.
 const bodyKindOrEmptyForm = (request, path) => bodyKind(request) !== null || (path === "/api/rsvp/forget" && !request.headers.get("content-type"));
 
+// ---- The guest passcode gate (WS-GT-1 to WS-GT-8): every address on the site goes through here. ----
+// A page in the bare layout (no site menu: nothing else is open to a visitor without the passcode).
+const gatePage = (body, status = 200, extra = {}) => new Response(
+  layout({ title: "Welcome", body, bare: true }), { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
+
+// POST /api/unlock: a right passcode sets the guest cookie and goes on to the page asked for.
+async function unlockRoute(request, env, now) {
+  const kind = bodyKind(request);
+  const body = await readBody(request, kind, 2000);
+  const asPage = kind === "form";
+  const gate = await loadGate(env.DB);
+  if (!gate.set) return asPage ? gatePage(unlockPage({ closed: true }), 503) : json({ error: "not_open_yet" }, 503);
+  const next = safeNext(body?.next);
+  if (!body || typeof body.passcode !== "string") return asPage ? gatePage(unlockPage({ error: WRONG, next }), 400) : json({ error: "bad_request" }, 400);
+  const res = await tryPasscode(env.DB, gate, { typed: body.passcode, visitor: await visitorId(request, env.VISITOR_SALT), now });
+  if (res.limited) {
+    const extra = { "retry-after": String(res.retryAfter) };
+    return asPage ? gatePage(unlockPage({ error: slowDown(res.retryAfter), next }), 429, extra) : json({ error: "slow_down", retryAfter: res.retryAfter }, 429, extra);
+  }
+  if (!res.ok) return asPage ? gatePage(unlockPage({ error: WRONG, next }), 401) : json({ error: "wrong_passcode" }, 401);
+  const cookie = setCookie(await guestCookie(env.VISITOR_SALT, gate.version, now));
+  return asPage ? redirect(next, cookie) : json({ ok: true }, 200, cookie);
+}
+
+// The whole site's front door (WS-GT-1): the unlock page and its files are open, the admin has its own Access sign-in,
+// and everything else (pages, photos, RSVP and settings routes) needs the guest cookie from the passcode. A visitor without it
+// gets the passcode page (or 401 for a script request); before a passcode is saved nobody gets in (WS-GT-3).
+// `deps.origin(request)` fetches the static page or file; the default asks the site's own origin (Cloudflare Pages).
+export async function handleSite(request, env, now = Math.floor(Date.now() / 1000), deps = {}) {
+  const url = new URL(request.url);
+  const path = url.pathname.replace(/\/+$/, "") || "/";
+  const origin = deps.origin ?? (r => fetch(r));
+  if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
+  if (!env.VISITOR_SALT || !env.DB) return json({ error: "unavailable" }, 503);
+
+  if (path === "/api/unlock") {
+    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+    if (!fromSite(request) || bodyKind(request) === null) return json({ error: "forbidden" }, 403);
+    return unlockRoute(request, env, now);
+  }
+  const open = isOpenPath(path);
+  const gate = await loadGate(env.DB);
+  if (path === "/unlock") {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    if (gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now)) return redirect(safeNext(url.searchParams.get("next")));
+    return gatePage(unlockPage({ closed: !gate.set, next: safeNext(url.searchParams.get("next")) }), gate.set ? 200 : 503);
+  }
+  if (!open && !(gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now))) {
+    if (path.startsWith("/api/") || (request.method !== "GET" && request.method !== "HEAD")) return json({ error: "passcode_required" }, 401);
+    return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
+  }
+  if (path.startsWith("/api/")) return handle(request, env, now, deps);
+  return origin(request);
+}
+
 // The Cloudflare Worker entry point.
-export default { fetch: (request, env) => handle(request, env) };
+export default { fetch: (request, env) => handleSite(request, env) };

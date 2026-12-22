@@ -325,6 +325,13 @@ test("WS-RS-2/6: a party from the earlier guest list is found by name, is asked 
 test("WS-INV-3: the migrations hold structure only, add to the earlier tables without removing any, and nothing is written to Git", () => {
   const dir = new URL("../site/worker/migrations/", import.meta.url);
   const files = readdirSync(dir).sort();
-  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0004_party_signup.sql"]);
+  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0003_guest_passcode.sql", "0004_party_signup.sql"]);
   for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /INSERT\s+INTO|DROP\s+(TABLE|COLUMN)|DELETE\s+FROM/i, f);
+});
+
+test("WS-INV-8: Worker responses (page, redirect, error, unknown path) send X-Robots-Tag noindex", async () => {
+  const e = setup();
+  const res = await register(e, "a@example.com", [{ name: "Ann Alpha", steak: "rare" }]);
+  const unknown = await handle(new Request("https://thecampbellwedding2027.com/api/nothing-here"), e.env, NOW);
+  for (const r of [res, unknown]) assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow", String(r.status));
 });
