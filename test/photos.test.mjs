@@ -3,7 +3,7 @@ import { importDetails } from "../site/worker/details.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { stripPhoto, stripJpeg, stripPng, stripWebp, sniff, dimensions, exifOrientation, PhotoError } from "../site/worker/photo-strip.mjs";
-import { addPhoto, listSlot, listAll, updatePhoto, deletePhoto, movePhoto, usage, MAX_PHOTO_BYTES } from "../site/worker/photos.mjs";
+import { addPhoto, listSlot, listAll, updatePhoto, deletePhoto, movePhoto, usage, MAX_PHOTO_BYTES, SLOT_RE, slotLimit } from "../site/worker/photos.mjs";
 import { handle, handleSite } from "../site/worker/index.mjs";
 import { savePasscode } from "../site/worker/gate.mjs";
 import { makeDb } from "./helpers.mjs";
@@ -196,6 +196,14 @@ test("the Worker fills photo markers in pages it serves, and fails to plain whit
   const broken = { ...env, DB: { prepare: q => q.includes("FROM photos") ? { bind: () => ({ all: async () => { throw new Error("down"); } }) } : env.DB.prepare(q) } };
   const plain = await (await call("/", broken)).text();
   assert.ok(!plain.includes("<img") && !plain.includes("<!--photos:"), "a failed read leaves the slots plain white");
+});
+
+test("the map slot is a valid slot holding one photo; a second is refused (WS-PH-7)", async () => {
+  const env = setup();
+  assert.ok(SLOT_RE.test("map") && !SLOT_RE.test("map:x"));
+  assert.equal(slotLimit("map"), 1);
+  await addPhoto(env, { bytes: jpeg(), slot: "map", alt: "Map of Italy", now: NOW });
+  await assert.rejects(() => addPhoto(env, { bytes: jpeg(), slot: "map", alt: "Again", now: NOW }), /holds one photo/);
 });
 
 test("the Villa photo shows on the Worker-rendered accommodation page, and the page stays uncached (WS-PG-4, WS-PH-6)", async () => {

@@ -106,6 +106,16 @@ test("WS-PG-5/WS-PG-6/WS-LK-6: a person's photo or the round white slot; attire 
   assert.deepEqual(slotsIn(page + "<!--photos:home-->"), ["attire:cocktail", "home"]);
   assert.equal(fillPhotos("<!--photos:unknown-->", {}), "");
 });
+test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tapping opens it full size, and nothing shows without a photo", () => {
+  const h = read("things-to-do/index.html");
+  assert.ok(h.indexOf("<!--photos:map-->") > h.indexOf("Things To Do</h1>") && h.indexOf("<!--photos:map-->") < h.indexOf('<ol class="places">'), "marker sits between the title and the list");
+  assert.equal(fillPhotos("<!--photos:map-->", {}), "");
+  const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
+  assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
+  assert.deepEqual(slotsIn(h), ["map"]);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
+});
 test("WS-PG-2: the carousel script has previous, next and pause, keys and swipe, and never moves itself with reduced motion", () => {
   const js = readFileSync(new URL("../site/src/carousel.js", import.meta.url), "utf8");
   for (const re of [/Previous photo/, /Next photo/, /Pause slideshow/, /ArrowLeft/, /ArrowRight/, /touchend/, /prefers-reduced-motion/, /focusin/, /mouseenter/, /6000/]) assert.match(js, re);

@@ -68,6 +68,7 @@ ${marker("attire-note")}`;
 // Things To Do (WS-PG-7).
 export function thingsToDo(c) {
   return `<h1 class="page-title">Things To Do</h1>
+${marker("map")}
 <ol class="places">
 ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
 <p class="region">${esc(t.region)}</p>
