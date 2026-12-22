@@ -292,3 +292,10 @@ test("WS-RS-4: a guest added after the party answered shows \"No answer yet\", n
   // editing asks for the new guest's answer too
   assert.match(await text(await handle(req("/api/rsvp/edit", { method: "GET", cookie, origin: null }), e.env, NOW)), /Newly Added/);
 });
+
+test("WS-INV-8: Worker responses (page, redirect, error, unknown path) send X-Robots-Tag noindex", async () => {
+  const e = env();
+  const { res } = await selectParty(e);
+  const unknown = await handle(new Request("https://thecampbellwedding2027.com/api/nothing-here"), e, {});
+  for (const r of [res, unknown]) assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow", String(r.status));
+});

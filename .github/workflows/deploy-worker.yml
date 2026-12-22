@@ -2,7 +2,7 @@ name: Deploy RSVP Worker
 # WS-INV-2 / WS-RS-11: the RSVP Worker (site/worker/) goes live from `main` only, after a merge.
 # Never on pull requests, so no pull request code ever runs with the Cloudflare token.
 # Needs repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (set by Cameron).
-# Token permissions: Account > D1 > Edit, Account > Workers Scripts > Edit, Zone > Workers Routes > Edit
+# Token permissions: Account > D1 > Edit, Account > Workers R2 Storage > Edit, Account > Workers Scripts > Edit, Zone > Workers Routes > Edit
 # (zone thecampbellwedding2027.com). Zone > Zone > Read helps wrangler find the zone from the route.
 # Safe to re-run: the database is created once, migrations are applied once each, and VISITOR_SALT
 # is generated here only if the Worker has none yet (it is never committed, printed or rotated).
@@ -23,6 +23,7 @@ env:
   DB_NAME: campbell-wedding
   WORKER: campbell-wedding-rsvp
   DOMAIN: thecampbellwedding2027.com
+  PHOTO_BUCKET: campbell-wedding-photos
 
 jobs:
   deploy:
@@ -52,6 +53,17 @@ jobs:
             echo "Created D1 database $DB_NAME"
           fi
           echo "D1_ID=$id" >> "$GITHUB_ENV"
+      - name: Create the private photo bucket if it does not exist (WS-PH-1)
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets"
+          code=$(curl -sS -o /tmp/bucket.json -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$PHOTO_BUCKET")
+          if [ "$code" = "200" ]; then echo "Bucket $PHOTO_BUCKET already exists."; exit 0; fi
+          curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            --data "{\"name\":\"$PHOTO_BUCKET\"}" "$api" -o /tmp/bucket.json
+          # Already there (created by hand or by an earlier run) counts as success; anything else stops the deploy.
+          if jq -e '.success or any(.errors[]?; .code==10004)' /tmp/bucket.json >/dev/null; then echo "Bucket $PHOTO_BUCKET is ready."; exit 0; fi
+          echo "::error::Creating the R2 bucket failed. Turn on R2 for the account and give the token Account > Workers R2 Storage > Edit."
+          jq -r '.errors[]?.message' /tmp/bucket.json; exit 1
       - name: Put the database id into the CI copy of wrangler.toml (not committed)
         working-directory: site/worker
         run: |
