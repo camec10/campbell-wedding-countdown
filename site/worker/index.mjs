@@ -191,6 +191,12 @@ async function unlockRoute(request, env, now) {
 // `deps.origin(request)` fetches the static page or file; the default is the Worker's own static assets (the ASSETS binding, WS-INV-2),
 // so the pages are reachable only through this gate. Without that binding nothing is served (503).
 export async function handleSite(request, env, now = Math.floor(Date.now() / 1000), deps = {}) {
+  // Every page the Worker answers, rendered or static, gets the header crest filled in (WS-LK-3); other responses pass through untouched.
+  return withPhotos(await routeSite(request, env, now, deps), env);
+}
+
+// Routes one request (the body of handleSite, before the photo markers are filled).
+async function routeSite(request, env, now, deps) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const origin = deps.origin ?? (env.ASSETS ? r => env.ASSETS.fetch(r) : async () => json({ error: "unavailable" }, 503));
@@ -225,7 +231,7 @@ export async function handleSite(request, env, now = Math.floor(Date.now() / 100
 // A page that asks for photos (markers from site/photo-html.mjs) gets them filled in from the saved list, so they show at once and without
 // scripts (WS-PH-6). If the list cannot be read the slots stay plain white (WS-LK-6). Anything else is returned untouched.
 async function withPhotos(res, env) {
-  if ((res.status !== 200 && res.status !== 404) || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+  if (!(res.headers.get("content-type") || "").includes("text/html")) return res;
   const html = await res.clone().text();
   if (!hasMarkers(html)) return res;
   let lists = {};
