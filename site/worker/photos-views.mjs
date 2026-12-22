@@ -38,12 +38,15 @@ ${p.width && p.width < minWidth(p.slot) ? `<p class="form-error" role="alert">Th
 <p><label>Alt text (what the photo shows, for screen readers)<br><input type="text" name="alt" maxlength="300" required></label></p>
 <p><button class="button" type="submit">Upload</button></p></form>`;
     const warn = id === "crest" ? '<p class="hint"><strong>Anyone who opens the website can see this crest, even without the passcode</strong>, because the sign-in page shows it. Every other photo stays behind the passcode.</p>' : "";
-    return `<section class="photo-slot-admin"><h2>${esc(label(id))}</h2>${warn}<ul class="photo-list">${items}</ul>${add}</section>`;
+    return `<section class="photo-slot-admin"><h3 class="photo-slot-title">${esc(label(id))}</h3><div class="photo-slot-body">${warn}<ul class="photo-list">${items}</ul>${add}</div></section>`;
   };
+  // Places are grouped under the page they appear on, in the order of the site's menu.
+  const groupOf = id => id === "home" || id === "monogram" ? "Welcome" : id === "crest" ? "Sign-in" : id === "map" ? "Things To Do" : id.startsWith("accommodation:") ? "Guest Accommodation" : id.startsWith("vendor:") ? "Vendors" : id.startsWith("attire:") ? "Wedding Attire" : id.startsWith("party:") ? "Wedding Party" : "Other";
+  const order = ["Welcome", "Sign-in", "Guest Accommodation", "Vendors", "Wedding Attire", "Wedding Party", "Things To Do", "Other"];
   const ids = [...slots.map(s => s.id), ...[...by.keys()].filter(k => !slots.some(s => s.id === k))];
   return `<h1 class="page-title">Photos</h1>
 ${bar("photos")}
 ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
 <p class="hint">${usage.photos} photo${usage.photos === 1 ? "" : "s"}, ${mb(usage.bytes)} MB of the free 10,000 MB.${usage.warn ? " <strong>Getting full: free some space before adding more.</strong>" : ""} Photos are stored exactly as uploaded, with location and camera details removed and nothing resized or compressed.</p>
-${ids.map(section).join("\n")}`;
+${order.map(g => { const mine = ids.filter(id => groupOf(id) === g); return mine.length ? `<section class="photo-page" aria-labelledby="pp-${esc(g.toLowerCase().replace(/[^a-z]+/g, "-"))}"><h2 class="photo-page-title" id="pp-${esc(g.toLowerCase().replace(/[^a-z]+/g, "-"))}">${esc(g)} page</h2>\n${mine.map(section).join("\n")}</section>` : ""; }).join("\n")}`;
 }

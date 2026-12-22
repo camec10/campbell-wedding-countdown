@@ -166,3 +166,14 @@ test("WS-PH-7, WS-PG-15: each saved vendor gets one photo place named after its 
   assert.equal((await s.upload(jpeg(), { slot: "vendor:test-blooms" })).status, 303);
   assert.equal((await s.upload(jpeg(), { slot: "vendor:test-blooms" })).status, 400, "a vendor holds one photo");
 });
+
+test("WS-AD-6: photo places are boxes grouped under a heading for their page, in menu order, empty groups left out", async () => {
+  const { photosPage } = await import("../site/worker/photos-views.mjs");
+  const slots = [["map", "Things To Do: map"], ["vendor:a", "Vendors: A (Florist)"], ["home", "Home carousel"], ["crest", "Crest"], ["monogram", "Monogram"]].map(([id, label]) => ({ id, label, limit: 1 }));
+  const html = photosPage({ slots, photos: [], usage: { photos: 0, bytes: 0 } });
+  const heads = [...html.matchAll(/<h2 class="photo-page-title"[^>]*>([^<]*)</g)].map(m => m[1]);
+  assert.deepEqual(heads, ["Welcome page", "Sign-in page", "Vendors page", "Things To Do page"]);
+  assert.equal((html.match(/<section class="photo-slot-admin"><h3 class="photo-slot-title">/g) || []).length, 5);
+  assert.ok(html.indexOf("Home carousel") < html.indexOf("Monogram"));
+  assert.doesNotMatch(html, /<script/);
+});

@@ -96,5 +96,5 @@ test("WS-PH-11: the admin Photos screen warns that the crest is visible to anyon
   const html = photosPage({ slots: await knownSlots(s.db), photos: [], usage: { photos: 0, bytes: 0, warn: false } });
   assert.equal((html.match(/even without the passcode/g) || []).length, 1, "once, on the crest only");
   assert.ok(html.indexOf("even without the passcode") > html.indexOf("Wedding crest"));
-  assert.ok(html.indexOf("even without the passcode") < html.indexOf("Monogram"));
+  assert.ok(html.indexOf("even without the passcode") < html.indexOf("Things To Do page"), "inside the Sign-in page group");
 });
