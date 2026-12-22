@@ -19,7 +19,8 @@ const read = f => readFileSync(join(out, f), "utf8");
 
 test("WS-PG-2: Home has the names stacked with an ampersand, dates, place, countdown, RSVP button and Love Story", () => {
   const h = read("index.html");
-  assert.match(h, /<h1 class="couple"><span>Alex<\/span><span class="amp">&amp;<\/span><span>Sam<\/span><\/h1>/);
+  assert.match(h, /<!--photos:home-crest-->\s*<p class="when">/, "the names (or the crest) are filled in at the marker");
+  assert.match(fillPhotos("<!--photos:home-crest-->", {}, ["Alex", "Sam"]), /<h1 class="couple"><span>Alex<\/span><span class="amp">&amp;<\/span><span>Sam<\/span><\/h1>/, "no crest: the names stacked with an ampersand");
   assert.match(h, /<p class="when">June 1–3, 2030<\/p>\s*<p class="where">Testville, Nowhere<\/p>/);
   assert.match(h, /id="countdown" data-date="2030-06-01"/);
   for (const u of ["days", "hours", "minutes", "seconds"]) assert.match(h, new RegExp(`data-unit="${u}"`));
@@ -66,7 +67,7 @@ test("WS-PG-2: the countdown script counts down, stops at zero and respects redu
 test("WS-PG-2/WS-LK-6/WS-PH-6: pages carry photo markers, never an image; the Worker fills them", () => {
   const h = read("index.html");
   assert.match(h, /<!--photos:home-->/);
-  assert.ok(h.indexOf("<!--photos:home-->") < h.indexOf('class="couple"'));
+  assert.ok(h.indexOf("<!--photos:home-->") < h.indexOf("<!--photos:home-crest-->"));
   assert.match(h, /src="\/carousel\.js"/);
   assert.doesNotMatch(h, /<img/);
   assert.match(view.weddingParty(SAMPLE), /<li><!--photos:party:alex-example-->/);
@@ -183,7 +184,7 @@ test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tappi
   assert.equal(fillPhotos("<!--photos:map-->", {}), "");
   const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
   assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
-  assert.deepEqual(slotsIn(h), ["crest", "map"], "the header asks for the crest too (WS-LK-3)");
+  assert.deepEqual(slotsIn(h), ["crest", "map", "monogram"], "the header asks for the crest and the footer for the monogram (WS-LK-3)");
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
 });
@@ -224,7 +225,7 @@ test("WS-PG-1/WS-LK-6: with no content every built page still has its heading an
   for (const f of ["index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
     const h = readFileSync(join(none, f), "utf8");
     assert.doesNotMatch(h, /<img/, f);
-    assert.match(h, /<h1/, f);
+    assert.match(h, f === "index.html" ? /<!--photos:home-crest-->/ : /<h1/, f);
     if (f !== "index.html") assert.match(h, /posted here soon/, f);
   }
   for (const h of [view.schedule({ EVENTS: [] }), view.accommodation({ ACCOMMODATION: [] }), view.weddingParty({ WEDDING_PARTY: [] })]) {
@@ -317,4 +318,13 @@ test("WS-PG-8: FAQ questions show a CSS plus that becomes a minus when open, wit
   assert.match(rule(".faqs summary::after"), /rotate\(90deg\)/);
   assert.match(rule(".faqs details[open] > summary::after"), /opacity: 0/);
   assert.doesNotMatch(faq.join("\n"), /transition|animation/);
+});
+
+test("WS-LK-2/WS-PG-2: the dates and place under the crest are in Cinzel, each on one line", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  const rule = css.match(/\.when, \.where \{([^}]*)\}/)[1];
+  assert.match(rule, /var\(--serif\)/);
+  assert.doesNotMatch(rule, /var\(--script\)/);
+  assert.match(rule, /white-space: nowrap/);
+  assert.match(css, /--serif: "Cinzel"/);
 });

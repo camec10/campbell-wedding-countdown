@@ -34,6 +34,7 @@ test("slots come from the saved details: Home, each accommodation block, each pe
   const s = await setup();
   const slots = await knownSlots(s.env.DB, true), ids = slots.map(x => x.id);
   assert.deepEqual(ids.slice(0, 3), ["home", "crest", "monogram"]);
+  assert.match(slots[2].label, /footer/, "the monogram place says where it shows");
   assert.deepEqual(ids.slice(3, 6), ["accommodation:villa-test", "party:jenna", "party:alex-sam"]);
   assert.ok(ids.includes("attire:wedding-day"));
   assert.equal(ids.filter(id => id === "map").length, 1, "one Things To Do map place (WS-PH-7)");
@@ -172,7 +173,7 @@ test("WS-AD-6: photo places are boxes grouped under a heading for their page, in
   const slots = [["map", "Things To Do: map"], ["vendor:a", "Vendors: A (Florist)"], ["home", "Home carousel"], ["crest", "Crest"], ["monogram", "Monogram"]].map(([id, label]) => ({ id, label, limit: 1 }));
   const html = photosPage({ slots, photos: [], usage: { photos: 0, bytes: 0 } });
   const heads = [...html.matchAll(/<h2 class="photo-page-title"[^>]*>([^<]*)</g)].map(m => m[1]);
-  assert.deepEqual(heads, ["Welcome page", "Sign-in page", "Vendors page", "Things To Do page"]);
+  assert.deepEqual(heads, ["Welcome page", "Vendors page", "Things To Do page"]);
   assert.equal((html.match(/<section class="photo-slot-admin"><h3 class="photo-slot-title">/g) || []).length, 5);
   assert.ok(html.indexOf("Home carousel") < html.indexOf("Monogram"));
   assert.doesNotMatch(html, /<script/);
