@@ -179,7 +179,7 @@ fieldset.guest label { margin-right: 24px; }
 @media (max-width: 600px) { .photo-item { grid-template-columns: 1fr; } .photo-item img { grid-row: auto; } }
 
 /* Photos placed by the Worker (WS-PH-6): the focus point as classes, since the content security policy allows no inline style */
-.slide-photo, .hero-photo, .party-photo, .attire-photo, .villa-photo, .vendor-photo { object-position: var(--fx, 50%) var(--fy, 50%); }
+.slide-photo, .hero-photo, .party-photo, .attire-photo, .villa-photo, .map-photo, .vendor-photo { object-position: var(--fx, 50%) var(--fy, 50%); }
 .fx-0 { --fx: 0%; } .fy-0 { --fy: 0%; }
 .fx-10 { --fx: 10%; } .fy-10 { --fy: 10%; }
 .fx-20 { --fx: 20%; } .fy-20 { --fy: 20%; }
@@ -193,6 +193,8 @@ fieldset.guest label { margin-right: 24px; }
 .fx-100 { --fx: 100%; } .fy-100 { --fy: 100%; }
 .attire-photos { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 12px 0 0; }
 .attire-photo { width: 100%; max-width: 360px; aspect-ratio: 3 / 2; object-fit: cover; }
+.map-link { display: block; margin: 0 0 24px; }
+.map-photo { display: block; width: 100%; height: auto; }
 .villa-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0 12px; }
 
 /* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */

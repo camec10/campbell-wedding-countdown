@@ -35,6 +35,10 @@ export const attireGallery = list => list.length ? `<div class="attire-photos">$
 // An accommodation block's one picture (the Villa), or nothing.
 export const accommodationPhoto = list => list.length ? img(list[0], "villa-photo", true) : "";
 
+// The Things To Do map (WS-PG-7): one picture at full width and uncropped, a link to the picture itself so a tap opens it at full size.
+export const mapPhoto = list => list.length
+  ? `<a class="map-link" href="${esc(list[0].src)}" target="_blank" rel="noopener" aria-label="Open the map full size (opens in a new tab)">${img(list[0], "map-photo", false)}</a>` : "";
+
 // The "Visuals to come" note stays until at least one attire photo exists (WS-PG-6).
 const NOTE = '<p class="coming">Visuals to come.</p>';
 
@@ -44,6 +48,7 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
   return html.replace(MARKER, (_, slot) => {
     const list = bySlot[slot] || [];
     if (slot === "home") return carousel(list, names);
+    if (slot === "map") return mapPhoto(list);
     if (slot.startsWith("party:")) return partyPhoto(list);
     if (slot.startsWith("accommodation:")) return accommodationPhoto(list);
     if (slot.startsWith("vendor:")) return vendorPhoto(list);
