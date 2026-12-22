@@ -254,3 +254,45 @@ test("WS-PH-6: photos with width and height attributes still take the shape the 
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.slide-photo, \.hero-photo, \.attire-photo, \.villa-photo \{ height: auto; \}/);
 });
+
+test("WS-PG-2: a resize that only changes the height (a phone's address bar) does not restart the carousel; a width change keeps the same photo", async () => {
+  const { default: vm } = await import("node:vm");
+  const js = readFileSync(new URL("../site/src/carousel.js", import.meta.url), "utf8");
+  const mk = () => {
+    const n = { children: [], parentNode: null, attrs: {}, offsetLeft: 0, offsetWidth: 100, listeners: {},
+      setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute() {}, addEventListener(t, f) { this.listeners[t] = f; },
+      querySelector() { return null; }, querySelectorAll() { return []; }, appendChild(c) { c.parentNode = this; this.children.push(c); },
+      insertBefore(c, ref) { c.parentNode = this; this.children.splice(this.children.indexOf(ref), 0, c); },
+      removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; },
+      cloneNode() { return mk(); }, matches: () => false };
+    return n;
+  };
+  const strip = mk(), box = mk(), slides = [mk(), mk(), mk()];
+  strip.scrollLeft = 0; strip.clientWidth = 400; box.clientWidth = 400;
+  strip.querySelectorAll = () => slides;
+  strip.scrollBy = () => {};
+  slides.forEach((s, i) => { s.parentNode = strip; strip.children.push(s); });
+  // Every slide sits after the copies in front: offsetLeft = index of the node in the strip * its width.
+  const layout = () => strip.children.forEach((c, i) => { c.offsetLeft = i * box.slideW; });
+  box.slideW = 100;
+  box.querySelector = () => strip;
+  let resize, writes = 0;
+  const win = { addEventListener: (t, f) => { if (t === "resize") resize = f; }, matchMedia: () => ({ matches: true }) };
+  const origAppend = strip.appendChild.bind(strip), origInsert = strip.insertBefore.bind(strip);
+  strip.appendChild = c => { origAppend(c); layout(); };
+  strip.insertBefore = (c, r) => { origInsert(c, r); layout(); };
+  Object.defineProperty(strip, "scrollLeft", { get() { return this._s || 0; }, set(v) { this._s = v; writes++; } });
+  vm.runInNewContext(js, { document: { querySelector: () => box, createElement: () => mk() }, window: win,
+    requestAnimationFrame: () => 1, performance: { now: () => 0 } });
+  layout();
+  strip._s = 150; // a visitor-visible position partway through the originals
+  const before = strip.children.length, w0 = writes;
+  box.clientHeight = 500;
+  resize(); // height only: the width is still 400
+  assert.equal(strip._s, 150);
+  assert.equal(strip.children.length, before);
+  assert.equal(writes, w0);
+  box.clientWidth = 300; // a real width change rebuilds, with the strip kept inside the originals
+  resize();
+  assert.ok(writes > w0);
+});
