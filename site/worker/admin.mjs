@@ -10,6 +10,7 @@ import { passcodePage } from "./gate-views.mjs";
 import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS, SECTIONS } from "./details.mjs";
 import { detailsPage } from "./details-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
+import { handlePhotosAdmin } from "./photos-admin.mjs";
 
 const BODY_MAX = 20000;
 // The Site details forms are bigger (up to 60 events, or a pasted import of 100,000 characters, which can grow to three times that once form-encoded; WS-AD-7).
@@ -53,6 +54,8 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const who = await verifyAccess(request, env, now, deps);
   if (!who) return fail(401, "sign_in_required");
 
+  const photoRes = await handlePhotosAdmin(request, env, now, path, url);
+  if (photoRes) return photoRes;
   const method = request.method;
   if (method === "GET") {
     if (path === "/api/admin/parties") return partiesScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });

@@ -6,8 +6,11 @@ export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 export const MAX_ALT = 300;
 export const HOME_LIMIT = 8;
 export const NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
-export const SLOT_RE = /^(home|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40})$/;
+export const SLOT_RE = /^(home|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40})$/;
 export { PhotoError };
+
+// How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 1, an attire event 8.
+export const slotLimit = slot => slot.startsWith("party:") || slot.startsWith("accommodation:") ? 1 : HOME_LIMIT;
 
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
 const clampPct = v => Math.min(100, Math.max(0, Math.round(Number(v)))) || 0;
@@ -21,10 +24,9 @@ export async function addPhoto(env, { bytes, slot, alt, now }) {
   if (text.length > MAX_ALT) throw new PhotoError(`The description can be at most ${MAX_ALT} characters.`);
   if (!bytes || bytes.byteLength === 0) throw new PhotoError("That file is empty.");
   if (bytes.byteLength > MAX_PHOTO_BYTES) throw new PhotoError("That photo is over 25 MB.");
-  if (slot === "home") {
-    const { results } = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE slot = 'home'").bind().all();
-    if (results[0].n >= HOME_LIMIT) throw new PhotoError(`The Home carousel holds at most ${HOME_LIMIT} photos.`);
-  }
+  const limit = slotLimit(slot);
+  const { results: held } = await env.DB.prepare("SELECT COUNT(*) AS n FROM photos WHERE slot = ?").bind(slot).all();
+  if (held[0].n >= limit) throw new PhotoError(limit === 1 ? "This place holds one photo. Replace the one that is there instead." : `This place holds at most ${limit} photos.`);
   const clean = stripPhoto(bytes);
   const size = dimensions(clean.bytes);
   const id = hex(8), name = `${hex(16)}.${clean.ext}`;
@@ -85,4 +87,35 @@ export async function servePhoto(env, name, headers) {
   if (!obj) return notFound();
   const type = name.endsWith(".png") ? "image/png" : name.endsWith(".webp") ? "image/webp" : "image/jpeg";
   return new Response(obj.body, { status: 200, headers: { ...headers, "content-type": type, "cache-control": "public, max-age=31536000, immutable" } });
+}
+
+// Moves a photo one place up or down inside its slot by swapping positions with its neighbour (WS-AD-6).
+export async function movePhoto(db, id, direction) {
+  const { results: me } = await db.prepare("SELECT slot FROM photos WHERE id = ?").bind(id).all();
+  if (!me.length) return false;
+  const { results: all } = await db.prepare("SELECT id FROM photos WHERE slot = ? ORDER BY position, created_at").bind(me[0].slot).all();
+  const ids = all.map(r => r.id), at = ids.indexOf(id), to = direction === "up" ? at - 1 : at + 1;
+  if (to < 0 || to >= ids.length) return true;
+  [ids[at], ids[to]] = [ids[to], ids[at]];
+  for (let i = 0; i < ids.length; i++) await db.prepare("UPDATE photos SET position = ? WHERE id = ?").bind(i, ids[i]).run();
+  return true;
+}
+
+// Replaces the picture of an existing photo and keeps its place, alt text and focus. The new object is stored first; the old one is removed
+// only after the row points at the new one, so a failure never leaves a row without a picture (WS-PH-10).
+export async function replacePhoto(env, id, bytes) {
+  const { results } = await env.DB.prepare("SELECT name FROM photos WHERE id = ?").bind(id).all();
+  if (!results.length) throw new PhotoError("That photo no longer exists.");
+  if (!bytes || bytes.byteLength === 0) throw new PhotoError("That file is empty.");
+  if (bytes.byteLength > MAX_PHOTO_BYTES) throw new PhotoError("That photo is over 25 MB.");
+  const clean = stripPhoto(bytes), size = dimensions(clean.bytes), name = `${hex(16)}.${clean.ext}`;
+  await env.PHOTOS.put(`p/${name}`, clean.bytes, { httpMetadata: { contentType: clean.type } });
+  try {
+    await env.DB.prepare("UPDATE photos SET name = ?, type = ?, bytes = ?, width = ?, height = ? WHERE id = ?")
+      .bind(name, clean.type, clean.bytes.length, size.width, size.height, id).run();
+  } catch (e) {
+    await env.PHOTOS.delete(`p/${name}`);
+    throw e;
+  }
+  await env.PHOTOS.delete(`p/${results[0].name}`);
 }
