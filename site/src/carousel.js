@@ -90,10 +90,10 @@
     play.textContent = paused ? "\u25B6" : "\u275A\u275A";
     play.setAttribute("aria-label", paused ? "Play slideshow" : "Pause slideshow");
   });
-  // A touch screen also sends mouse events after a tap; only a real mouse pointer holds the strip still.
+  // A touch screen also sends mouse events after a tap, and a tapped button keeps focus; only a real mouse pointer or keyboard focus holds the strip still.
   box.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") held = true; });
   box.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") held = false; });
-  box.addEventListener("focusin", function () { held = true; });
+  box.addEventListener("focusin", function (e) { held = !!(e.target.matches && e.target.matches(":focus-visible")); });
   box.addEventListener("focusout", function () { held = false; });
   box.addEventListener("keydown", function (e) {
     if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); }
