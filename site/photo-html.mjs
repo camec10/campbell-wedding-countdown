@@ -1,0 +1,58 @@
+// How uploaded photos appear on the pages (WS-PG-2, WS-PG-5, WS-PG-6, WS-LK-6, WS-PH-6). Pure: lists come from the Worker.
+// The static pages carry markers like <!--photos:home-->; the Worker fills them in when it serves the page, so photos show
+// at once and without scripts, and a slot with no photo stays plain white.
+import { esc } from "./worker/layout.mjs";
+
+export const MARKER = /<!--photos:([a-z0-9:-]+)-->/g;
+export const marker = slot => `<!--photos:${slot}-->`;
+
+// Focus point as classes (the content security policy allows no inline style): the nearest 10 percent, 0 to 100.
+const step = n => Math.min(10, Math.max(0, Math.round((Number(n) || 0) / 10))) * 10;
+const focusClasses = f => `fx-${step(f?.x ?? 50)} fy-${step(f?.y ?? 50)}`;
+const dims = p => p.width && p.height ? ` width="${p.width}" height="${p.height}"` : "";
+const img = (p, cls, lazy) => `<img class="${cls} ${focusClasses(p.focus)}" src="${esc(p.src)}" alt="${esc(p.alt || "")}"${dims(p)}${lazy ? ' loading="lazy"' : ""}>`;
+
+// The Home carousel: nothing with no photos, one plain picture with one, a carousel with more. Without scripts only the first shows.
+export function carousel(list, names) {
+  if (!list.length) return "";
+  if (list.length === 1) return img(list[0], "hero-photo", false);
+  return `<div class="carousel" role="group" aria-roledescription="carousel" aria-label="Photos of ${esc(names.join(" and "))}">
+<ul class="slides">
+${list.map((p, i) => `<li class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}">${img(p, "slide-photo", i > 0)}</li>`).join("\n")}
+</ul>
+</div>`;
+}
+
+// One wedding-party person's photo, or the plain round slot when there is none (WS-LK-6).
+export const partyPhoto = list => list.length ? img(list[0], "party-photo", true) : '<span class="photo-slot" aria-hidden="true"></span>';
+
+// A vendor's one picture, or nothing (WS-PG-15).
+export const vendorPhoto = list => list.length ? img(list[0], "vendor-photo", true) : "";
+
+// The photos of one attire event.
+export const attireGallery = list => list.length ? `<div class="attire-photos">${list.map(p => img(p, "attire-photo", true)).join("")}</div>` : "";
+
+// An accommodation block's one picture (the Villa), or nothing.
+export const accommodationPhoto = list => list.length ? img(list[0], "villa-photo", true) : "";
+
+// The "Visuals to come" note stays until at least one attire photo exists (WS-PG-6).
+const NOTE = '<p class="coming">Visuals to come.</p>';
+
+// Replaces every marker in a page with the photos for it. `bySlot` maps a slot id to its list; `names` are the couple's names.
+export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
+  const anyAttire = Object.keys(bySlot).some(k => k.startsWith("attire:") && bySlot[k].length);
+  return html.replace(MARKER, (_, slot) => {
+    const list = bySlot[slot] || [];
+    if (slot === "home") return carousel(list, names);
+    if (slot.startsWith("party:")) return partyPhoto(list);
+    if (slot.startsWith("accommodation:")) return accommodationPhoto(list);
+    if (slot.startsWith("vendor:")) return vendorPhoto(list);
+    if (slot.startsWith("attire:")) return attireGallery(list);
+    if (slot === "attire-note") return anyAttire ? "" : NOTE;
+    return "";
+  });
+}
+
+// The slots a page asks for (so the Worker reads only those).
+export const slotsIn = html => [...new Set([...html.matchAll(MARKER)].map(m => m[1]))].filter(s => s !== "attire-note");
+export const hasMarkers = html => /<!--photos:/.test(html);

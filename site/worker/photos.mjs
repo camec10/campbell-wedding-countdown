@@ -9,7 +9,9 @@ export const NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
 export const SLOT_RE = /^(home|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40}|vendor:[a-z0-9-]{1,40})$/;
 export { PhotoError };
 
-// How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 1, a vendor 1, an attire event 8.
+// How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 1, an attire event 8.
+// The narrowest picture, in pixels, that still looks sharp in its place on a 3x phone or a 2x laptop screen (WS-AD-6); the admin warns below it.
+export const minWidth = slot => slot === "home" ? 2400 : slot.startsWith("accommodation:") ? 1400 : slot.startsWith("attire:") ? 1100 : 500;
 export const slotLimit = slot => slot.startsWith("party:") || slot.startsWith("accommodation:") || slot.startsWith("vendor:") ? 1 : HOME_LIMIT;
 
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -45,8 +47,18 @@ export async function addPhoto(env, { bytes, slot, alt, now }) {
 // The public list for one slot, in order (WS-PH-6): only what a page needs.
 export async function listSlot(db, slot) {
   const { results } = await db.prepare("SELECT name, alt, focus_x, focus_y, width, height FROM photos WHERE slot = ? ORDER BY position, created_at").bind(slot).all();
-  return results.map(r => ({ src: `/api/photos/${r.name}`, alt: r.alt, focus: { x: r.focus_x, y: r.focus_y },
-    ...(r.width && r.height ? { width: r.width, height: r.height } : {}) }));
+  return results.map(publicPhoto);
+}
+// What a page may know about a photo: its address, alt text, focus point and size when known.
+const publicPhoto = r => ({ src: `/api/photos/${r.name}`, alt: r.alt, focus: { x: r.focus_x, y: r.focus_y }, ...(r.width && r.height ? { width: r.width, height: r.height } : {}) });
+
+// The public lists of several slots at once, as { slot: [photo, ...] } in the same shape as listSlot (the Worker fills page markers with these).
+export async function listSlots(db, slots) {
+  const out = Object.fromEntries(slots.map(s => [s, []]));
+  if (!slots.length) return out;
+  const { results } = await db.prepare(`SELECT slot, name, alt, focus_x, focus_y, width, height FROM photos WHERE slot IN (${slots.map(() => "?").join(",")}) ORDER BY position, created_at`).bind(...slots).all();
+  for (const r of results) out[r.slot].push(publicPhoto(r));
+  return out;
 }
 
 // Every photo with its admin fields, for the Photos screen later (WS-AD-6).

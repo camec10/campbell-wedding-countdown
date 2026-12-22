@@ -16,6 +16,7 @@ async function setup() {
   const env = { DB: makeDb(), PHOTOS: fakeBucket(), VISITOR_SALT: "s", ...access.env };
   await saveSection(env.DB, "party", [{ name: "Jenna", role: "Bride" }, { name: "Alex & Sam", role: "Parents" }]);
   await saveSection(env.DB, "accommodation", [{ heading: "House Or Rental", name: "Villa Test" }]);
+  await saveSection(env.DB, "attire", [{ event: "Wedding Day", look: "Black Tie", line: "Formal", date: "July 14" }]);
   const token = await access.sign();
   const call = (path, { method = "GET", form, data, jwt = token, origin = ORIGIN, headers = {} } = {}) =>
     handle(new Request(ORIGIN + path, { method, body: form ?? (data === undefined ? undefined : new URLSearchParams(data).toString()),
@@ -29,7 +30,7 @@ async function setup() {
 }
 const loc = r => r.headers.get("location");
 
-test("slots come from the saved details and the content files: Home, each accommodation block, each person, each attire event", async () => {
+test("slots come from the saved details: Home, each accommodation block, each person, each attire event", async () => {
   const s = await setup();
   const slots = await knownSlots(s.env.DB, true), ids = slots.map(x => x.id);
   assert.equal(ids[0], "home");
@@ -142,7 +143,19 @@ test("photos in a place that is no longer on a page can be edited or deleted but
   assert.match(page, /\/api\/admin\/photos\/delete/);
 });
 
-test("WS-PH-7, WS-PG-13: each saved vendor gets one photo place named after its id", async () => {
+test("WS-AD-6: a picture narrower than its place needs gets a plain warning, a big enough one does not", async () => {
+  const { photosPage } = await import("../site/worker/photos-views.mjs");
+  const { minWidth } = await import("../site/worker/photos.mjs");
+  assert.deepEqual(["home", "accommodation:villa", "attire:x", "party:jenna"].map(minWidth), [2400, 1400, 1100, 500]);
+  const row = (slot, width) => ({ id: "i", name: "n.jpg", slot, alt: "A", focus_x: 50, focus_y: 50, width, height: 1000, bytes: 1000 });
+  const page = (slot, width) => photosPage({ slots: [{ id: slot, label: "L", limit: 8 }], photos: [row(slot, width)], usage: { photos: 1, bytes: 1000 } });
+  assert.match(page("home", 1200), /only 1200 px wide[^<]*at least 2400 px wide/);
+  assert.doesNotMatch(page("home", 4032), /only \d+ px wide/);
+  assert.match(page("party:jenna", 300), /only 300 px wide/);
+  assert.doesNotMatch(page("party:jenna", 800), /only \d+ px wide/);
+});
+
+test("WS-PH-7, WS-PG-15: each saved vendor gets one photo place named after its id", async () => {
   const s = await setup();
   await saveSection(s.env.DB, "vendors", [{ type: "Florist", name: "Test Blooms", id: "test-blooms" }]);
   const slot = (await knownSlots(s.env.DB)).find(x => x.id === "vendor:test-blooms");

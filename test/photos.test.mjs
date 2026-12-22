@@ -1,4 +1,5 @@
 // Tests for website photos (WS-PH-2 to WS-PH-10): metadata removal without re-encoding, storage, the public routes. Made-up images only.
+import { importDetails } from "../site/worker/details.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { stripPhoto, stripJpeg, stripPng, stripWebp, sniff, dimensions, exifOrientation, PhotoError } from "../site/worker/photo-strip.mjs";
@@ -170,4 +171,69 @@ test("move swaps neighbours and ignores the ends", async () => {
   await movePhoto(env.DB, ids[0], "up");
   assert.deepEqual((await listSlot(env.DB, "home")).map(p => p.alt), ["a", "c", "b"]);
   assert.equal(await movePhoto(env.DB, "missing", "up"), false);
+});
+
+test("the Worker fills photo markers in pages it serves, and fails to plain white (WS-PH-6, WS-LK-6)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  const a = await addPhoto(env, { bytes: jpeg(), slot: "home", alt: "Florence <i>walk</i>", now: NOW });
+  await addPhoto(env, { bytes: png(), slot: "home", alt: "Terrace", now: NOW + 1 });
+  const page = '<main><!--photos:home--><h1>Hi</h1><ul><li><!--photos:party:jenna--></li></ul></main>';
+  const origin = path => async () => path.endsWith(".js") ? new Response("var a;", { headers: { "content-type": "text/javascript" } })
+    : new Response(page, { headers: { "content-type": "text/html", etag: '"x"', "content-length": String(page.length), "cache-control": "public, max-age=0, must-revalidate" } });
+  const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const call = (path, e = env) => handleSite(new Request("https://wedding.test" + path, { headers: { cookie } }), e, NOW, { origin: origin(path) });
+  const res = await call("/rsvp");
+  const html = await res.text();
+  assert.match(html, new RegExp(`<div class="carousel"[\\s\\S]*src="/api/photos/${a.name}" alt="Florence &lt;i&gt;walk&lt;/i&gt;"`));
+  assert.match(html, /<li><span class="photo-slot" aria-hidden="true"><\/span><\/li>/);
+  assert.ok(!html.includes("<!--photos:"));
+  assert.equal(res.headers.get("cache-control"), "no-cache"); assert.equal(res.headers.get("etag"), null); assert.equal(res.headers.get("content-length"), null);
+  assert.match(res.headers.get("content-security-policy"), /img-src 'self'/);
+  assert.equal(await (await call("/x.js")).text(), "var a;", "other files are untouched");
+  const broken = { ...env, DB: { prepare: q => q.includes("FROM photos") ? { bind: () => ({ all: async () => { throw new Error("down"); } }) } : env.DB.prepare(q) } };
+  const plain = await (await call("/rsvp", broken)).text();
+  assert.ok(!plain.includes("<img") && !plain.includes("<!--photos:"), "a failed read leaves the slots plain white");
+});
+
+test("the Villa photo shows on the Worker-rendered accommodation page, and the page stays uncached (WS-PG-4, WS-PH-6)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  await importDetails(env.DB, JSON.stringify({ accommodation: [{ heading: "House Or Rental", name: "The Test Villa", address: "1 Sample Road" }] }), ["accommodation"]);
+  const v = await addPhoto(env, { bytes: jpeg(), slot: "accommodation:the-test-villa", alt: "The villa", now: NOW });
+  const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const res = await handleSite(new Request("https://wedding.test/accommodation", { headers: { cookie } }), env, NOW, {});
+  const html = await res.text();
+  assert.match(html, new RegExp(`<img class="villa-photo fx-50 fy-50" src="/api/photos/${v.name}" alt="The villa"`));
+  assert.ok(!html.includes("<!--photos:"));
+  assert.match(res.headers.get("cache-control"), /no-store/);
+});
+
+test("the pages the Worker renders from the admin text (Home, Wedding Attire, FAQs, Things To Do) also get their photos filled in (WS-PG-2, WS-PG-6, WS-PH-6)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  await importDetails(env.DB, JSON.stringify({ story: [{ subtitle: "s", story: "One." }], attire: [{ event: "Wedding Day", look: "Black Tie", line: "Formal" }],
+    faqs: [{ question: "Q?", answer: "A." }], things: [{ name: "Place", region: "Region" }] }), ["story", "attire", "faqs", "things"]);
+  const h = await addPhoto(env, { bytes: jpeg(), slot: "home", alt: "Home pic", now: NOW });
+  const a = await addPhoto(env, { bytes: jpeg(), slot: "attire:wedding-day", alt: "Attire pic", now: NOW + 1 });
+  const unlock = await handleSite(new Request("https://wedding.test/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } }), env, NOW, {});
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const get = async path => { const r = await handleSite(new Request("https://wedding.test" + path, { headers: { cookie } }), env, NOW, {}); return { r, html: await r.text() }; };
+  const home = await get("/");
+  assert.match(home.html, new RegExp(`src="/api/photos/${h.name}" alt="Home pic"`));
+  const attire = await get("/attire");
+  assert.match(attire.html, new RegExp(`src="/api/photos/${a.name}" alt="Attire pic"`));
+  assert.doesNotMatch(attire.html, /Visuals to come/);
+  for (const path of ["/", "/attire", "/faqs", "/things-to-do"]) {
+    const { r, html } = await get(path);
+    assert.equal(r.status, 200, path);
+    assert.ok(!html.includes("<!--photos:"), `${path} has no unfilled marker`);
+    assert.match(r.headers.get("cache-control"), /no-store|no-cache/, path);
+  }
+  assert.match((await get("/faqs")).html, /<details id="q">/);
 });
