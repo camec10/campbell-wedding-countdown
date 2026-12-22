@@ -1,0 +1,11 @@
+// Name matching (WS-RS-1): ignore case, accents and extra spaces; otherwise exact. Never partial or fuzzy.
+export const MAX_NAME_LENGTH = 100;
+
+export function normalizeName(input) {
+  if (typeof input !== "string") return "";
+  return input
+    .normalize("NFD").replace(/\p{M}+/gu, "")      // strip accents
+    .replace(/[\u2018\u2019\u02bc]/g, "'")           // curly apostrophes
+    .toLowerCase()
+    .replace(/\s+/gu, " ").trim();
+}
