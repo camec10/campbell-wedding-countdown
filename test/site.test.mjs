@@ -1,10 +1,10 @@
-import { fillPhotos } from "../site/photo-html.mjs";
 // Tests for the website skeleton: WS-PG-1, WS-PG-10, WS-LK-1/2/3/4/5/7, WS-INV-6, WS-INV-8, WS-SC-2 (made-up data only).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fillPhotos } from "../site/photo-html.mjs";
 import { build } from "../site/build.mjs";
 import { PAGES, pagesFor, SHOW_WEDDING_PARTY } from "../site/pages.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
@@ -30,7 +30,7 @@ test("WS-PG-1/WS-PG-12: the pages in order (seven while Wedding Party is switche
   }
   // WS-LK-3: the crest links Home with its alt text; with none uploaded the header is the text title.
   const crest = [{ src: "/api/photos/c.png", alt: "Our crest", focus: { x: 50, y: 50 }, width: 900, height: 900 }];
-  assert.equal(fillPhotos("<!--photos:crest-->", { crest }), '<a class="site-title crest-link" href="/"><img class="header-crest fx-50 fy-50" src="/api/photos/c.png" alt="Our crest"></a>');
+  assert.equal(fillPhotos("<!--photos:crest-->", { crest }), '<a class="site-title crest-link" href="/"><img class="header-crest fx-50 fy-50" src="/api/crest" alt="Our crest"></a>');
   assert.equal(fillPhotos("<!--photos:crest-->", {}), '<a class="site-title" href="/">The Campbell Wedding</a>');
 });
 

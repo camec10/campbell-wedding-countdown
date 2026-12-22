@@ -106,5 +106,14 @@ test("WS-LK-3: Worker-rendered pages (the RSVP form, error pages, 404) get the h
   assert.equal(await header("/api/rsvp/new"), '<a class="site-title" href="/">The Campbell Wedding</a>');
   assert.equal(await header("/api/lookup", { method: "POST", data: { query: "" } }), '<a class="site-title" href="/">The Campbell Wedding</a>', "an error page (400)");
   await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "Our crest", now: NOW });
-  assert.match(await header("/api/rsvp/new"), /^<a class="site-title crest-link" href="\/"><img class="header-crest [^"]*" src="\/api\/photos\/[^"]+" alt="Our crest"><\/a>$/);
+  assert.match(await header("/api/rsvp/new"), /^<a class="site-title crest-link" href="\/"><img class="header-crest [^"]*" src="\/api\/crest" alt="Our crest"><\/a>$/);
+});
+
+test("WS-LK-3/WS-PG-10: the not-found page (a 404 from the static files) gets the header crest filled in too", async () => {
+  const s = await setup();
+  await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "Our crest", now: NOW });
+  const origin = async () => new Response('<header class="site-header">\n  <!--photos:crest-->\n</header>', { status: 404, headers: { "content-type": "text/html" } });
+  const r = await handleSite(new Request(ORIGIN + "/nowhere", { headers: { cookie: await s.guest() } }), s.env, NOW, { origin });
+  assert.equal(r.status, 404);
+  assert.match(await r.text(), /<img class="header-crest [^"]*" src="\/api\/crest" alt="Our crest">/);
 });

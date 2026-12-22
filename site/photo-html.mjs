@@ -38,7 +38,7 @@ export const monogramPhoto = list => list.length ? img(list[0], "monogram", fals
 
 // The header of every page but Home (WS-LK-3): the full crest linking to Home, or the text title when no crest is uploaded.
 export const crestHeader = list => list.length
-  ? `<a class="site-title crest-link" href="/">${img(list[0], "header-crest", false).replace(/ (width|height)="\d+"/g, "")}</a>`
+  ? `<a class="site-title crest-link" href="/"><img class="header-crest fx-${step(list[0].focus?.x ?? 50)} fy-${step(list[0].focus?.y ?? 50)}" src="/api/crest" alt="${esc(list[0].alt || "")}"></a>`
   : `<a class="site-title" href="/">${esc(SITE_TITLE)}</a>`;
 
 // An accommodation block's one picture (the Villa), or nothing.
