@@ -81,7 +81,7 @@ jobs:
         run: |
           for i in 1 2 3 4 5 6; do
             code=$(curl -s -o /tmp/out.json -w '%{http_code}' -X POST "https://$DOMAIN/api/lookup" \
-              -H "Content-Type: application/json" --data '{"name":"zz deploy check"}')
+              -H "Content-Type: application/json" -H "Origin: https://$DOMAIN" --data '{"name":"zz deploy check"}')
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ] && jq -e '.found == false' /tmp/out.json >/dev/null; then echo "OK: /api/lookup is live"; exit 0; fi
             sleep 10
