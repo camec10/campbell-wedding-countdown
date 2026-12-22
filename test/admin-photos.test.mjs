@@ -15,7 +15,7 @@ async function setup() {
   const access = await makeAccess();
   const env = { DB: makeDb(), PHOTOS: fakeBucket(), VISITOR_SALT: "s", ...access.env };
   await saveSection(env.DB, "party", [{ name: "Jenna", role: "Bride" }, { name: "Alex & Sam", role: "Parents" }]);
-  await saveSection(env.DB, "accommodation", [{ heading: "House Or Rental", name: "Villa Test" }]);
+  await saveSection(env.DB, "accommodation", [{ heading: "Villa Rental", name: "Villa Test" }]);
   await saveSection(env.DB, "attire", [{ event: "Wedding Day", look: "Black Tie", line: "Formal", date: "July 14" }]);
   const token = await access.sign();
   const call = (path, { method = "GET", form, data, jwt = token, origin = ORIGIN, headers = {} } = {}) =>
@@ -41,20 +41,21 @@ test("slots come from the saved details: Home, each accommodation block, each pe
   assert.equal(new Set(ids).size, ids.length, "ids are unique");
   assert.equal(slug("Al Fresco Dinner & Wine Tasting"), "al-fresco-dinner-wine-tasting");
   const limit = id => slots.find(x => x.id === id).limit;
-  assert.deepEqual([limit("home"), limit("crest"), limit("monogram"), limit("accommodation:villa-test"), limit("party:jenna"), limit("attire:wedding-day")], [8, 1, 1, 1, 1, 8]);
+  assert.deepEqual([limit("home"), limit("crest"), limit("monogram"), limit("accommodation:villa-test"), limit("party:jenna"), limit("attire:wedding-day")], [8, 1, 1, 5, 1, 8]);
   await saveSection(s.env.DB, "party", [{ name: "Zed", role: "Friend" }]);
   assert.ok((await knownSlots(s.env.DB, true)).some(x => x.id === "party:zed") && !(await knownSlots(s.env.DB, true)).some(x => x.id === "party:jenna"), "a saved change shows at once");
   assert.equal((await knownSlots(s.env.DB)).some(x => x.id.startsWith("party:")), false, "no party places while the Wedding Party page is hidden (WS-PG-12)");
   assert.ok((await knownSlots(s.env.DB, false)).some(x => x.id === "map"), "the map place stays with the party switch off");
   assert.equal((await knownSlots(s.env.DB, false)).length, ids.length - 2, "switch off drops only the party places");
 });
-test("one Villa photo: the accommodation place takes one picture and then asks for Replace", async () => {
+test("Villa photos: the accommodation place takes five pictures and then refuses a sixth", async () => {
   const s = await setup();
   const ok = await s.upload(jpeg(), { slot: "accommodation:villa-test", alt: "The villa" });
   assert.equal(ok.status, 303);
   assert.match(await (await s.call("/api/admin/photos")).text(), /Guest Accommodation: Villa Test/);
+  for (let i = 0; i < 4; i++) assert.equal((await s.upload(jpeg(), { slot: "accommodation:villa-test", alt: `More ${i}` })).status, 303);
   const again = await s.upload(jpeg(), { slot: "accommodation:villa-test", alt: "Again" });
-  assert.equal(again.status, 400); assert.match(await again.text(), /holds one photo/);
+  assert.equal(again.status, 400); assert.match(await again.text(), /holds at most 5 photos/);
 });
 test("sign-in and origin: no token gets 401 and nothing stored; a cross-site post gets 403", async () => {
   const s = await setup();
@@ -94,7 +95,6 @@ test("refusals show a plain message and store nothing", async () => {
   assert.equal(s.env.PHOTOS.m.size, 0); assert.equal((await listAll(s.env.DB)).length, 0);
   await msg(await s.upload(jpeg(), { slot: "party:jenna" }), /where the photo goes/);
   await s.upload(jpeg(), { slot: "accommodation:villa-test" });
-  await msg(await s.upload(jpeg(), { slot: "accommodation:villa-test" }), /holds one photo/);
   assert.equal(s.env.PHOTOS.m.size, 1);
 });
 test("edit alt text and focus, move up and down, delete (WS-PH-8)", async () => {
@@ -138,7 +138,7 @@ test("replace keeps the place, alt text and focus, and removes the old picture",
 test("photos in a place that is no longer on a page can be edited or deleted but not added to", async () => {
   const s = await setup();
   await s.upload(jpeg(), { slot: "accommodation:villa-test" });
-  await saveSection(s.env.DB, "accommodation", [{ heading: "House Or Rental", name: "Another" }]);
+  await saveSection(s.env.DB, "accommodation", [{ heading: "Villa Rental", name: "Another" }]);
   const page = await (await s.call("/api/admin/photos")).text();
   assert.match(page, /accommodation:villa-test \(no longer on a page\)/);
   assert.match(page, /not on any page now/);

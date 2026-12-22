@@ -197,7 +197,7 @@ fieldset.guest label { margin-right: 24px; }
 @media (max-width: 600px) { .photo-item { grid-template-columns: 1fr; } .photo-item img { grid-row: auto; } }
 
 /* Photos placed by the Worker (WS-PH-6): the focus point as classes, since the content security policy allows no inline style */
-.slide-photo, .hero-photo, .party-photo, .attire-photo, .villa-photo, .map-photo, .vendor-photo { object-position: var(--fx, 50%) var(--fy, 50%); }
+.slide-photo, .hero-photo, .party-photo, .attire-photo, .villa-photo, .villa-thumb-photo, .map-photo, .vendor-photo { object-position: var(--fx, 50%) var(--fy, 50%); }
 .fx-0 { --fx: 0%; } .fy-0 { --fy: 0%; }
 .fx-10 { --fx: 10%; } .fy-10 { --fy: 10%; }
 .fx-20 { --fx: 20%; } .fy-20 { --fy: 20%; }
@@ -214,9 +214,16 @@ fieldset.guest label { margin-right: 24px; }
 .map-link { display: block; margin: 0 0 24px; }
 .map-photo { display: block; width: 100%; height: auto; }
 .villa-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0 12px; }
+.villa-gallery { max-width: 480px; margin: 8px 0 12px; }
+.villa-gallery .villa-photo { margin: 0 0 8px; }
+.villa-thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.villa-thumb { display: block; min-height: 44px; border: 2px solid transparent; border-radius: 2px; line-height: 0; }
+.villa-thumb[aria-current="true"] { border-color: var(--ink); }
+.villa-thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.villa-thumb-photo { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 
 /* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */
-.slide-photo, .hero-photo, .attire-photo, .villa-photo { height: auto; }
+.slide-photo, .hero-photo, .attire-photo, .villa-photo, .villa-thumb-photo { height: auto; }
 
 /* The admin Emails screen (WS-AD-10): the reply-to box and the preview of the confirmation. */
 .admin-form input[type="email"] { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 8px 10px; }

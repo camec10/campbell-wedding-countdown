@@ -41,8 +41,19 @@ export const crestHeader = list => list.length
   ? `<a class="site-title crest-link" href="/"><img class="header-crest fx-${step(list[0].focus?.x ?? 50)} fy-${step(list[0].focus?.y ?? 50)}" src="/api/crest" alt="${esc(list[0].alt || "")}"></a>`
   : `<a class="site-title" href="/">${esc(SITE_TITLE)}</a>`;
 
-// An accommodation block's one picture (the Villa), or nothing.
-export const accommodationPhoto = list => list.length ? img(list[0], "villa-photo", true) : "";
+// An accommodation block's photos (the Villa, WS-PG-4): nothing with none, one plain picture with one, and with more the first as the
+// big picture over a row of small ones. Without scripts each small one is a link that opens its photo; the page script
+// (gallery.js) makes a tap show it in the big spot instead.
+export function accommodationPhoto(list) {
+  if (!list.length) return "";
+  if (list.length === 1) return img(list[0], "villa-photo", true);
+  return `<div class="villa-gallery" role="group" aria-roledescription="gallery" aria-label="Photos of the villa">
+${img(list[0], "villa-photo", true)}
+<ul class="villa-thumbs">
+${list.map((p, i) => `<li><a class="villa-thumb" href="${esc(p.src)}" target="_blank" rel="noopener" aria-label="Photo ${i + 1} of ${list.length}: ${esc(p.alt || "villa")}"${i === 0 ? ' aria-current="true"' : ""}>${img(p, "villa-thumb-photo", true).replace(/ alt="[^"]*"/, ' alt=""')}</a></li>`).join("\n")}
+</ul>
+</div>`;
+}
 
 // The Things To Do map (WS-PG-7): one picture at full width and uncropped, a link to the picture itself so a tap opens it at full size.
 export const mapPhoto = list => list.length
