@@ -33,8 +33,11 @@ export const vendorPhoto = list => list.length ? img(list[0], "vendor-photo", tr
 // The photos of one attire event.
 export const attireGallery = list => list.length ? `<div class="attire-photos">${list.map(p => img(p, "attire-photo", true)).join("")}</div>` : "";
 
-// The monogram above the couple's names on the Home page (WS-PG-2), or nothing when none is uploaded.
-export const monogramPhoto = list => list.length ? img(list[0], "monogram", false) : "";
+// The Home page's centrepiece under the carousel (WS-PG-2): the full crest, large, as the heading (its alt text is the couple's names, so the page keeps a proper
+// heading for screen readers), or the two names stacked with an ampersand when no crest is uploaded.
+export const homeCrest = (list, names) => list.length
+  ? `<h1 class="couple couple-crest"><img class="home-crest" src="/api/crest" alt="${esc(names.join(" & "))}"${dims(list[0])}></h1>`
+  : `<h1 class="couple"><span>${esc(names[0])}</span><span class="amp">&amp;</span><span>${esc(names[1])}</span></h1>`;
 
 // The header of every page but Home (WS-LK-3): the full crest linking to Home, or the text title when no crest is uploaded.
 export const crestHeader = list => list.length
@@ -70,7 +73,7 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
     if (slot === "home") return carousel(list, names);
     if (slot === "map") return mapPhoto(list);
     if (slot === "crest") return crestHeader(list);
-    if (slot === "monogram") return monogramPhoto(list);
+    if (slot === "home-crest") return homeCrest(bySlot.crest || [], names);
     if (slot.startsWith("party:")) return partyPhoto(list);
     if (slot.startsWith("accommodation:")) return accommodationPhoto(list);
     if (slot.startsWith("vendor:")) return vendorPhoto(list);
@@ -81,5 +84,5 @@ export function fillPhotos(html, bySlot, names = ["Jenna", "Cameron"]) {
 }
 
 // The slots a page asks for (so the Worker reads only those).
-export const slotsIn = html => [...new Set([...html.matchAll(MARKER)].map(m => m[1]))].filter(s => s !== "attire-note");
+export const slotsIn = html => [...new Set([...html.matchAll(MARKER)].map(m => m[1] === "home-crest" ? "crest" : m[1]))].filter(s => s !== "attire-note");
 export const hasMarkers = html => /<!--photos:/.test(html);

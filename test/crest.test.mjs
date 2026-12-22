@@ -1,4 +1,4 @@
-// Tests for the wedding crest (WS-PH-11): the sign-in page shows it, the Home page shows the monogram, and nothing else is open without the passcode.
+// Tests for the wedding crest (WS-PH-11): the sign-in page shows it, the Home page shows it in place of the names, and nothing else is open without the passcode.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleSite } from "../site/worker/index.mjs";
@@ -15,7 +15,7 @@ const ORIGIN = "https://wedding.test", NOW = 1_800_000_000, PASSCODE = "tuscan s
 async function setup() {
   const db = makeDb(), env = { DB: db, PHOTOS: fakeBucket(), VISITOR_SALT: "salt" };
   await savePasscode(db, PASSCODE, NOW);
-  const origin = async () => new Response("<!--photos:monogram--><h1>page</h1>", { status: 200, headers: { "content-type": "text/html" } });
+  const origin = async () => new Response("<h1>page</h1>", { status: 200, headers: { "content-type": "text/html" } });
   const call = (path, { method = "GET", data, cookie } = {}) => handleSite(new Request(ORIGIN + path, { method, body: data === undefined ? undefined : new URLSearchParams(data).toString(),
     headers: { ...(data !== undefined ? { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN } : {}), ...(cookie ? { cookie } : {}) } }), env, NOW, { origin });
   const guest = async () => (await call("/api/unlock", { method: "POST", data: { passcode: PASSCODE } })).headers.get("set-cookie").split(";")[0];
@@ -69,22 +69,31 @@ test("WS-PH-11: only the crest is open without the passcode; every other photo a
   for (const p of ["/api/crest/", "/api/crest/x", "/api/photos", "/api/photos/x.jpg"]) assert.ok(p === "/api/crest/" || !isOpenPath(p), p);
 });
 
-test("WS-PH-11: the Home page shows the monogram above the names, only when one is uploaded, behind the passcode", async () => {
+test("WS-PH-11: the Home page shows the full crest in place of the names, only when one is uploaded; otherwise the names", async () => {
   const s = await setup();
   const cookie = await s.guest();
-  assert.equal((await (await s.call("/", { cookie })).text()).includes('class="monogram"'), false, "none uploaded: nothing");
-  await addPhoto(s.env, { bytes: png(), slot: "monogram", alt: "JC monogram", now: NOW });
-  const html = await (await s.call("/", { cookie })).text();
-  assert.match(html, /<img class="monogram [^"]*" src="\/api\/photos\/[a-f0-9]{32}\.png" alt="JC monogram"/);
+  const origin = async () => new Response(home(sample.SAMPLE), { status: 200, headers: { "content-type": "text/html" } });
+  const get = async () => (await handleSite(new Request(ORIGIN + "/", { headers: { cookie } }), s.env, NOW, { origin })).text();
+  let html = await get();
+  assert.doesNotMatch(html, /home-crest/, "none uploaded: no crest");
+  assert.match(html, /<h1 class="couple"><span>Jenna<\/span><span class="amp">&amp;<\/span><span>Cameron<\/span><\/h1>/, "none uploaded: the names as before");
+  await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "Crest", now: NOW });
+  html = await get();
+  assert.match(html, /<h1 class="couple couple-crest"><img class="home-crest" src="\/api\/crest" alt="Jenna &amp; Cameron"/, "the crest is the heading, the names are its alt text");
+  assert.doesNotMatch(html, /<span class="amp">/, "the stacked names are replaced");
   const page = home(sample.SAMPLE);
-  assert.ok(page.indexOf("<!--photos:monogram-->") > page.indexOf("<!--photos:home-->") && page.indexOf("<!--photos:monogram-->") < page.indexOf('class="couple"'));
-  assert.equal(fillPhotos("<!--photos:monogram-->", {}), "");
+  assert.ok(page.indexOf("<!--photos:home-crest-->") > page.indexOf("<!--photos:home-->") && page.indexOf("<!--photos:home-crest-->") < page.indexOf('class="when"'));
+  assert.doesNotMatch(page, /photos:monogram/, "no monogram marker any more");
+  assert.equal(fillPhotos("<!--photos:monogram-->", {}), "", "a stray monogram marker shows nothing");
 });
 
-test("WS-PH-11: the admin lists a crest place and a monogram place that hold one photo each", async () => {
+test("WS-PH-11: the admin offers a crest place and a monogram place (one photo each); the monogram is not shown on any page", async () => {
   const s = await setup();
   const slots = await knownSlots(s.db);
-  assert.deepEqual(slots.filter(x => x.id === "crest" || x.id === "monogram").map(x => x.limit), [1, 1]);
+  assert.equal(slots.find(x => x.id === "crest").limit, 1);
+  const mono = slots.find(x => x.id === "monogram");
+  assert.equal(mono.limit, 1);
+  assert.match(mono.label, /not shown on the site/);
   assert.ok(SLOT_RE.test("crest") && SLOT_RE.test("monogram"));
   await addPhoto(s.env, { bytes: jpeg(), slot: "crest", alt: "A", now: NOW });
   await assert.rejects(addPhoto(s.env, { bytes: jpeg(), slot: "crest", alt: "B", now: NOW }), /holds one photo/);

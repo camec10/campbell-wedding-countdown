@@ -19,7 +19,8 @@ const read = f => readFileSync(join(out, f), "utf8");
 
 test("WS-PG-2: Home has the names stacked with an ampersand, dates, place, countdown, RSVP button and Love Story", () => {
   const h = read("index.html");
-  assert.match(h, /<h1 class="couple"><span>Alex<\/span><span class="amp">&amp;<\/span><span>Sam<\/span><\/h1>/);
+  assert.match(h, /<!--photos:home-crest-->\s*<p class="when">/, "the names (or the crest) are filled in at the marker");
+  assert.match(fillPhotos("<!--photos:home-crest-->", {}, ["Alex", "Sam"]), /<h1 class="couple"><span>Alex<\/span><span class="amp">&amp;<\/span><span>Sam<\/span><\/h1>/, "no crest: the names stacked with an ampersand");
   assert.match(h, /<p class="when">June 1–3, 2030<\/p>\s*<p class="where">Testville, Nowhere<\/p>/);
   assert.match(h, /id="countdown" data-date="2030-06-01"/);
   for (const u of ["days", "hours", "minutes", "seconds"]) assert.match(h, new RegExp(`data-unit="${u}"`));
@@ -66,7 +67,7 @@ test("WS-PG-2: the countdown script counts down, stops at zero and respects redu
 test("WS-PG-2/WS-LK-6/WS-PH-6: pages carry photo markers, never an image; the Worker fills them", () => {
   const h = read("index.html");
   assert.match(h, /<!--photos:home-->/);
-  assert.ok(h.indexOf("<!--photos:home-->") < h.indexOf('class="couple"'));
+  assert.ok(h.indexOf("<!--photos:home-->") < h.indexOf("<!--photos:home-crest-->"));
   assert.match(h, /src="\/carousel\.js"/);
   assert.doesNotMatch(h, /<img/);
   assert.match(view.weddingParty(SAMPLE), /<li><!--photos:party:alex-example-->/);
@@ -224,7 +225,7 @@ test("WS-PG-1/WS-LK-6: with no content every built page still has its heading an
   for (const f of ["index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
     const h = readFileSync(join(none, f), "utf8");
     assert.doesNotMatch(h, /<img/, f);
-    assert.match(h, /<h1/, f);
+    assert.match(h, f === "index.html" ? /<!--photos:home-crest-->/ : /<h1/, f);
     if (f !== "index.html") assert.match(h, /posted here soon/, f);
   }
   for (const h of [view.schedule({ EVENTS: [] }), view.accommodation({ ACCOMMODATION: [] }), view.weddingParty({ WEDDING_PARTY: [] })]) {
