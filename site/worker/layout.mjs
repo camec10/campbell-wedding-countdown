@@ -6,7 +6,7 @@ import { PAGES, SITE_TITLE, FOOTER } from "../pages.mjs";
 export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 // The page shell: header, nav, main content and footer around a page body.
-export function layout({ title, body, current = null, scripts = [] }) {
+export function layout({ title, body, current = null, scripts = [], bare = false }) {
   const nav = PAGES.map(p =>
     `<li><a href="${p.path}"${p.path === current ? ' aria-current="page"' : ""}>${esc(p.nav)}</a></li>`).join("\n      ");
   const heading = title === "Home" ? esc(SITE_TITLE) : `${esc(title)}`;
@@ -24,19 +24,19 @@ export function layout({ title, body, current = null, scripts = [] }) {
 <body>
 <header class="site-header">
   <a class="site-title" href="/">${esc(SITE_TITLE)}</a>
-  <button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></button>
+  ${bare ? "" : `<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></button>
   <nav id="site-nav" aria-label="Main">
     <button class="menu-close" type="button" aria-label="Close menu"><span aria-hidden="true">&times;</span></button>
     <ul>
       ${nav}
     </ul>
-  </nav>
+  </nav>`}
 </header>
 <main>
 ${body}
 </main>
 <footer class="site-footer"><p>${esc(FOOTER)}</p></footer>
-<script src="/menu.js" defer></script>${scripts.map(s => `\n<script src="${esc(s)}" defer></script>`).join("")}
+${bare ? "" : `<script src="/menu.js" defer></script>`}${scripts.map(s => `\n<script src="${esc(s)}" defer></script>`).join("")}
 </body>
 </html>
 `;

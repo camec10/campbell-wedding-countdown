@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { stripPhoto, stripJpeg, stripPng, stripWebp, sniff, dimensions, exifOrientation, PhotoError } from "../site/worker/photo-strip.mjs";
 import { addPhoto, listSlot, listAll, updatePhoto, deletePhoto, usage, MAX_PHOTO_BYTES } from "../site/worker/photos.mjs";
-import { handle } from "../site/worker/index.mjs";
+import { handle, handleSite } from "../site/worker/index.mjs";
+import { savePasscode } from "../site/worker/gate.mjs";
 import { makeDb } from "./helpers.mjs";
 
 const enc = s => new TextEncoder().encode(s);
@@ -165,4 +166,19 @@ test("public routes: picture, list, and refusals (WS-PH-5, WS-PH-6)", async () =
   assert.equal((await get(env, "/api/photos?slot=bad slot")).status, 400);
   const post = await handle(new Request("https://wedding.test/api/photos", { method: "POST", headers: { origin: "https://wedding.test" } }), env, NOW);
   assert.equal(post.status, 405);
+});
+
+test("photos are behind the guest passcode: refused without the cookie, served with it (WS-GT-1)", async () => {
+  const env = setup();
+  await savePasscode(env.DB, "Tuscan Sun 27", NOW);
+  const a = await addPhoto(env, { bytes: jpeg(), slot: "home", alt: "Florence", now: NOW });
+  const call = (path, init = {}) => handleSite(new Request("https://wedding.test" + path, init), env, NOW, {});
+  for (const p of [`/api/photos/${a.name}`, "/api/photos?slot=home"]) assert.equal((await call(p)).status, 401, p);
+  const unlock = await call("/api/unlock", { method: "POST", body: new URLSearchParams({ passcode: "Tuscan Sun 27" }).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "https://wedding.test" } });
+  const cookie = unlock.headers.get("set-cookie").split(";")[0];
+  const pic = await call(`/api/photos/${a.name}`, { headers: { cookie } });
+  assert.equal(pic.status, 200);
+  assert.equal(pic.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual((await (await call("/api/photos?slot=home", { headers: { cookie } })).json()).photos.map(p => p.alt), ["Florence"]);
 });

@@ -1,8 +1,18 @@
-# Worker for the RSVP service (WS-INV-2). Not deployed yet: a later validator PR adds the deploy step
-# and the D1 database id. VISITOR_SALT is a Worker secret (never in Git).
+# Worker for the whole site (WS-INV-2): the guest passcode gate, the RSVP service, the admin and the static pages.
+# VISITOR_SALT and the Access settings are Worker secrets (never in Git). The deploy workflow fills in the database id
+# and builds ../dist first (node site/build.mjs site/dist).
 name = "campbell-wedding-rsvp"
 main = "index.mjs"
 compatibility_date = "2026-12-01"
+
+# The built pages. run_worker_first = true makes every request, even one for a file that exists, go through the Worker
+# (and so the passcode gate) before any file is served; the Worker reads the files through the ASSETS binding.
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+run_worker_first = true
+html_handling = "drop-trailing-slash"
+not_found_handling = "404-page"
 
 [[d1_databases]]
 binding = "DB"
