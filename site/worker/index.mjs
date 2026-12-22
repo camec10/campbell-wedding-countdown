@@ -8,6 +8,7 @@ import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
 import { servePhoto, listSlot, SLOT_RE } from "./photos.mjs";
+import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
@@ -64,15 +65,16 @@ async function rsvpRoute(request, env, now, { edit = false, justSaved = false } 
   const party = await currentParty(request, env, now);
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
-  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved }), 200, {}, "Your RSVP Response");
+  const days = toDays((await loadDetails(env.DB)).events);
+  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days }), 200, {}, "Your RSVP Response");
   if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
-  return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests }));
+  return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests, days }));
 }
 
 // GET /api/rsvp/new: a blank sign-up form, or the closed message after the deadline.
 async function newRoute(env, now) {
   const { open, closedOn, contactLines } = await openStatus(env.DB, null, now);
-  return open ? page(views.partyForm({ action: "/api/rsvp/new", guests: [blankGuest()] })) : page(views.closedNoAnswer(closedOn, contactLines));
+  return open ? page(views.partyForm({ action: "/api/rsvp/new", guests: [blankGuest()], days: toDays((await loadDetails(env.DB)).events) })) : page(views.closedNoAnswer(closedOn, contactLines));
 }
 
 // POST /api/rsvp (change the party in the cookie) and POST /api/rsvp/new (sign up a new party).
@@ -86,7 +88,8 @@ async function submitRoute(request, env, now, { isNew }) {
 
   const action = isNew ? "/api/rsvp/new" : "/api/rsvp";
   const body = await readBody(request, kind);
-  const redraw = (sub, error, status) => page(views.partyForm({ action, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
+  const days = kind === "json" ? [] : toDays((await loadDetails(env.DB)).events);
+  const redraw = (sub, error, status) => page(views.partyForm({ days, action, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
   if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : redraw({ guests: party?.guests ?? [] }, "Something went wrong. Please try again.", 400);
   const sub = readSubmission(body, kind);
   if (sub.action) return redraw(sub, "", 200);
@@ -199,6 +202,7 @@ export async function handleSite(request, env, now = Math.floor(Date.now() / 100
     return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
   }
   if (path.startsWith("/api/")) return handle(request, env, now, deps);
+  if (isDetailsPath(path)) return detailsResponse(env.DB, path, request.method);
   return withSecurityHeaders(await origin(request));
 }
 

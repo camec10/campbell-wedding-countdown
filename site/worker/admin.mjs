@@ -7,9 +7,13 @@ import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveS
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
+import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS } from "./details.mjs";
+import { detailsPage } from "./details-views.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 
 const BODY_MAX = 20000;
+// The Site details forms are bigger (up to 60 events, or a pasted import of 100,000 characters, which can grow to three times that once form-encoded; WS-AD-7).
+const DETAILS_BODY_MAX = 350000;
 // An HTML page in the site's layout with the security headers (admin pages are never cached).
 const page = (body, status = 200, title = "Admin") => new Response(
   layout({ title, body, current: null, scripts: ["/api/admin/admin.js"] }),
@@ -36,6 +40,11 @@ async function passcodeScreen(env, { notice = "", error = "", status = 200 } = {
   return page(passcodePage({ gate: await loadGate(env.DB), bar: views.bar("passcode"), notice, error }), status, "Passcode");
 }
 
+// The Site details screen (WS-AD-7).
+async function detailsScreen(env, opts = {}) {
+  return page(detailsPage({ lists: await loadDetails(env.DB), ...opts }), opts.status ?? 200, "Site details");
+}
+
 // Handles one /api/admin request. Returns a Response. `deps` lets tests supply the Access signing keys.
 export async function handleAdmin(request, env, now, deps = {}) {
   const url = new URL(request.url);
@@ -49,6 +58,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     if (path === "/api/admin/parties") return partiesScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/parties.csv") return file(partiesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="parties.csv"' });
     if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/details") return detailsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/passcode") return passcodeScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin") return redirect("/api/admin/parties");
     if (path === "/api/admin/admin.js") return file(ADMIN_JS, "text/javascript; charset=utf-8");
@@ -56,7 +66,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
   }
   if (method !== "POST") return fail(405, "method_not_allowed", { allow: "GET, POST" });
   if (!fromSite(request) || bodyKind(request) !== "form") return fail(403, "forbidden");
-  const body = await readBody(request, "form", BODY_MAX);
+  const body = await readBody(request, "form", path.startsWith("/api/admin/details/") ? DETAILS_BODY_MAX : BODY_MAX);
   if (!body) return fail(400, "bad_request");
 
   if (path === "/api/admin/parties/delete") {
@@ -71,6 +81,18 @@ export async function handleAdmin(request, env, now, deps = {}) {
   if (path === "/api/admin/settings") {
     const res = await saveSettings(env.DB, { deadline: String(body.deadline ?? ""), contact: body.contact });
     return res.error ? settingsScreen(env, { error: res.error, typed: body, status: 400 }) : redirect("/api/admin/settings?done=settings");
+  }
+  if (path === "/api/admin/details/import") {
+    const res = await importDetails(env.DB, String(body.json ?? ""));
+    return res.error ? detailsScreen(env, { error: res.error, importText: String(body.json ?? ""), status: 400 }) : redirect("/api/admin/details?done=imported_details");
+  }
+  const section = /^\/api\/admin\/details\/([a-z]+)$/.exec(path)?.[1];
+  if (section && FIELDS[section]) {
+    const rows = rowsFromForm(section, body);
+    const res = cleanSection(section, rows);
+    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim())) }, status: 400 });
+    await saveSection(env.DB, section, res.list);
+    return redirect("/api/admin/details?done=details");
   }
   if (path === "/api/admin/passcode") {
     const res = await savePasscode(env.DB, body.passcode, now);

@@ -64,8 +64,8 @@ test("WS-GT-2: the right passcode lets a guest in, whatever its case or spacing,
   assert.match(set, /^__Host-guest=/);
   for (const a of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"]) assert.match(set, new RegExp(a));
   const cookie = s.cookieOf(r);
-  assert.equal((await s.call("/schedule", { cookie })).status, 200);
-  assert.deepEqual(s.asked, ["/schedule"]);
+  assert.equal((await s.call("/faqs", { cookie })).status, 200);
+  assert.deepEqual(s.asked, ["/faqs"]);
   assert.equal((await s.call("/api/rsvp", { cookie })).status, 303, "an RSVP route answers once past the gate (no party yet)");
   assert.equal((await s.call("/api/site-settings", { cookie })).status, 200);
   assert.equal((await s.call("/unlock", { cookie })).status, 303, "already in: the unlock page goes on");
@@ -199,17 +199,17 @@ test("WS-GT-1/WS-INV-2: the pages are the Worker's own assets, read only after t
   const s = await setup();
   s.env.ASSETS = { fetch: async r => { asked.push(new URL(r.url).pathname); return new Response("<h1>asset</h1>", { headers: { "content-type": "text/html", "cache-control": "public, max-age=0, must-revalidate" } }); } };
   const call = (path, cookie) => handleSite(new Request(ORIGIN + path, { headers: cookie ? { cookie } : {} }), s.env, NOW, {});
-  assert.equal((await call("/schedule")).status, 303);
+  assert.equal((await call("/faqs")).status, 303);
   assert.deepEqual(asked, [], "a file is not read without the passcode");
   const cookie = s.cookieOf(await s.unlock());
-  const res = await call("/schedule", cookie);
+  const res = await call("/faqs", cookie);
   assert.equal(res.status, 200);
-  assert.deepEqual(asked, ["/schedule"]);
+  assert.deepEqual(asked, ["/faqs"]);
   assert.equal(await res.text(), "<h1>asset</h1>");
   assert.match(res.headers.get("content-security-policy"), /default-src 'self'/);
   assert.match(res.headers.get("x-robots-tag"), /noindex/);
   assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate", "the file's own cache rule is kept");
   // without the assets binding nothing is served, and nothing is fetched from elsewhere
   delete s.env.ASSETS;
-  assert.equal((await call("/schedule", cookie)).status, 503);
+  assert.equal((await call("/faqs", cookie)).status, 503);
 });

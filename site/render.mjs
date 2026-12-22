@@ -36,7 +36,7 @@ ${carousel(h.photos || [], h.names)}
 ${paragraphs(story.paragraphs)}</section>` : ""}`;
 }
 
-// Schedule (WS-PG-3). Event files are written to /calendar/<id>.ics by the build.
+// Schedule (WS-PG-3). The Worker serves the event files at /calendar/<id>.ics (WS-PG-9).
 export function schedule(c) {
   if (!c.EVENTS.length) return `<h1 class="page-title">Schedule</h1>\n<p class="coming">The schedule will be posted here soon.</p>`;
   const days = c.EVENTS.map(d => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>
