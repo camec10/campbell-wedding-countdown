@@ -5,12 +5,12 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "../site/build.mjs";
-import { eventIcs } from "../site/ics.mjs";
+import { iconFor, iconSvg, ICON_KEYS } from "../site/icons.mjs";
 import * as view from "../site/render.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
 import { fillPhotos, slotsIn } from "../site/photo-html.mjs";
-import { THINGS_TO_DO, FAQS } from "../site/content/index.mjs";
 import { handle } from "../site/worker/index.mjs";
+import { HOME as REAL_HOME } from "../site/content/index.mjs";
 import { makeDb } from "./helpers.mjs";
 
 const out = build(mkdtempSync(join(tmpdir(), "pages-")), SAMPLE);
@@ -30,7 +30,7 @@ test("WS-PG-2: Home has the names stacked with an ampersand, dates, place, count
 });
 
 test("WS-PG-2: the real countdown is to the calendar date July 14, 2027", () => {
-  assert.match(readFileSync(join(real, "index.html"), "utf8"), /data-date="2027-07-14"/);
+  assert.equal(REAL_HOME.countdownDate, "2027-07-14");
 });
 
 test("WS-PG-2: the countdown uses the visitor's own time zone: calendar days like the widget, hours to local midnight, across DST", async () => {
@@ -106,44 +106,36 @@ test("WS-PG-5/WS-PG-6/WS-LK-6: a person's photo or the round white slot; attire 
   assert.deepEqual(slotsIn(page + "<!--photos:home-->"), ["attire:cocktail", "home"]);
   assert.equal(fillPhotos("<!--photos:unknown-->", {}), "");
 });
-test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tapping opens it full size, and nothing shows without a photo", () => {
-  const h = read("things-to-do/index.html");
-  assert.ok(h.indexOf("<!--photos:map-->") > h.indexOf("Things To Do</h1>") && h.indexOf("<!--photos:map-->") < h.indexOf('<ol class="places">'), "marker sits between the title and the list");
-  assert.equal(fillPhotos("<!--photos:map-->", {}), "");
-  const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
-  assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
-  assert.deepEqual(slotsIn(h), ["map"]);
-  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
-});
 test("WS-PG-2: the carousel script has previous, next and pause, keys and swipe, and never moves itself with reduced motion", () => {
   const js = readFileSync(new URL("../site/src/carousel.js", import.meta.url), "utf8");
   for (const re of [/Previous photo/, /Next photo/, /Pause slideshow/, /ArrowLeft/, /ArrowRight/, /touchend/, /prefers-reduced-motion/, /focusin/, /mouseenter/, /6000/]) assert.match(js, re);
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
 });
 
-test("WS-PG-3: Schedule groups events under day headings with map links and calendar buttons", () => {
+test("WS-PG-3: Schedule groups events under day headings with map links and an icon per event, and no calendar buttons", () => {
   const h = view.schedule(SAMPLE);
   assert.deepEqual([...h.matchAll(/<h2 class="day-title">([^<]+)</g)].map(m => m[1]), ["Saturday, June 1", "Sunday, June 2"]);
-  assert.match(h, /<h3>Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
+  assert.match(h, /<h3>(?:<svg[\s\S]*?<\/svg>)?Welcome Drinks<\/h3>\s*<p class="time">5:00 pm<\/p>/);
   assert.match(h, /href="https:\/\/www\.google\.com\/maps\/search\/\?api=1&amp;query=The%20Test%20Villa%2C%201%20Sample%20Road%2C%20Testville" target="_blank" rel="noopener">Map/);
   assert.match(h, /Attire: Casual/);
-  assert.equal([...h.matchAll(/Add to calendar/g)].length, 3);
-  assert.match(h, /href="\/calendar\/welcome\.ics" download/);
+  assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-3: each event's .ics has the right time, Europe/Rome zone, title, location and notes", () => {
-  const ics = eventIcs(SAMPLE.EVENTS[0].items[0]).replace(/\r\n /g, "");
-  assert.match(ics, /DTSTART;TZID=Europe\/Rome:20300601T170000\r\n/);
-  assert.match(ics, /DTEND;TZID=Europe\/Rome:20300601T190000\r\n/); // default two hours
-  assert.match(ics, /SUMMARY:Welcome Drinks/);
-  assert.match(ics, /LOCATION:The Test Villa\\, 1 Sample Road\\, Testville/);
-  assert.match(ics, /DESCRIPTION:Bring a \*\*jacket\*\*\\; it gets cool\\, and commas\\, too\\; yes\.\\nAttire: Casual\r\n/);
-  assert.match(ics, /TZID:Europe\/Rome/);
-  assert.match(eventIcs(SAMPLE.EVENTS[0].items[1]), /DTEND;TZID=Europe\/Rome:20300601T233000/);
-  assert.match(eventIcs({ id: "x", name: "Late", start: "2030-06-01T23:00" }), /DTEND;TZID=Europe\/Rome:20300602T010000/);
-  const raw = eventIcs(SAMPLE.EVENTS[0].items[0]);
-  assert.ok(raw.split("\r\n").every(l => l.length <= 75));
+test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
+  const ev = (name, icon) => ({ id: name, name, time: "5:00 pm", ...(icon ? { icon } : {}) });
+  const h = view.schedule({ EVENTS: [{ day: "Day", items: [ev("Welcome Pizza Party"), ev("Pool Party"), ev("Quiet hour"), ev("Pool Party", "none"), ev("Quiet hour", "cake")] }] });
+  assert.equal([...h.matchAll(/<svg class="event-icon"/g)].length, 3);
+  assert.match(h, /<h3><svg class="event-icon"[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>Welcome Pizza Party<\/h3>/);
+  assert.match(h, /<h3>Quiet hour<\/h3>/);
+  assert.equal(h.includes("<h3>Pool Party</h3>"), true, "the one set to none has no icon");
+  for (const [name, key] of [["Welcome Pizza Party", "pizza"], ["Pool Party", "pool"], ["Cooking Class", "cooking"], ["Villa Check In", "calendar"], ["Al Fresco Dinner", "plate"], ["Wedding", "rings"], ["Farewell Brunch", "coffee"]]) assert.equal(iconFor({ name }), key, name);
+  assert.equal(iconFor({ name: "Pool Party", icon: "heart" }), "heart");
+  assert.equal(iconFor({ name: "Pool Party", icon: "bogus" }), "pool");
+  assert.deepEqual(ICON_KEYS, ["calendar", "plate", "key", "pizza", "cooking", "pool", "dinner", "rings", "coffee", "cocktail", "music", "cake", "camera", "bus", "plane", "sun", "heart"]);
+  for (const [name, key] of [["Welcome Drinks", "cocktail"], ["Closing Party", "music"], ["Cake Cutting", "cake"], ["Group Photos", "camera"], ["Airport Shuttle", "bus"], ["Pizza Night", "pizza"]]) assert.equal(iconFor({ name }), key, name);
+  assert.equal(iconFor({ name: "Quiet hour" }), null);
+  for (const k of ICON_KEYS) assert.match(iconSvg(k), /^<svg [^>]*stroke="currentColor"[^>]*>.+<\/svg>$/, k);
+  assert.equal(iconSvg("nope"), "");
 });
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
@@ -168,49 +160,56 @@ test("WS-PG-6: Wedding Attire has a block per event and the visuals note", () =>
   assert.match(h, /<!--photos:attire-note-->/);
 });
 
-test("WS-PG-7: Things To Do is the ten destinations in the spec's order, each with region, blurb, attractions", () => {
-  assert.deepEqual(THINGS_TO_DO.map(t => t.name), ["Lucca", "Amalfi Coast", "Bologna", "Dolomites", "Florence", "Lake Como", "Milan", "Rome", "Venice", "Verona"]);
+test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tapping opens it full size, and nothing shows without a photo", () => {
   const h = read("things-to-do/index.html");
-  assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), THINGS_TO_DO.map(t => t.name));
-  assert.equal([...h.matchAll(/<p class="region">/g)].length, 10);
-  assert.equal([...h.matchAll(/Main Attractions:/g)].length, 10);
-  assert.equal([...h.matchAll(/>View<\/a>/g)].length, 1); // only where a tourism page is given
-  assert.match(h, /<a class="button small" href="https:\/\/tourism\.example\.com\/lucca" target="_blank" rel="noopener">View/);
+  assert.ok(h.indexOf("<!--photos:map-->") > h.indexOf("Things To Do</h1>") && h.indexOf("<!--photos:map-->") < h.indexOf('<ol class="places">'), "marker sits between the title and the list");
+  assert.match(view.thingsToDo({ THINGS_TO_DO: [] }), /<!--photos:map-->/, "also while the list is empty");
+  assert.equal(fillPhotos("<!--photos:map-->", {}), "");
+  const out = fillPhotos("<!--photos:map-->", { map: [{ src: "/api/photos/m.jpg", alt: "Map of Italy with the places numbered", focus: { x: 50, y: 50 }, width: 1200, height: 600 }] });
+  assert.match(out, /^<a class="map-link" href="\/api\/photos\/m\.jpg" target="_blank" rel="noopener" aria-label="Open the map full size[^"]*"><img class="map-photo fx-50 fy-50" src="\/api\/photos\/m\.jpg" alt="Map of Italy with the places numbered" width="1200" height="600"><\/a>$/);
+  assert.deepEqual(slotsIn(h), ["map"]);
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
+});
+test("WS-PG-7: Things To Do is a ranked list, each with region, blurb, attractions and a View button only where a tourism page is given", () => {
+  const h = read("things-to-do/index.html");
+  assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), ["Testville", "Sample City"]);
+  assert.equal([...h.matchAll(/<p class="region">/g)].length, 2);
+  assert.equal([...h.matchAll(/Main Attractions:/g)].length, 2);
+  assert.equal([...h.matchAll(/>View<\/a>/g)].length, 1);
+  assert.match(h, /<a class="button small" href="https:\/\/tourism\.example\.com\/testville" target="_blank" rel="noopener">View/);
+  assert.match(h, /Food &amp; &lt;b&gt;markets&lt;\/b&gt;/, "text is escaped");
 });
 
-test("WS-PG-8: FAQs are collapsed details in the spec's order, with paragraphs, bold, links and the special answers", () => {
-  const ids = ["why-elope", "expenses", "airport", "where-to-stay", "airport-to-villa", "dress-code", "other-events", "how-to-rsvp", "photos", "registry", "contact"];
-  for (const dir of [out, real]) {
-    const h = readFileSync(join(dir, "faqs/index.html"), "utf8");
-    assert.deepEqual([...h.matchAll(/<details id="([^"]+)">/g)].map(m => m[1]), ids);
-    assert.doesNotMatch(h, /<details[^>]* open/);
-    assert.equal([...h.matchAll(/<summary><h2>/g)].length, 11);
-    assert.match(h, /id="faq-deadline"/); assert.match(h, /id="faq-contact"/);
-    assert.match(h, /src="\/faqs\.js"/);
-    assert.doesNotMatch(h, /\{\{|Answer coming soon/);
-  }
+test("WS-PG-8: FAQs are collapsed details in the saved order, with paragraphs, bold, links and the special answers", () => {
   const h = read("faqs/index.html");
+  assert.deepEqual([...h.matchAll(/<details id="([^"]+)">/g)].map(m => m[1]), ["expenses", "dress-code", "how-to-rsvp", "contact", "later"]);
+  assert.doesNotMatch(h, /<details[^>]* open/);
+  assert.equal([...h.matchAll(/<summary><h2>/g)].length, 5);
+  assert.match(h, /id="faq-deadline"/); assert.match(h, /id="faq-contact"/);
+  assert.match(h, /src="\/faqs\.js"/);
+  assert.doesNotMatch(h, /\{\{/);
   assert.match(h, /id="dress-code"[\s\S]*<strong>[^<]*Welcome Drinks[^<]*Cocktail<\/strong><br>Ladies: Cocktail dress<br>Gentlemen: Jacket, no tie[\s\S]*<strong>Ceremony — Formal<\/strong><br>Black tie optional/);
-  assert.match(h, /<strong>all accommodations, meals, and scheduled wedding events from July 12–15 are covered by us!<\/strong>/);
-  assert.match(h, /<a href="\/attire">Wedding Attire page<\/a>/);
-  assert.match(h, /We won’t be maintaining a traditional registry/);
-  assert.equal(FAQS[9].id, "registry");
+  assert.match(h, /<strong>Everything at the villa is covered<\/strong>/);
+  assert.match(h, /<a href="\/attire">Attire page<\/a>/);
+  assert.match(h, /id="later"[\s\S]*Answer coming soon/);
 });
 
 test("WS-PG-9: content is escaped, so text can never become markup; no private details sit in the content files", () => {
   const h = read("index.html");
   assert.match(h, /&lt;script&gt;x&lt;\/script&gt;/);
-  for (const f of ["site.mjs", "faqs.mjs", "things-to-do.mjs", "attire.mjs"])
+  for (const f of ["site.mjs"])
     assert.doesNotMatch(readFileSync(new URL(`../site/content/${f}`, import.meta.url), "utf8"), /@[a-z0-9-]+\.[a-z]{2,}|\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}/i, f);
 });
 
-test("WS-PG-1/WS-LK-6: with no content every built page still has its heading and no broken image; the details pages say coming soon", () => {
-  const none = build(mkdtempSync(join(tmpdir(), "none-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, loveStory: { subtitle: "", paragraphs: [] } },
-    ATTIRE: [], FAQS: FAQS.map(f => ({ ...f, answer: null })) });
+test("WS-PG-1/WS-LK-6: with no content every built page still has its heading and no broken image; the pages say coming soon", () => {
+  const none = build(mkdtempSync(join(tmpdir(), "none-")), { ...SAMPLE, HOME: { ...SAMPLE.HOME, photos: [], loveStory: { subtitle: "", paragraphs: [] } },
+    ATTIRE: [], THINGS_TO_DO: [], FAQS: [] });
   for (const f of ["index.html", "attire/index.html", "things-to-do/index.html", "faqs/index.html"]) {
     const h = readFileSync(join(none, f), "utf8");
     assert.doesNotMatch(h, /<img/, f);
     assert.match(h, /<h1/, f);
+    if (f !== "index.html") assert.match(h, /posted here soon/, f);
   }
   for (const h of [view.schedule({ EVENTS: [] }), view.accommodation({ ACCOMMODATION: [] }), view.weddingParty({ WEDDING_PARTY: [] })]) {
     assert.doesNotMatch(h, /<img/);
@@ -218,17 +217,13 @@ test("WS-PG-1/WS-LK-6: with no content every built page still has its heading an
   }
   assert.match(view.schedule({ EVENTS: [] }), /posted here soon/);
   assert.equal(existsSync(join(none, "calendar")), false);
-  assert.match(readFileSync(join(none, "faqs/index.html"), "utf8"), /Answer coming soon/);
 });
 
-test("WS-PG-2 to WS-PG-8: the real public content is in place (Zola text, tourism links); the schedule, villa and party are not in the repository (WS-PG-9)", () => {
-  const rd = f => readFileSync(join(real, f), "utf8");
-  assert.match(rd("index.html"), /It all started with a swipe…/);
-  assert.match(rd("index.html"), /<p class="where">Tuscany, Italy<\/p>/);
-  for (const f of ["schedule", "accommodation", "wedding-party"]) assert.equal(existsSync(join(real, f)), false, f);
-  assert.equal(existsSync(join(real, "calendar")), false);
-  assert.equal([...rd("things-to-do/index.html").matchAll(/href="https:\/\/www\.italia\.it\/en\/[^"]+" target="_blank" rel="noopener">View/g)].length, 10);
-  assert.equal([...rd("attire/index.html").matchAll(/<section class="block">/g)].length, 5);
+test("WS-PG-9: with the real content the build writes only the RSVP page; all other page text is saved in the admin page", () => {
+  assert.equal(REAL_HOME.dates, "July 12–15, 2027");
+  assert.equal(REAL_HOME.place, "Tuscany, Italy");
+  for (const f of ["index.html", "schedule", "accommodation", "wedding-party", "attire", "things-to-do", "faqs", "calendar"]) assert.equal(existsSync(join(real, f)), false, f);
+  assert.equal(existsSync(join(real, "rsvp/index.html")), true);
 });
 
 test("WS-PG-8, WS-PG-9: /api/site-settings gives the deadline and saved contact lines, read only and never cached", async () => {
@@ -246,4 +241,9 @@ test("WS-PG-8, WS-PG-9: /api/site-settings gives the deadline and saved contact 
 test("WS-PG-8: the FAQ script builds tel: and sms: links from contact lines as text", () => {
   const js = readFileSync(new URL("../site/src/faqs.js", import.meta.url), "utf8");
   assert.match(js, /"tel:"/); assert.match(js, /"sms:"/); assert.match(js, /textContent|createTextNode/); assert.doesNotMatch(js, /innerHTML/);
+});
+
+test("WS-PH-6: photos with width and height attributes still take the shape the style sheet gives them (the attributes must not set the height)", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.slide-photo, \.hero-photo, \.attire-photo, \.villa-photo \{ height: auto; \}/);
 });

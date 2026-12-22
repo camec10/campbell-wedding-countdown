@@ -10,7 +10,12 @@ import * as view from "./render.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The body of each static page, from content (WS-PG-9).
-const BODIES = { "/": view.home, "/attire": view.attire, "/things-to-do": view.thingsToDo, "/faqs": view.faqs };
+const BODIES = { "/": view.home, "/schedule": view.schedule, "/accommodation": view.accommodation, "/wedding-party": view.weddingParty,
+  "/attire": view.attire, "/things-to-do": view.thingsToDo, "/faqs": view.faqs };
+// The content each page is built from. The real content holds none of it (the Worker serves these pages from the admin details),
+// so a page is only built when the content it is given has its part; tests build every page from the sample set.
+const NEEDS = { "/": c => c.HOME?.loveStory, "/schedule": c => c.EVENTS, "/accommodation": c => c.ACCOMMODATION, "/wedding-party": c => c.WEDDING_PARTY,
+  "/attire": c => c.ATTIRE, "/things-to-do": c => c.THINGS_TO_DO, "/faqs": c => c.FAQS };
 const SCRIPTS = { "/": ["/countdown.js", "/carousel.js"], "/faqs": ["/faqs.js"] };
 
 export function build(out = join(here, "dist"), c = content) {
@@ -19,9 +24,9 @@ export function build(out = join(here, "dist"), c = content) {
   mkdirSync(out, { recursive: true });
   const put = (rel, text) => { mkdirSync(dirname(join(out, rel)), { recursive: true }); writeFileSync(join(out, rel), text); };
 
-  // The Schedule, Guest Accommodation and Wedding Party pages and the calendar files are not built: the Worker serves them
-  // from the details saved in the admin page (WS-AD-7), so no addresses or names are in the repository (WS-INV-3).
-  for (const p of PAGES.filter(p => p.path in BODIES || p.path === "/rsvp")) put(p.file, p.path === "/rsvp"
+  // With the real content only the RSVP page is built here: the Worker serves every other page from the details saved in the admin page
+  // (WS-AD-7, WS-AD-8), so no addresses, names or page text are in the repository (WS-INV-3).
+  for (const p of PAGES.filter(p => p.path === "/rsvp" || NEEDS[p.path]?.(c))) put(p.file, p.path === "/rsvp"
     ? layout({ title: p.title, current: p.path, body: lookupStep() })
     : layout({ title: p.title, current: p.path, body: BODIES[p.path](c), scripts: SCRIPTS[p.path] || [] }));
   put("404.html", layout({ title: "Page not found", body:

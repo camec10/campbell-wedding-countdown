@@ -143,6 +143,7 @@ fieldset.guest label { margin-right: 24px; }
 .event, .block, .answer, .places li { max-width: 640px; margin-left: auto; margin-right: auto; }
 .event { border-top: 1px solid var(--ink); padding: 8px 0 16px; }
 .event h3 { font: 700 1.05rem/1.4 var(--serif); margin: 12px 0 4px; }
+.event-icon { display: block; margin: 32px auto 12px; }
 .event p, .block p { margin: 0 0 8px; }
 .party-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 24px; }
 .party-grid li { display: flex; flex-direction: column; align-items: center; }
@@ -188,3 +189,6 @@ fieldset.guest label { margin-right: 24px; }
 .map-link { display: block; margin: 0 0 24px; }
 .map-photo { display: block; width: 100%; height: auto; }
 .villa-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0 12px; }
+
+/* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */
+.slide-photo, .hero-photo, .attire-photo, .villa-photo { height: auto; }

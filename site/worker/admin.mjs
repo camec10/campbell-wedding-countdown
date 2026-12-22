@@ -8,12 +8,13 @@ import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
 import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, FIELDS, SECTIONS } from "./details.mjs";
-import { detailsPage } from "./details-views.mjs";
+import { detailsPage, promptPage, previewPage } from "./details-views.mjs";
+import { buildPrompt, parsePayload, diffSections, SECTION_TITLES } from "./mass-update.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 import { handlePhotosAdmin } from "./photos-admin.mjs";
 
 const BODY_MAX = 20000;
-// The Site details forms are bigger (up to 60 events, or a pasted import of 100,000 characters, which can grow to three times that once form-encoded; WS-AD-7).
+// The Site details forms are bigger (up to 60 events, or a pasted reply of 100,000 characters (WS-AD-9), which can grow to three times that once form-encoded; WS-AD-7).
 const DETAILS_BODY_MAX = 350000;
 // An HTML page in the site's layout with the security headers (admin pages are never cached).
 const page = (body, status = 200, title = "Admin") => new Response(
@@ -61,6 +62,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     if (path === "/api/admin/parties") return partiesScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/parties.csv") return file(partiesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="parties.csv"' });
     if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/details/prompt") return page(promptPage({ prompt: buildPrompt(await loadDetails(env.DB), SECTIONS) }), 200, "Mass update prompt");
     if (path === "/api/admin/details") return detailsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/passcode") return passcodeScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin") return redirect("/api/admin/parties");
@@ -85,6 +87,12 @@ export async function handleAdmin(request, env, now, deps = {}) {
     const res = await saveSettings(env.DB, { deadline: String(body.deadline ?? ""), contact: body.contact });
     return res.error ? settingsScreen(env, { error: res.error, typed: body, status: 400 }) : redirect("/api/admin/settings?done=settings");
   }
+  if (path === "/api/admin/details/import/preview") {
+    const text = String(body.json ?? "");
+    const saved = await loadDetails(env.DB), parsed = parsePayload(text, SECTIONS, saved);
+    if (parsed.error) return detailsScreen(env, { error: parsed.error, importText: text, status: 400 });
+    return page(previewPage({ diffs: diffSections(saved, parsed.sections), json: JSON.stringify(parsed.sections), titles: SECTION_TITLES }), 200, "Check the changes");
+  }
   if (path === "/api/admin/details/import") {
     const res = await importDetails(env.DB, String(body.json ?? ""));
     return res.error ? detailsScreen(env, { error: res.error, importText: String(body.json ?? ""), status: 400 }) : redirect("/api/admin/details?done=imported_details");
@@ -92,8 +100,12 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const section = /^\/api\/admin\/details\/([a-z]+)$/.exec(path)?.[1];
   if (section && SECTIONS.includes(section)) {
     const rows = rowsFromForm(section, body);
+    const typedRows = rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim()));
+    const extra = /^\d{1,2}$/.test(String(body.extra ?? "")) ? Number(body.extra) : 0;
+    // "Add row" saves nothing: it shows the typed rows again with one more blank row.
+    if (body.add) return detailsScreen(env, { typed: { section, rows: typedRows, extra: extra + 1 } });
     const res = cleanSection(section, rows);
-    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: rows.filter(r => FIELDS[section].some(([k]) => String(r[k] ?? "").trim())) }, status: 400 });
+    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: typedRows, extra }, status: 400 });
     await saveSection(env.DB, section, res.list);
     return redirect("/api/admin/details?done=details");
   }
