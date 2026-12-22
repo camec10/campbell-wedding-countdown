@@ -121,7 +121,7 @@ test("WS-PG-3: Schedule groups events under day headings with map links and an i
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-15: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
+test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
   const ev = (name, icon) => ({ id: name, name, time: "5:00 pm", ...(icon ? { icon } : {}) });
   const h = view.schedule({ EVENTS: [{ day: "Day", items: [ev("Welcome Pizza Party"), ev("Pool Party"), ev("Quiet hour"), ev("Pool Party", "none"), ev("Quiet hour", "cake")] }] });
   assert.equal([...h.matchAll(/<svg class="event-icon"/g)].length, 3);
