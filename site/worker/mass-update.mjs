@@ -31,6 +31,7 @@ How to answer:
 - A list you leave out stays exactly as it is on the site. A list you include REPLACES the saved one completely, so include every row you want to keep, not only the changed rows. An empty list removes everything in that section.
 - Row order is the order shown on the site (events are sorted by date and time).
 - Use plain text only. Do not use HTML. In text you can use **bold** and links written like [text](/schedule).
+- In a FAQ answer, a paragraph that is only {{dress}} shows the dress-code list, only {{deadline}} shows the RSVP date and only {{contact}} shows the contact details; keep these placeholders where they are.
 - Do not invent facts. If I have not told you something, leave the saved value as it is.
 - Do not add phone numbers, email addresses, guest names or passwords.
 

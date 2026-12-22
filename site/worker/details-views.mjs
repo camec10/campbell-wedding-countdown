@@ -15,11 +15,27 @@ const HINTS = {
   things: "A ranked list: the first row is number 1 on the Things To Do page.",
 };
 
+// What guests see where an answer uses a placeholder, said under the box.
+const PLACEHOLDERS = { dress: "the dress-code list from Wedding Attire", deadline: "the RSVP date from Settings", contact: "your contact details from Settings" };
+const placeholderHelp = text => {
+  const used = Object.keys(PLACEHOLDERS).filter(k => text.includes(`{{${k}}}`));
+  return used.map(k => `<br><span class="hint">${esc(`{{${k}}}`)} shows ${PLACEHOLDERS[k]}.</span>`).join("");
+};
+// The formatting help, once at the top of a section that has long text, closed until opened.
+const TIPS = `<details class="hint"><summary>Formatting tips</summary>
+<ul>
+<li>A blank line starts a new paragraph.</li>
+<li>Put two stars around words to make them <strong>bold</strong>: ${esc("**Bring a jacket**")}.</li>
+<li>To link to another page of this site, write the words in square brackets and the page in round brackets: ${esc("[see the schedule](/schedule)")}.</li>
+<li>In an answer, a line with only ${esc("{{dress}}")} shows the dress-code list, only ${esc("{{deadline}}")} shows the RSVP date, and only ${esc("{{contact}}")} shows your contact details from Settings.</li>
+</ul></details>`;
+const TIPS_FOR = { story: true, faqs: true };
+
 function row(section, n, r, hidden) {
   const boxes = FIELDS[section].map(([key, label, max, kind]) => {
     const id = `${section}-${n}-${key}`, v = r[key] ?? "";
-    const input = kind === "long" ? `<textarea id="${id}" name="${n}_${key}" rows="${max > 1000 ? 8 : 2}" maxlength="${max}">${esc(v)}</textarea>` : `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" value="${esc(v)}">`;
-    return `<p><label for="${id}">${esc(label)}</label><br>${input}</p>`;
+    const input = kind === "long" ? `<textarea id="${id}" name="${n}_${key}" rows="${max > 1000 ? 10 : 3}" maxlength="${max}">${esc(v)}</textarea>` : `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" value="${esc(v)}">`;
+    return `<p><label for="${id}">${esc(label)}</label><br>${input}${section === "faqs" && key === "answer" ? placeholderHelp(v) : ""}</p>`;
   }).join("\n");
   const order = section === "party" ? `<p><label for="party-${n}-order">Order</label><br><input id="party-${n}-order" name="${n}_order" type="text" inputmode="numeric" maxlength="3" size="3" value="${hidden ? "" : n + 1}"></p>` : "";
   const idField = ID_FROM[section] && r.id ? `<input type="hidden" name="${n}_id" value="${esc(r.id)}">` : "";
@@ -38,6 +54,7 @@ export function detailsPage({ lists, notice = "", error = "", typed = null, impo
     return `<section class="admin-add" aria-labelledby="d-${section}">
 <h2 id="d-${section}">${TITLES[section]}</h2>
 <p class="hint">${HINTS[section]}</p>
+${TIPS_FOR[section] ? TIPS : ""}
 <form method="post" action="/api/admin/details/${section}#d-${section}" class="admin-form">
 <input type="hidden" name="extra" value="${extra}">
 <ul class="admin-parties">\n${shown.join("\n") || '<li class="hint">Nothing here yet.</li>'}\n</ul>

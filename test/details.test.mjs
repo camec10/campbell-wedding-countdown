@@ -371,3 +371,24 @@ test("WS-AD-9: the prompt page needs the Access sign-in, shows the prompt in a b
   assert.match(js, /data-copy/); assert.match(js, /clipboard/);
   assert.doesNotMatch(js, /eval\(|innerHTML/);
 });
+
+test("WS-AD-8: the FAQ answer box is labelled just \"Answer\"; the formatting help is given once, closed, in plain words; a placeholder is explained under its box; guests see real bold, links and values", async () => {
+  const s = await setup();
+  await importDetails(s.db, JSON.stringify({ faqs: [
+    { question: "Q1", answer: "**Bring** a jacket, see [the schedule](/schedule).\n\n{{contact}}" },
+    { question: "Q2", answer: "RSVP by {{deadline}}." }] }));
+  const html = await (await s.admin("/api/admin/details")).text();
+  const faqs = html.slice(html.indexOf('id="d-faqs"'), html.indexOf("</section>", html.indexOf('id="d-faqs"')));
+  assert.equal((faqs.match(/<label for="faqs-\d+-answer">Answer<\/label>/g) || []).length, 2, "each answer box is labelled just Answer");
+  assert.equal((html.match(/<summary>Formatting tips<\/summary>/g) || []).length, 2, "once for the Love Story and once for the FAQs");
+  assert.doesNotMatch(html, /<details[^>]* open/, "the tips are closed");
+  assert.match(faqs, /\*\*Bring a jacket\*\*/, "the tips give an example");
+  assert.match(faqs, /\{\{contact\}\} shows your contact details from Settings\./);
+  assert.match(faqs, /\{\{deadline\}\} shows the RSVP date from Settings\./);
+  assert.doesNotMatch(html.replace(/<details[\s\S]*?<\/details>/g, ""), /<label[^>]*>[^<]*(\*\*|\{\{|\]\()/, "no label holds formatting symbols");
+  assert.match(faqs, /rows="10"/, "the answer box is tall enough to read");
+  const page = await (await detailsResponse(s.db, "/faqs", "GET")).text();
+  assert.match(page, /<strong>Bring<\/strong> a jacket, see <a href="\/schedule">the schedule<\/a>/);
+  assert.match(page, /id="faq-contact"/); assert.match(page, /id="faq-deadline"/);
+  assert.doesNotMatch(page, /\*\*|\{\{|\]\(\//, "no raw symbols on the public page");
+});
