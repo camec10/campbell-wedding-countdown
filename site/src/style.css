@@ -158,7 +158,7 @@ fieldset.guest label { margin-right: 24px; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
 .day-title { color: #946D14; font-weight: 700; margin-bottom: 4px; }
-.day-rule { display: block; margin: 0 auto 8px; }
+.day-rule { display: block; width: 300px; max-width: 100%; height: auto; margin: 0 auto 8px; }
 .story { max-width: 700px; margin: 32px auto 0; }
 .subtitle, .region { font-style: italic; }
 .strong { font-weight: 700; }

@@ -155,6 +155,11 @@ test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, bold go
   assert.ok(days >= 1);
   assert.equal((h.match(/<svg class="day-rule"[^>]*aria-hidden="true"/g) || []).length, days);
   assert.match(h, /<\/h2>\n<svg class="day-rule"/);
+  // Jenna's design: a line with a fleur-de-lis at each end (two mirrored ends, each with a collar of two rounded bands); the gradient is defined once.
+  assert.equal((h.match(/<rect x="672"/g) || []).length, 2 * days);
+  assert.equal((h.match(/<rect x="765"/g) || []).length, 2 * days);
+  assert.equal((h.match(/id="day-gold"/g) || []).length, 1);
+  assert.doesNotMatch(h, /<image|href=/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 700/);
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
