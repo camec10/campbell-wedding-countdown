@@ -1,3 +1,4 @@
+import { fillPhotos } from "../site/photo-html.mjs";
 // Tests for the website skeleton: WS-PG-1, WS-PG-10, WS-LK-1/2/3/4/5/7, WS-INV-6, WS-INV-8, WS-SC-2 (made-up data only).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -24,8 +25,13 @@ test("WS-PG-1/WS-PG-12: the pages in order (seven while Wedding Party is switche
     const links = [...html.matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a><\/li>/g)];
     assert.deepEqual(links.map(m => m[3]), PAGES.map(q => q.nav), p.path);
     assert.deepEqual(links.filter(m => m[2]).map(m => m[1]), [p.path], `current page on ${p.path}`);
-    assert.match(html, /<a class="site-title" href="\/">The Campbell Wedding<\/a>/);
+    if (p.path === "/") assert.match(html, /<a class="site-title" href="\/">The Campbell Wedding<\/a>/);
+    else assert.match(html, /<header class="site-header">\s*<!--photos:crest-->/, `crest marker in the header on ${p.path}`);
   }
+  // WS-LK-3: the crest links Home with its alt text; with none uploaded the header is the text title.
+  const crest = [{ src: "/api/photos/c.png", alt: "Our crest", focus: { x: 50, y: 50 }, width: 900, height: 900 }];
+  assert.equal(fillPhotos("<!--photos:crest-->", { crest }), '<a class="site-title crest-link" href="/"><img class="header-crest fx-50 fy-50" src="/api/photos/c.png" alt="Our crest"></a>');
+  assert.equal(fillPhotos("<!--photos:crest-->", {}), '<a class="site-title" href="/">The Campbell Wedding</a>');
 });
 
 test("WS-PG-10: the not-found page has a link Home", () => {

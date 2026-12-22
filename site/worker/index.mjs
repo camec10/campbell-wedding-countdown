@@ -225,7 +225,7 @@ export async function handleSite(request, env, now = Math.floor(Date.now() / 100
 // A page that asks for photos (markers from site/photo-html.mjs) gets them filled in from the saved list, so they show at once and without
 // scripts (WS-PH-6). If the list cannot be read the slots stay plain white (WS-LK-6). Anything else is returned untouched.
 async function withPhotos(res, env) {
-  if (res.status !== 200 || !(res.headers.get("content-type") || "").includes("text/html")) return res;
+  if ((res.status !== 200 && res.status !== 404) || !(res.headers.get("content-type") || "").includes("text/html")) return res;
   const html = await res.clone().text();
   if (!hasMarkers(html)) return res;
   let lists = {};
