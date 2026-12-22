@@ -3,6 +3,7 @@
 @font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville-latin-400-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
 @font-face { font-family: "Libre Baskerville"; src: url("/fonts/libre-baskerville-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Figtree"; src: url("/fonts/figtree-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
 
 :root {
   --ground: #FFFFFF;
@@ -10,6 +11,7 @@
   --error: #A3283C;
   --ok: #2E7D5B;
   --script: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+  --sans: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --serif: "Libre Baskerville", Baskerville, Georgia, "Times New Roman", serif;
 }
 * { box-sizing: border-box; }
@@ -20,7 +22,7 @@ main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0
 
 .site-header { text-align: center; padding-top: 32px; }
 .site-title { display: inline-block; font: 400 clamp(2.6rem, 9vw, 4rem)/1.1 var(--script); text-decoration: none; }
-.menu-button, .menu-close { display: none; }
+.menu-button, .menu-close, .menu-head { display: none; }
 #site-nav { border-bottom: 1px solid var(--ink); margin-top: 20px; }
 #site-nav ul { list-style: none; margin: 0; padding: 0 0 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
 #site-nav a { text-decoration: none; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; padding: 4px 0; }
@@ -46,13 +48,17 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
   .menu-bars { top: 21px; }
   .menu-bars::before { left: 0; top: -7px; }
   .menu-bars::after { left: 0; top: 7px; }
-  .js #site-nav { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(320px, 85vw); margin: 0; padding: 72px 28px 28px; overflow-y: auto; background: var(--ground); border: 0; border-left: 1px solid var(--ink); text-align: left; transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+  .js #site-nav { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(440px, 100vw); margin: 0; padding: 88px 32px 40px; overflow-y: auto; background: var(--ground); border: 0; text-align: left; font-family: var(--sans); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
   .js #site-nav.open { transform: none; visibility: visible; transition: transform .25s ease; }
-  .js .menu-close { display: block; position: absolute; top: 14px; right: 12px; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; color: var(--ink); font: 400 2rem/1 var(--serif); cursor: pointer; }
+  .js .menu-close { display: block; position: absolute; top: 20px; right: 16px; width: 48px; height: 48px; padding: 0; background: transparent; border: 0; color: var(--ink); font: 300 2.6rem/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
   .js .menu-close:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .js .menu-head { display: block; margin: 0 0 8px; padding: 0 0 28px; border-bottom: 1px solid rgba(62, 62, 62, .2); }
+  .menu-head p { margin: 0; font: 400 1.05rem/1.5 var(--sans); color: rgba(62, 62, 62, .75); }
+  .menu-head .menu-name { font-weight: 600; color: var(--ink); }
   .js #site-nav ul { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 0; }
-  .js #site-nav li { border-bottom: 1px solid rgba(62, 62, 62, .25); }
-  .js #site-nav a { display: block; padding: 16px 0; font-size: .9rem; }
+  .js #site-nav li { border: 0; }
+  .js #site-nav a { display: block; padding: 20px 0; font: 600 1.7rem/1.25 var(--sans); text-transform: none; letter-spacing: 0; }
+  .js #site-nav a[aria-current="page"] { text-underline-offset: 8px; }
   .menu-backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(62, 62, 62, .45); }
   .menu-backdrop[hidden] { display: none; }
   body.menu-open { overflow: hidden; }

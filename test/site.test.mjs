@@ -44,7 +44,7 @@ test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files
   for (const f of [...BUILT.map(p => p.file), "404.html", "style.css", "menu.js"])
     assert.doesNotMatch(read(f).replace(/<a [^>]*href="https?:[^"]*" target="_blank" rel="noopener">/g, ""), /(src|href)=["']https?:|url\(["']?https?:|@import/i, f); // only links a guest clicks may leave the site (WS-INV-6)
   const files = [...css.matchAll(/url\("(\/fonts\/[^"]+)"\)/g)].map(m => m[1]);
-  assert.equal(files.length, 4);
+  assert.equal(files.length, 5); // two script/serif families plus Figtree for the open mobile menu (WS-LK-2)
   for (const f of files) assert.ok(existsSync(join(out, f)), f);
   assert.match(css, /--script:[^;]*cursive/);
   assert.match(css, /--serif:[^;]*serif/);
@@ -77,6 +77,11 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
   assert.equal(transitions.filter(t => /opacity/.test(t)).length, 2);
   assert.match(css, /translateX\(100%\)/);
   assert.match(html, /class="menu-close"[^>]*aria-label="Close menu"/);
+  // The open menu's small header, then the links in bold sans-serif, like Zola's (WS-LK-4).
+  assert.match(html, /<div class="menu-head"><p class="menu-name">The Campbell Wedding<\/p><p>July 12 – 15, 2027<\/p><p>Tuscany, Italy<\/p><\/div>/);
+  assert.match(css, /\.js #site-nav a \{[^}]*font: 600 [^}]*var\(--sans\)/);
+  assert.match(css, /--sans: "Figtree"/);
+  assert.match(css, /#site-nav \{[^}]*overflow-y: auto/);
   const js = read("menu.js");
   assert.match(js, /Escape/);
   assert.doesNotMatch(js, /eval\(|innerHTML|\.style\./);
