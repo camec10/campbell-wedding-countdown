@@ -84,7 +84,6 @@ export function thingsToDo(c) {
 ${marker("map")}
 <ol class="places">
 ${c.THINGS_TO_DO.map(t => `<li><h2>${esc(t.name)}</h2>
-<p class="region">${esc(t.region)}</p>
 <p>${esc(t.blurb)}</p>
 <p><strong>Main Attractions:</strong> ${esc(t.attractions)}</p>${t.url ? `\n<p><a class="button small" href="${esc(t.url)}" target="_blank" rel="noopener">View</a></p>` : ""}</li>`).join("\n")}
 </ol>`;
