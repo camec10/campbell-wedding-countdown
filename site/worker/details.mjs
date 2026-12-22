@@ -6,9 +6,14 @@ import * as view from "../render.mjs";
 import { eventIcs } from "../ics.mjs";
 import { SECURITY_HEADERS } from "./security.mjs";
 import { SHOW_WEDDING_PARTY } from "../pages.mjs";
+import { listSlot } from "./photos.mjs";
 
-export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party" };
-export const LIMITS = { events: 60, accommodation: 10, party: 40 };
+export const KEYS = { events: "details_events", accommodation: "details_accommodation", party: "details_party", vendors: "details_vendors" };
+export const LIMITS = { events: 60, accommodation: 10, party: 40, vendors: 30 };
+// The vendor types offered first on the Vendors form (WS-PG-13); the admin may type any other.
+export const VENDOR_TYPES = ["Accommodation Villa", "Wedding Villa", "Wedding Planner", "Photographer", "Hair and Makeup", "Florist", "Catering"];
+// Sections whose rows keep the order typed in their Order boxes and each keep a stable id (their photo slot hangs on it).
+const ORDERED = ["party", "vendors"];
 export const BLANK_ROWS = 3;
 // The sections the admin edits and imports; Wedding Party only while its switch is on (WS-PG-12). Its saved rows are kept either way.
 export const sectionsFor = show => Object.keys(KEYS).filter(s => show || s !== "party");
@@ -21,15 +26,21 @@ export const FIELDS = {
   accommodation: [["heading", "Heading", 120, "text"], ["name", "Name", 120, "text"], ["address", "Address (optional)", 250, "text"],
     ["text", "Short text (optional)", 600, "long"], ["url", "Website (optional, https://…)", 500, "url"]],
   party: [["name", "Name", 120, "text"], ["role", "Role", 120, "text"]],
+  vendors: [["type", "Type (like Photographer)", 80, "text"], ["name", "Name", 120, "text"], ["description", "Description (optional)", 800, "long"], ["instagram", "Instagram (optional, @name or link)", 100, "instagram"]],
 };
-const REQUIRED = { events: ["name", "date", "time"], accommodation: ["heading", "name"], party: ["name", "role"] };
+const REQUIRED = { events: ["name", "date", "time"], accommodation: ["heading", "name"], party: ["name", "role"], vendors: ["type", "name"] };
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && new Date(`${s}T00:00:00Z`).toISOString().startsWith(s);
 const isTime = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 const isHttps = s => { try { const u = new URL(s); return u.protocol === "https:" && !!u.hostname; } catch { return false; } };
-const CHECKS = { date: isDate, time: isTime, url: isHttps };
-const WHAT = { date: "a date like 2027-07-12", time: "a time like 17:00", url: "a link starting with https://" };
+// An Instagram name typed as @name, name or an instagram.com link becomes the bare name (letters, digits, dots, underscores; at most 30).
+export const instagramHandle = v => {
+  const m = /^(?:https?:\/\/(?:www\.)?instagram\.com\/)?@?([A-Za-z0-9._]{1,30})\/?(?:\?.*)?$/.exec(v);
+  return m && !/^\.|\.$|\.\./.test(m[1]) ? m[1] : "";
+};
+const CHECKS = { date: isDate, time: isTime, url: isHttps, instagram: instagramHandle };
+const WHAT = { date: "a date like 2027-07-12", time: "a time like 17:00", url: "a link starting with https://", instagram: "an Instagram name like @ourflorist or a link to the profile" };
 
 // One cleaned row of a section, or { error }. `raw` is what was typed; unknown keys are dropped.
 function cleanRow(section, raw, n) {
@@ -39,7 +50,7 @@ function cleanRow(section, raw, n) {
     if ([...v].length > max) return { error: `Row ${n}: “${label}” is too long (at most ${max} characters).` };
     if (CONTROL.test(v) || (kind !== "long" && v.includes("\n"))) return { error: `Row ${n}: “${label}” has characters that aren’t allowed.` };
     if (v && CHECKS[kind] && !CHECKS[kind](v)) return { error: `Row ${n}: “${label}” must be ${WHAT[kind]}.` };
-    row[key] = v;
+    row[key] = kind === "instagram" ? instagramHandle(v) : v;
   }
   for (const key of REQUIRED[section]) if (!row[key]) return { error: `Row ${n}: “${FIELDS[section].find(f => f[0] === key)[1]}” is needed.` };
   if (section === "events" && row.endTime && row.endTime <= row.time) return { error: `Row ${n}: the end time must be after the start time.` };
@@ -51,23 +62,26 @@ const slug = e => `${e.date}-${e.name}`.toLowerCase().normalize("NFD").replace(/
 
 const slugName = n => String(n).toLowerCase().normalize("NFD").replace(/\p{M}+/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 
+// A row left empty. A vendor row with only a type (the form offers the types ready-filled) counts as empty too.
+const isBlankRow = (section, raw) => FIELDS[section].every(([k]) => !String(raw[k] ?? "").trim() || (section === "vendors" && k === "type"));
+
 // Checks a whole section (a list of typed rows; all-blank rows are ignored). Returns { list } or { error }; nothing is saved here.
 export function cleanSection(section, rows) {
   if (!FIELDS[section] || !Array.isArray(rows)) return { error: "That isn’t a list of rows." };
   const list = [];
   for (const [i, raw] of rows.entries()) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: `Row ${i + 1} isn’t a row.` };
-    if (FIELDS[section].every(([k]) => !String(raw[k] ?? "").trim())) continue;
+    if (isBlankRow(section, raw)) continue;
     const res = cleanRow(section, raw, list.length + 1); // the number the redrawn form shows: empty and removed rows are not shown again
     if (res.error) return res;
-    if (section === "party") res.row.id = typeof raw.id === "string" && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : "";
+    if (ORDERED.includes(section)) res.row.id = typeof raw.id === "string" && /^[a-z0-9-]{1,40}$/.test(raw.id) ? raw.id : "";
     list.push(res.row);
   }
   if (list.length > LIMITS[section]) return { error: `At most ${LIMITS[section]} rows here.` };
-  if (section === "party") {
+  if (ORDERED.includes(section)) {
     // A person keeps the id they were saved with (so their photo slot, WS-PH-7, stays theirs when the name is edited); a new one gets it from the name.
     const used = new Set();
-    for (const p of list) { let id = p.id || slugName(p.name) || "person", n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); p.id = id; }
+    for (const p of list) { let id = p.id || slugName(p.name) || (section === "vendors" ? "vendor" : "person"), n = 2; const base = id; while (used.has(id)) id = `${base}-${n++}`; used.add(id); p.id = id; }
   }
   if (section === "events") {
     const used = new Set();
@@ -84,24 +98,24 @@ export function rowsFromForm(section, body) {
   for (let n = 0; n < LIMITS[section] + BLANK_ROWS + 1; n++) {
     if (body[`${n}_remove`]) continue;
     const o = Number(String(body[`${n}_order`] ?? "").trim());
-    rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: { ...Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])), ...(section === "party" ? { id: String(body[`${n}_id`] ?? "") } : {}) } });
+    rows.push({ n, o: Number.isFinite(o) && o > 0 ? o : 1e6 + n, row: { ...Object.fromEntries(FIELDS[section].map(([k]) => [k, body[`${n}_${k}`] ?? ""])), ...(ORDERED.includes(section) ? { id: String(body[`${n}_id`] ?? "") } : {}) } });
   }
-  if (section === "party") rows.sort((a, b) => a.o - b.o || a.n - b.n);
+  if (ORDERED.includes(section)) rows.sort((a, b) => a.o - b.o || a.n - b.n);
   return rows.map(r => r.row);
 }
 
 // ---- Storage ----
 export async function loadDetails(db) {
-  const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('details_events', 'details_accommodation', 'details_party')").all();
+  const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('details_events', 'details_accommodation', 'details_party', 'details_vendors')").all();
   const m = new Map(results.map(r => [r.key, r.value]));
   const read = k => { try { const v = JSON.parse(m.get(k) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
-  return { events: read(KEYS.events), accommodation: read(KEYS.accommodation), party: read(KEYS.party) };
+  return { events: read(KEYS.events), accommodation: read(KEYS.accommodation), party: read(KEYS.party), vendors: read(KEYS.vendors) };
 }
 export async function saveSection(db, section, list) {
   await db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(KEYS[section], JSON.stringify(list)).run();
 }
 
-// Imports a pasted JSON text { events?, accommodation?, party? }. Every section given is checked first; nothing is saved when any is wrong.
+// Imports a pasted JSON text { events?, accommodation?, party?, vendors? }. Every section given is checked first; nothing is saved when any is wrong.
 export async function importDetails(db, text, sections = SECTIONS) {
   let data;
   try { data = JSON.parse(text); } catch { return { error: "That isn’t valid JSON. Paste the whole text you were given." }; }
@@ -134,10 +148,11 @@ export function toDays(events) {
   return days.map(({ date, ...d }) => d);
 }
 
-// The three pages and the calendar files (WS-PG-3 to WS-PG-5) answered from the saved details. null when the path is not one of them.
+// The pages and the calendar files (WS-PG-3 to WS-PG-5) answered from the saved details. null when the path is not one of them.
 // The Wedding Party page is answered only while its switch is on (WS-PG-12); otherwise its address is not served.
 const pagesFor = show => ({ "/schedule": ["Schedule", d => view.schedule({ EVENTS: toDays(d.events) })],
   "/accommodation": ["Guest Accommodation", d => view.accommodation({ ACCOMMODATION: d.accommodation })],
+  "/vendors": ["Vendors", d => view.vendors({ VENDORS: d.vendors })],
   ...(show ? { "/wedding-party": ["Wedding Party", d => view.weddingParty({ WEDDING_PARTY: d.party })] } : {}) });
 export const isDetailsPath = (path, show = SHOW_WEDDING_PARTY) => path in pagesFor(show) || /^\/calendar\/[a-z0-9-]+\.ics$/.test(path);
 
@@ -145,6 +160,8 @@ export async function detailsResponse(db, path, method, show = SHOW_WEDDING_PART
   const PAGES = pagesFor(show);
   if (method !== "GET" && method !== "HEAD") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", allow: "GET, HEAD" } });
   const details = await loadDetails(db);
+  // Each vendor's one photo (the `vendor:<id>` slot, WS-PH-7), when there is one.
+  if (path === "/vendors") details.vendors = await Promise.all(details.vendors.map(async v => ({ ...v, photo: (await listSlot(db, `vendor:${v.id}`))[0] })));
   const headers = { ...SECURITY_HEADERS, "cache-control": "private, no-store" };
   if (path in PAGES) {
     const [title, body] = PAGES[path];

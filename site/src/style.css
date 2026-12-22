@@ -147,6 +147,13 @@ fieldset.guest label { margin-right: 24px; }
 .party-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 32px 24px; }
 .party-grid li { display: flex; flex-direction: column; align-items: center; }
 .party-photo, .photo-slot { width: 160px; height: 160px; border-radius: 50%; object-fit: cover; margin-bottom: 12px; }
+.intro { text-align: center; margin: 0 0 32px; }
+.vendor-list { list-style: none; margin: 0 auto; padding: 0; max-width: 640px; display: grid; gap: 48px; }
+.vendor { text-align: center; }
+.vendor-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 4 / 3; object-fit: cover; margin: 0 auto 16px; }
+.vendor p { margin: 0 0 12px; }
+.vendor-type { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+.vendor-name { font: 700 1.25rem/1.3 var(--serif); margin: 0 0 12px; }
 .person { font: 700 1rem/1.4 var(--serif); }
 .role { font-style: italic; }
 .places { list-style: none; margin: 0; padding: 0; counter-reset: place; }

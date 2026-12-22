@@ -86,7 +86,7 @@ test("WS-AD-7: pasting all details checks everything first and saves nothing whe
   const good = { events: [EV], accommodation: [{ heading: "House", name: "The Villa", url: "https://villa.example.com" }], party: [{ name: "A", role: "Bride" }] };
   assert.match((await importDetails(db, "nope")).error, /valid JSON/);
   assert.match((await importDetails(db, JSON.stringify({ ...good, party: [{ name: "A" }] }), sectionsFor(true))).error, /party/);
-  assert.deepEqual(await loadDetails(db), { events: [], accommodation: [], party: [] });
+  assert.deepEqual(await loadDetails(db), { events: [], accommodation: [], party: [], vendors: [] });
   assert.ok((await importDetails(db, JSON.stringify(good), sectionsFor(true))).ok);
   const saved = await loadDetails(db);
   assert.equal(saved.events[0].id, "2030-06-01-welcome-drinks");
@@ -174,7 +174,7 @@ test("WS-AD-7/WS-PH-7: each wedding party person gets an id from their name, kee
 
 test("WS-PG-12: with the switch off the party editor is hidden, its save and import are ignored, and the saved party is kept", async () => {
   assert.equal(SHOW_WEDDING_PARTY, false);
-  assert.deepEqual(SECTIONS, ["events", "accommodation"]);
+  assert.deepEqual(SECTIONS, ["events", "accommodation", "vendors"]);
   const s = await setup();
   await saveSection(s.db, "party", cleanSection("party", [{ name: "Kept Person", role: "Guest" }]).list);
   const html = await (await s.admin("/api/admin/details")).text();
@@ -197,4 +197,60 @@ test("WS-AD-7: an error names the row as the redrawn form shows it: rows ticked 
   assert.match(html, /Row 1: “Name” is needed/);
   assert.match(html, /<legend>Row 1<\/legend>/);
   assert.equal([...html.matchAll(/id="accommodation-\d+-name"/g)].length, 1 + 3, "only the typed row comes back, plus the blank rows to add");
+});
+
+// ---- Vendors (WS-PG-13; made-up vendors only) ----
+const VEN = [{ type: "Florist", name: "Test Blooms", description: "Flowers for **every** table.", instagram: "@test.blooms" }, { type: "Photographer", name: "Sample Studio" }];
+
+test("WS-PG-13/WS-AD-7: vendor rows need a type and name, keep typed order and a stable id, and clean the Instagram name", () => {
+  const res = cleanSection("vendors", [{ ...VEN[1], order: 2 }, { ...VEN[0], instagram: "https://www.instagram.com/test.blooms/" }]);
+  assert.deepEqual(res.list.map(v => [v.id, v.instagram]), [["sample-studio", ""], ["test-blooms", "test.blooms"]]);
+  assert.ok(cleanSection("vendors", [{ type: "Florist", name: "", description: "x" }]).error, "a name is needed");
+  assert.ok(cleanSection("vendors", [{ name: "No type" }]).error, "a type is needed");
+  assert.deepEqual(cleanSection("vendors", [{ type: "Florist" }]).list, [], "a row with only a type is a row left empty");
+  for (const bad of ["not a handle!", "https://example.com/x", "a..b", ".x", "x".repeat(31)]) assert.match(cleanSection("vendors", [{ type: "T", name: "N", instagram: bad }]).error ?? "", /Instagram/, bad);
+  const rows = rowsFromForm("vendors", { "0_type": "B", "0_name": "Second", "0_order": "2", "1_type": "A", "1_name": "First", "1_order": "1", "1_id": "keep-me" });
+  assert.deepEqual(cleanSection("vendors", rows).list.map(v => v.id), ["keep-me", "second"]);
+  assert.equal(cleanSection("vendors", Array.from({ length: 31 }, (_, i) => ({ type: "T", name: `V${i}` }))).error, "At most 30 rows here.");
+});
+
+test("WS-PG-13/WS-AD-7: the admin edits vendors with the seven types ready, saves them and imports them", async () => {
+  const s = await setup();
+  const page = await (await s.admin("/api/admin/details")).text();
+  assert.match(page, /<h2 id="d-vendors">Vendors<\/h2>/);
+  for (const t of ["Accommodation Villa", "Wedding Villa", "Wedding Planner", "Photographer", "Hair and Makeup", "Florist", "Catering"]) assert.match(page, new RegExp(`name="\\d+_type" type="text" maxlength="80" list="vendor-types" value="${t}"`), t);
+  const save = await s.admin("/api/admin/details/vendors", { method: "POST", data: { "0_type": "Florist", "0_name": "Test Blooms", "0_instagram": "test.blooms", "1_type": "Catering" } });
+  assert.equal(save.status, 303);
+  const saved = (await loadDetails(s.db)).vendors;
+  assert.deepEqual(saved.map(v => [v.type, v.name, v.instagram, v.id]), [["Florist", "Test Blooms", "test.blooms", "test-blooms"]], "the type-only row is skipped");
+  assert.equal((await s.admin("/api/admin/details/vendors", { method: "POST", data: { "0_type": "Florist", "0_name": "X", "0_instagram": "no good!" } })).status, 400);
+  assert.equal((await loadDetails(s.db)).vendors.length, 1, "a refused save changes nothing");
+  assert.equal((await s.admin("/api/admin/details/import", { method: "POST", data: { json: JSON.stringify({ vendors: VEN }) } })).status, 303);
+  assert.deepEqual((await loadDetails(s.db)).vendors.map(v => v.name), ["Test Blooms", "Sample Studio"]);
+});
+
+test("WS-PG-13: /vendors shows each vendor with type, name, description, Instagram link and photo; empty shows a soon line; text is escaped", async () => {
+  const s = await setup();
+  const empty = await (await s.guest("/vendors")).text();
+  assert.match(empty, /will be listed here soon/);
+  await saveSection(s.db, "vendors", cleanSection("vendors", [...VEN, { type: "Florist", name: "<script>x</script>" }]).list);
+  await s.db.prepare("INSERT INTO photos (id, name, type, bytes, slot, position, alt, created_at) VALUES ('p1', ?, 'image/jpeg', 1, 'vendor:test-blooms', 0, 'Bouquets on a table', 1)").bind("a".repeat(32) + ".jpg").run();
+  const res = await s.guest("/vendors"), html = await res.text();
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "private, no-store");
+  assert.match(html, /<p class="vendor-type">Florist<\/p>\s*<h2 class="vendor-name">Test Blooms<\/h2>/);
+  assert.match(html, /Flowers for <strong>every<\/strong> table/);
+  assert.match(html, /href="https:\/\/www\.instagram\.com\/test\.blooms\/" target="_blank" rel="noopener">Instagram @test\.blooms/);
+  assert.match(html, /<img class="vendor-photo" src="\/api\/photos\/a{32}\.jpg" alt="Bouquets on a table">/);
+  assert.equal(html.match(/<img/g).length, 1, "only the vendor with a photo has one");
+  assert.ok(html.indexOf("Test Blooms") < html.indexOf("Sample Studio"));
+  assert.doesNotMatch(html, /<script>x/);
+  assert.equal(isDetailsPath("/vendors"), true);
+});
+
+test("WS-PG-13: /api/site-settings reports whether any vendor is saved, so the menu adds the link only then", async () => {
+  const s = await setup();
+  assert.equal((await (await s.guest("/api/site-settings")).json()).vendors, false);
+  await saveSection(s.db, "vendors", cleanSection("vendors", VEN).list);
+  assert.equal((await (await s.guest("/api/site-settings")).json()).vendors, true);
 });

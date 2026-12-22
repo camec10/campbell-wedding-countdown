@@ -6,11 +6,11 @@ export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 export const MAX_ALT = 300;
 export const HOME_LIMIT = 8;
 export const NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
-export const SLOT_RE = /^(home|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40})$/;
+export const SLOT_RE = /^(home|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40}|vendor:[a-z0-9-]{1,40})$/;
 export { PhotoError };
 
-// How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 1, an attire event 8.
-export const slotLimit = slot => slot.startsWith("party:") || slot.startsWith("accommodation:") ? 1 : HOME_LIMIT;
+// How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 1, a vendor 1, an attire event 8.
+export const slotLimit = slot => slot.startsWith("party:") || slot.startsWith("accommodation:") || slot.startsWith("vendor:") ? 1 : HOME_LIMIT;
 
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
 const clampPct = v => Math.min(100, Math.max(0, Math.round(Number(v)))) || 0;

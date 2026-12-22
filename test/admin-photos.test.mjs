@@ -141,3 +141,12 @@ test("photos in a place that is no longer on a page can be edited or deleted but
   assert.equal((page.match(/name="slot" value="accommodation:villa-test"/g) || []).length, 0);
   assert.match(page, /\/api\/admin\/photos\/delete/);
 });
+
+test("WS-PH-7, WS-PG-13: each saved vendor gets one photo place named after its id", async () => {
+  const s = await setup();
+  await saveSection(s.env.DB, "vendors", [{ type: "Florist", name: "Test Blooms", id: "test-blooms" }]);
+  const slot = (await knownSlots(s.env.DB)).find(x => x.id === "vendor:test-blooms");
+  assert.deepEqual([slot.limit, slot.label], [1, "Vendors: Test Blooms (Florist)"]);
+  assert.equal((await s.upload(jpeg(), { slot: "vendor:test-blooms" })).status, 303);
+  assert.equal((await s.upload(jpeg(), { slot: "vendor:test-blooms" })).status, 400, "a vendor holds one photo");
+});
