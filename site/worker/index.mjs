@@ -1,9 +1,9 @@
 // Cloudflare Worker entry for the RSVP service (WS-RS-1 to WS-RS-7, WS-RS-11, WS-RS-12, WS-SC-2, WS-SC-4).
 // Bindings (see wrangler.toml): DB (D1) and the secret VISITOR_SALT (also keys the party cookie). Nothing is written to logs.
-import { lookup, MAX_NAME_LENGTH } from "./lookup.mjs";
+import { lookup, MAX_QUERY_LENGTH } from "./lookup.mjs";
 import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
-import { loadParty, openStatus, checkAnswers, saveResponse, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
+import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, createParty, saveParty, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
@@ -15,7 +15,7 @@ const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; ch
 const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...jsonHeaders, ...extra } });
 // An HTML page in the site's layout, with the security headers.
 const page = (body, status = 200, extra = {}, title = "RSVP") => new Response(
-  layout({ title, body, current: "/rsvp", scripts: ["/rsvp.js"] }),
+  layout({ title, body, current: "/rsvp" }),
   { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
 // A 303 redirect with the security headers.
 const redirect = (to, extra = {}) => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to, ...extra } });
@@ -35,11 +35,11 @@ async function lookupRoute(request, env, now) {
   const kind = bodyKind(request);
   const body = await readBody(request, kind);
   const asPage = kind === "form";
-  const bad = () => asPage ? page(views.lookupStep({ error: "Please enter the first and last name of one member of your party." }), 400) : json({ error: "bad_request" }, 400);
-  if (!body || typeof body.name !== "string" || body.name.length > MAX_NAME_LENGTH) return bad();
+  const bad = () => asPage ? page(views.lookupStep({ error: "Please enter a guest’s full name or the party’s email address." }), 400) : json({ error: "bad_request" }, 400);
+  if (!body || typeof body.query !== "string" || body.query.length > MAX_QUERY_LENGTH) return bad();
 
   const visitor = await visitorId(request, env.VISITOR_SALT);
-  const result = await lookup(env.DB, { name: body.name, visitor, now });
+  const result = await lookup(env.DB, { query: body.query, visitor, now });
   if (result.limited) {
     const extra = { "retry-after": String(result.retryAfter) };
     return asPage ? page(views.lookupSlowDown(result.retryAfter), 429, extra) : json({ error: "slow_down", retryAfter: result.retryAfter }, 429, extra);
@@ -56,32 +56,47 @@ async function currentParty(request, env, now) {
   return id ? loadParty(env.DB, id) : null;
 }
 
-// GET /api/rsvp: the summary for an answered party, the form for a new one, the closed message after the deadline.
+const blankGuest = () => ({ id: "", name: "", dietary: "", steak: "" });
+
+// GET /api/rsvp: the summary for a signed-up party, the form for an earlier guest-list party that has not signed up, the closed message after the deadline.
 async function rsvpRoute(request, env, now, { edit = false, justSaved = false } = {}) {
   const party = await currentParty(request, env, now);
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
-  if (party.answered && !edit) return page(views.summary({ guests: party.guests, answers: party.answers, dietary: party.dietary, canEdit: open, closedOn, contactLines, justSaved }), 200, {}, "Your RSVP Response");
-  if (!open) return party.answered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
-  return page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary }));
+  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved }), 200, {}, "Your RSVP Response");
+  if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
+  return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests }));
 }
 
-// POST /api/rsvp: save the answers (a form post, or JSON {answers: {"<guestId>": true|false}, dietary}).
-async function submitRoute(request, env, now) {
+// GET /api/rsvp/new: a blank sign-up form, or the closed message after the deadline.
+async function newRoute(env, now) {
+  const { open, closedOn, contactLines } = await openStatus(env.DB, null, now);
+  return open ? page(views.partyForm({ action: "/api/rsvp/new", guests: [blankGuest()] })) : page(views.closedNoAnswer(closedOn, contactLines));
+}
+
+// POST /api/rsvp (change the party in the cookie) and POST /api/rsvp/new (sign up a new party).
+// A form post, or JSON {email, guests: [{id?, name, dietary, steak}]}. The "add" and "remove" buttons only redraw the form.
+async function submitRoute(request, env, now, { isNew }) {
   const kind = bodyKind(request);
-  const party = await currentParty(request, env, now);
-  if (!party) return kind === "json" ? json({ error: "no_party" }, 401) : redirect("/rsvp", setCookie(clearedCookie()));
+  const party = isNew ? null : await currentParty(request, env, now);
+  if (!isNew && !party) return kind === "json" ? json({ error: "no_party" }, 401) : redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
   if (!open) return kind === "json" ? json({ error: "closed" }, 403) : page(views.closedNoAnswer(closedOn, contactLines), 403);
 
+  const action = isNew ? "/api/rsvp/new" : "/api/rsvp";
   const body = await readBody(request, kind);
-  if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : page(views.answerForm({ guests: party.guests, answers: party.answers, dietary: party.dietary, error: "Something went wrong. Please try again." }), 400);
-  const picked = kind === "json" ? body.answers : Object.fromEntries(party.guests.map(g => [g.id, body[`g${g.id}`] === "yes" ? true : body[`g${g.id}`] === "no" ? false : undefined]));
-  const checked = checkAnswers(party, picked, body.dietary);
-  if (checked.error) return kind === "json" ? json({ error: "invalid", message: checked.error }, 400)
-    : page(views.answerForm({ guests: party.guests, answers: checked.answers, dietary: typeof body.dietary === "string" ? body.dietary.slice(0, 2000) : "", error: checked.error }), 400);
-  await saveResponse(env.DB, party, checked.answers, checked.dietary, now);
-  return kind === "json" ? json({ ok: true }) : redirect("/api/rsvp?saved=1");
+  const redraw = (sub, error, status) => page(views.partyForm({ action, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
+  if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : redraw({ guests: party?.guests ?? [] }, "Something went wrong. Please try again.", 400);
+  const sub = readSubmission(body, kind);
+  if (sub.action) return redraw(sub, "", 200);
+  const checked = checkSubmission(sub, party);
+  let error = checked.error;
+  if (!error && await emailTaken(env.DB, checked.email, party?.id ?? "")) error = "We could not use that email address. If you already registered, go back and find your party instead.";
+  if (error) return kind === "json" ? json({ error: "invalid", message: error }, 400) : redraw(sub, error, 400);
+  if (party) await saveParty(env.DB, party, checked, now);
+  const id = party ? party.id : await createParty(env.DB, checked, now);
+  const cookie = setCookie(await cookieFor(env.VISITOR_SALT, id, now));
+  return kind === "json" ? json({ ok: true, party: { id } }, 200, cookie) : redirect("/api/rsvp?saved=1", cookie);
 }
 
 // GET /api/site-settings (WS-PG-8, WS-PG-9): the contact lines and RSVP deadline the FAQs page shows. Public, read only, never cached.
@@ -98,8 +113,8 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   const path = url.pathname.replace(/\/+$/, "");
   if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
   if (path === "/api/site-settings") return siteSettingsRoute(request, env);
-  const posts = { "/api/lookup": lookupRoute, "/api/rsvp": submitRoute, "/api/rsvp/forget": null };
-  const gets = { "/api/rsvp": null, "/api/rsvp/edit": null };
+  const posts = { "/api/lookup": lookupRoute, "/api/rsvp": null, "/api/rsvp/new": null, "/api/rsvp/forget": null };
+  const gets = { "/api/rsvp": null, "/api/rsvp/edit": null, "/api/rsvp/new": null };
   if (!(path in posts) && !(path in gets)) return json({ error: "not_found" }, 404);
   const method = request.method;
   if (!((method === "POST" && path in posts) || (method === "GET" && path in gets))) {
@@ -107,10 +122,12 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   }
   if (!env.VISITOR_SALT) return json({ error: "unavailable" }, 503);
 
+  if (method === "GET" && path === "/api/rsvp/new") return newRoute(env, now);
   if (method === "GET") return rsvpRoute(request, env, now, { edit: path === "/api/rsvp/edit", justSaved: path === "/api/rsvp" && url.searchParams.get("saved") === "1" });
   if (!fromSite(request) || !bodyKindOrEmptyForm(request, path)) return json({ error: "forbidden" }, 403);
   if (path === "/api/rsvp/forget") return redirect("/rsvp", setCookie(clearedCookie()));
-  return posts[path](request, env, now);
+  if (path === "/api/lookup") return lookupRoute(request, env, now);
+  return submitRoute(request, env, now, { isNew: path === "/api/rsvp/new" });
 }
 
 // Every POST needs JSON or a form body; the "forget" button posts an empty form, which is fine.

@@ -22,7 +22,7 @@ export function build(out = join(here, "dist"), c = content) {
   const put = (rel, text) => { mkdirSync(dirname(join(out, rel)), { recursive: true }); writeFileSync(join(out, rel), text); };
 
   for (const p of PAGES) put(p.file, p.path === "/rsvp"
-    ? layout({ title: p.title, current: p.path, body: lookupStep(), scripts: ["/rsvp.js"] })
+    ? layout({ title: p.title, current: p.path, body: lookupStep() })
     : layout({ title: p.title, current: p.path, body: BODIES[p.path](c), scripts: SCRIPTS[p.path] || [] }));
   for (const day of c.EVENTS) for (const e of day.items) put(`calendar/${e.id}.ics`, eventIcs(e));
   put("404.html", layout({ title: "Page not found", body:
@@ -46,7 +46,6 @@ export function build(out = join(here, "dist"), c = content) {
 `);
   put("js-flag.js", 'document.documentElement.classList.add("js");\n');
   put("style.css", readFileSync(join(here, "src/style.css"), "utf8"));
-  put("rsvp.js", readFileSync(join(here, "src/rsvp.js"), "utf8"));
   put("countdown.js", readFileSync(join(here, "src/countdown.js"), "utf8"));
   put("carousel.js", readFileSync(join(here, "src/carousel.js"), "utf8"));
   put("faqs.js", readFileSync(join(here, "src/faqs.js"), "utf8"));

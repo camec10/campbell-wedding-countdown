@@ -1,6 +1,6 @@
-// RSVP overview and settings data for the admin page (WS-AD-3, WS-AD-4). `db` is a D1 binding; every statement is bound.
-import { DEFAULT_DEADLINE, validDate, deadlineEnd } from "./deadline.mjs";
-import { csvLine } from "./guests.mjs";
+// Party overview and settings data for the admin page (WS-AD-3, WS-AD-4). `db` is a D1 binding; every statement is bound.
+import { DEFAULT_DEADLINE, validDate } from "./deadline.mjs";
+import { STEAK_OPTIONS, steakLabel } from "./rsvp.mjs";
 
 export const MAX_REOPEN_DAYS = 60;
 export const CONTACT_MAX_LINES = 5;
@@ -10,43 +10,54 @@ const ET = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", mont
 // "Mar 3, 4:15 PM ET" for a unix-seconds time, or "" for none.
 export const whenLabel = t => t ? `${ET.format(new Date(t * 1000))} ET` : "";
 
-// Every party with its guests' answers, dietary note and last change time, in admin order.
+// Every party with its guests, email and last change time, newest sign-up last. A party with registered false is an
+// earlier guest-list row that has not signed up (it keeps its names and any old answers, which are not shown).
 export async function loadOverview(db) {
-  const [{ results: ps }, { results: gs }, { results: as }, { results: rs }] = await Promise.all([
-    db.prepare("SELECT id, note, reopened_until FROM parties ORDER BY position, created_at, id").all(),
-    db.prepare("SELECT id, party_id, name FROM guests ORDER BY position, id").all(),
-    db.prepare("SELECT guest_id, attending FROM guest_answers").all(),
-    db.prepare("SELECT party_id, dietary, updated_at FROM responses").all(),
+  const [{ results: ps }, { results: gs }] = await Promise.all([
+    db.prepare("SELECT id, email, registered_at, updated_at, reopened_until, note FROM parties ORDER BY registered_at = 0, registered_at, position, created_at, id").all(),
+    db.prepare("SELECT id, party_id, name, dietary, steak_temp FROM guests ORDER BY position, id").all(),
   ]);
-  const ans = new Map(as.map(a => [a.guest_id, a.attending === 1]));
-  const resp = new Map(rs.map(r => [r.party_id, r]));
   const byParty = new Map();
-  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, attending: ans.has(g.id) ? ans.get(g.id) : null });
-  const parties = ps.map(p => ({ id: p.id, note: p.note, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [],
-    replied: resp.has(p.id), dietary: resp.get(p.id)?.dietary ?? "", updatedAt: resp.get(p.id)?.updated_at ?? 0 }));
-  const people = parties.flatMap(p => p.guests);
+  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: g.dietary, steak: g.steak_temp });
+  const parties = ps.map(p => ({ id: p.id, email: p.email, note: p.note, registered: p.registered_at > 0, registeredAt: p.registered_at, updatedAt: p.updated_at, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [] }));
+  const signed = parties.filter(p => p.registered);
+  const guests = signed.flatMap(p => p.guests);
   return { parties, totals: {
-    parties: parties.length, partiesReplied: parties.filter(p => p.replied).length, partiesNoReply: parties.filter(p => !p.replied).length,
-    people: people.length, attending: people.filter(g => g.attending === true).length,
-    notAttending: people.filter(g => g.attending === false).length, noReply: people.filter(g => g.attending === null).length } };
+    parties: signed.length, guests: guests.length, notSignedUp: parties.length - signed.length,
+    steak: STEAK_OPTIONS.map(([k, label]) => ({ key: k, label, count: guests.filter(g => g.steak === k).length })),
+    withDietary: guests.filter(g => g.dietary).length } };
 }
 
-// True from the start of the day two days before the deadline day until the deadline passes (WS-AD-3 highlight).
-export function nudgeWindow(now, deadline) {
-  const end = deadlineEnd(deadline);
-  return now <= end && now >= end - 3 * 86400 + 1;
-}
-
-// The names of parties that have not replied, one party per line, for pasting into a nudge text.
-export const nudgeNames = parties => parties.filter(p => !p.replied).map(p => p.guests.map(g => g.name).join(", ")).join("\n");
-
-// The responses as CSV (WS-SC-3 formula guard): one row per guest.
-export function responsesCsv(parties) {
-  const head = csvLine(["Party", "Guest", "Answer", "Dietary (party)", "Last change (UTC)", "Reopened until (UTC)", "Note"]);
-  const rows = parties.flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name,
-    g.attending === true ? "Attending" : g.attending === false ? "Not attending" : "No reply", p.dietary,
-    p.updatedAt ? new Date(p.updatedAt * 1000).toISOString() : "", p.reopenedUntil ? new Date(p.reopenedUntil * 1000).toISOString() : "", p.note])));
+// The signed-up parties as CSV (WS-SC-3 formula guard): one row per guest.
+export function partiesCsv(parties) {
+  const head = csvLine(["Party", "Guest", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"]);
+  const iso = t => t ? new Date(t * 1000).toISOString() : "";
+  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name, steakLabel(g.steak), g.dietary, p.email,
+    iso(p.registeredAt), iso(p.updatedAt), iso(p.reopenedUntil)])));
   return [head, ...rows].join("\r\n") + "\r\n";
+}
+
+// ---- CSV export (WS-SC-3): a cell that starts with = + - @ gets a leading ' so a spreadsheet never runs it. ----
+// Guards one CSV cell and quotes it when needed.
+export function csvCell(value) {
+  let s = String(value ?? "");
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+// Joins cells into one CSV line.
+export const csvLine = cells => cells.map(csvCell).join(",");
+
+// Deletes a party with its guests and history, including any answers from the earlier guest list (they go with the party).
+export async function deleteParty(db, partyId) {
+  await db.batch([
+    db.prepare("DELETE FROM guest_answers WHERE guest_id IN (SELECT id FROM guests WHERE party_id = ?1)").bind(partyId),
+    db.prepare("DELETE FROM guest_spellings WHERE guest_id IN (SELECT id FROM guests WHERE party_id = ?1)").bind(partyId),
+    db.prepare("DELETE FROM response_history WHERE party_id = ?1").bind(partyId),
+    db.prepare("DELETE FROM responses WHERE party_id = ?1").bind(partyId),
+    db.prepare("DELETE FROM party_history WHERE party_id = ?1").bind(partyId),
+    db.prepare("DELETE FROM guests WHERE party_id = ?1").bind(partyId),
+    db.prepare("DELETE FROM parties WHERE id = ?1").bind(partyId),
+  ]);
 }
 
 // Reopens one party for a number of days from now (1 to 60), or closes it again with 0. Returns { ok } or { error }.

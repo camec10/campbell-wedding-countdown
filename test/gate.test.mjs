@@ -49,8 +49,8 @@ test("WS-GT-1: the unlock page and the files it needs are open; the admin keeps 
   assert.match(html, /name="passcode"/);
   assert.doesNotMatch(html, /id="site-nav"/, "no site menu before the passcode");
   assert.match(html, /noindex/);
-  assert.equal((await s.call("/api/admin/guests")).status, 401, "admin needs Access, not the passcode");
-  assert.equal((await s.call("/api/admin/guests", { headers: { "cf-access-jwt-assertion": s.token } })).status, 200, "admin needs no passcode");
+  assert.equal((await s.call("/api/admin/parties")).status, 401, "admin needs Access, not the passcode");
+  assert.equal((await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).status, 200, "admin needs no passcode");
   for (const p of ["/unlock", "/api/unlock", "/style.css", "/js-flag.js", "/robots.txt", "/fonts/a.woff2"]) assert.ok(isOpenPath(p), p);
   for (const p of ["/", "/menu.js", "/rsvp.js", "/api/rsvp", "/unlock/x", "/fontsx"]) assert.ok(!isOpenPath(p), p);
 });
