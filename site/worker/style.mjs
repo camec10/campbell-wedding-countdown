@@ -28,7 +28,7 @@ export const KINDS = [
   { key: "section", label: "Section titles", example: "like Love Story or Villa Rental", def: { f: "pinyon", b: 0, c: "black" },
     parts: [{ sel: [".section-title:not(.attire-title)"], size: "clamp(2rem, 6vw, 2.8rem)" }, { sel: [".places h2"], size: "clamp(1.8rem, 5vw, 2.4rem)" }],
     sample: '<h2 class="section-title">Love Story</h2>' },
-  { key: "dates", label: "Schedule dates", example: "like Saturday, July 12", def: { f: "pinyon", b: 1, c: "gold" },
+  { key: "dates", label: "Schedule dates", example: "like Saturday, July 12", def: { f: "pinyon", b: 0, c: "gold" },
     parts: [{ sel: [".day-title"], size: "clamp(2rem, 6vw, 2.8rem)" }],
     sample: '<h2 class="day-title">Saturday, July 12</h2>' },
   { key: "events", label: "Event names and small headings", example: "like Welcome Party or New here?", def: { f: "cinzel", b: 1, c: "black" },

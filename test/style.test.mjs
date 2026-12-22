@@ -201,13 +201,13 @@ test("WS-AD-11: the list is the kinds the site uses, and the standard look in it
   }
   // Today's defaults: script for the titles, gold bold for the Schedule dates, Cinzel elsewhere, Cormorant for paragraphs.
   assert.match(STYLE_CSS, /\.page-title \{ font: 400 [^;]*var\(--script\)/);
-  assert.match(STYLE_CSS, /\.day-title \{ color: #946D14; font-weight: 700/);
+  assert.match(STYLE_CSS, /\.day-title \{ color: #946D14; font-weight: 400/);
   assert.match(STYLE_CSS, /\.attire-title \{ font: 700 [^;]*var\(--serif\)/);
   assert.match(STYLE_CSS, /\.cinzel-line \{ font-family: var\(--serif\)/);
   assert.match(STYLE_CSS, /\.when, \.where \{ font: 400 [^;]*var\(--serif\)/);
   assert.match(STYLE_CSS, /body \{[^}]*font: 500 20px\/1\.55 var\(--body\)/);
   const d = Object.fromEntries(KINDS.map(k => [k.key, k.def]));
-  assert.deepEqual(d.dates, { f: "pinyon", b: 1, c: "gold" });
+  assert.deepEqual(d.dates, { f: "pinyon", b: 0, c: "gold" });
   assert.equal(d.paragraphs.f, "cormorant");
 });
 
