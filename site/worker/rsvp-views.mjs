@@ -83,13 +83,13 @@ ${action === "/api/rsvp/new" ? `<p><a href="/rsvp">Back</a></p>` : forgetForm}`;
 }
 
 // "Your RSVP Response" (WS-RS-4). canEdit: false after the deadline (WS-RS-5).
-export function summary({ email, guests, canEdit, closedOn = "", contactLines = [], justSaved = false, days = [] }) {
+export function summary({ email, guests, canEdit, closedOn = "", contactLines = [], justSaved = false, days = [], emailing = false }) {
   const rows = guests.map(g => `<li class="answer"><span class="name">${esc(g.name)}</span> <span class="status yes">${esc(steakLabel(g.steak) || "No steak choice yet")}</span>${g.dietary ? `<br><span class="dietary">Dietary restrictions: ${esc(g.dietary)}</span>` : ""}</li>`).join("\n");
   const action = canEdit
     ? `<p><a class="button" href="/api/rsvp/edit">Edit RSVP</a></p>`
     : closedNotice(closedOn, contactLines);
   return `<h1 class="page-title">Your RSVP Response</h1>
-${justSaved ? `<p class="notice" role="status">Thank you! Your party is registered.</p>` : ""}${celebrationCard(days)}
+${justSaved ? `<p class="notice" role="status">Thank you! Your party is registered.${emailing && email ? ` We are emailing a confirmation to ${esc(maskEmail(email))}; if it does not arrive, please check your spam folder.` : ""}</p>` : ""}${celebrationCard(days)}
 <p>${email ? `Party email: ${esc(maskEmail(email))}` : "No party email on file yet."}</p>
 <ul class="answers">
 ${rows}

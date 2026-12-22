@@ -5,6 +5,7 @@ import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
 import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, createParty, saveParty, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
+import { notifySave } from "./email.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
 import { servePhoto, serveCrest, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
@@ -63,12 +64,12 @@ async function currentParty(request, env, now) {
 const blankGuest = () => ({ id: "", name: "", dietary: "", steak: "" });
 
 // GET /api/rsvp: the summary for a signed-up party, the form for an earlier guest-list party that has not signed up, the closed message after the deadline.
-async function rsvpRoute(request, env, now, { edit = false, justSaved = false } = {}) {
+async function rsvpRoute(request, env, now, { edit = false, justSaved = false, signedUp = false } = {}) {
   const party = await currentParty(request, env, now);
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
   const days = toDays((await loadDetails(env.DB)).events);
-  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days }), 200, {}, "Your RSVP Response");
+  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: signedUp && Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
   if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
   return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests, days }));
 }
@@ -81,7 +82,7 @@ async function newRoute(env, now) {
 
 // POST /api/rsvp (change the party in the cookie) and POST /api/rsvp/new (sign up a new party).
 // A form post, or JSON {email, guests: [{id?, name, dietary, steak}]}. The "add" and "remove" buttons only redraw the form.
-async function submitRoute(request, env, now, { isNew }) {
+async function submitRoute(request, env, now, { isNew }, deps = {}) {
   const kind = bodyKind(request);
   const party = isNew ? null : await currentParty(request, env, now);
   if (!isNew && !party) return kind === "json" ? json({ error: "no_party" }, 401) : redirect("/rsvp", setCookie(clearedCookie()));
@@ -101,8 +102,11 @@ async function submitRoute(request, env, now, { isNew }) {
   if (error) return kind === "json" ? json({ error: "invalid", message: error }, 400) : redraw(sub, error, 400);
   if (party) await saveParty(env.DB, party, checked, now);
   const id = party ? party.id : await createParty(env.DB, checked, now);
+  // The confirmation and the couple's notice go out after the save and never undo it (WS-RS-9, WS-RS-13); on Cloudflare they run after the response.
+  const mailing = notifySave(env, deps, { origin: new URL(request.url).origin, partyId: id, before: party, after: checked, now });
+  if (deps.waitUntil) deps.waitUntil(mailing); else await mailing;
   const cookie = setCookie(await cookieFor(env.VISITOR_SALT, id, now));
-  return kind === "json" ? json({ ok: true, party: { id } }, 200, cookie) : redirect("/api/rsvp?saved=1", cookie);
+  return kind === "json" ? json({ ok: true, party: { id } }, 200, cookie) : redirect(isNew ? "/api/rsvp?saved=new" : "/api/rsvp?saved=1", cookie);
 }
 
 // GET /api/site-settings (WS-PG-8, WS-PG-9): the contact lines and RSVP deadline the FAQs page shows. Public, read only, never cached.
@@ -142,11 +146,11 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   if (!env.VISITOR_SALT) return json({ error: "unavailable" }, 503);
 
   if (method === "GET" && path === "/api/rsvp/new") return newRoute(env, now);
-  if (method === "GET") return rsvpRoute(request, env, now, { edit: path === "/api/rsvp/edit", justSaved: path === "/api/rsvp" && url.searchParams.get("saved") === "1" });
+  if (method === "GET") return rsvpRoute(request, env, now, { edit: path === "/api/rsvp/edit", justSaved: path === "/api/rsvp" && ["1", "new"].includes(url.searchParams.get("saved")), signedUp: path === "/api/rsvp" && url.searchParams.get("saved") === "new" });
   if (!fromSite(request) || !bodyKindOrEmptyForm(request, path)) return json({ error: "forbidden" }, 403);
   if (path === "/api/rsvp/forget") return redirect("/rsvp", setCookie(clearedCookie()));
   if (path === "/api/lookup") return lookupRoute(request, env, now);
-  return submitRoute(request, env, now, { isNew: path === "/api/rsvp/new" });
+  return submitRoute(request, env, now, { isNew: path === "/api/rsvp/new" }, deps);
 }
 
 // Every POST needs JSON or a form body; the "forget" button posts an empty form, which is fine.
@@ -240,4 +244,4 @@ function withSecurityHeaders(res) {
 }
 
 // The Cloudflare Worker entry point.
-export default { fetch: (request, env) => handleSite(request, env) };
+export default { fetch: (request, env, ctx) => handleSite(request, env, undefined, { waitUntil: p => ctx.waitUntil(p) }) };
