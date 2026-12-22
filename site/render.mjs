@@ -29,7 +29,7 @@ ${carousel(h.photos || [], h.names)}
 <h1 class="couple"><span>${esc(h.names[0])}</span><span class="amp">&amp;</span><span>${esc(h.names[1])}</span></h1>
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
-<p class="countdown" id="countdown" data-target="${esc(h.countdownTo)}" aria-live="off"><span data-unit="days">0</span> days <span data-unit="hours">0</span> hours <span data-unit="minutes">0</span> minutes <span data-unit="seconds">0</span> seconds</p>
+<p class="countdown" id="countdown" data-date="${esc(h.countdownDate)}" aria-live="off"><span data-unit="days">0</span> days <span data-unit="hours">0</span> hours <span data-unit="minutes">0</span> minutes <span data-unit="seconds">0</span> seconds</p>
 <p><a class="button" href="/rsvp">RSVP</a></p>
 </section>${story.paragraphs.length ? `
 <section class="story"><h2 class="section-title">Love Story</h2>${story.subtitle ? `\n<p class="subtitle">${esc(story.subtitle)}</p>` : ""}
