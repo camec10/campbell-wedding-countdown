@@ -147,7 +147,7 @@ The website is not a widget: it is not on the approved widget list, INV-2 does n
 | WS-INV-5 | No gifts | No registry, no buying, no payments, no marking of items, anywhere. The FAQ answers the registry question in words only |
 | WS-INV-6 | No tracking | No analytics, ad, social or third-party scripts (the one exception is WS-SC-5) and no cookies other than one short-lived, signed, HttpOnly, Secure, SameSite=Lax cookie that remembers which party a guest selected while they answer (WS-RS-7). Fonts are self-hosted. The only outside requests a page makes are map links the guest clicks and, on the RSVP page only and only when needed, the Cloudflare Turnstile check (WS-SC-5) |
 | WS-INV-7 | Free to run | Running the site costs nothing beyond the domain, within Cloudflare’s free plan and Resend’s free plan (3,000 emails a month, 100 a day) for a guest list of about 100 people |
-| WS-INV-8 | Search engines | Every page sends `noindex`, and `robots.txt` disallows everything |
+| WS-INV-8 | Search engines | Every page, file and Worker response sends `noindex` (meta tag and `X-Robots-Tag` header), and `robots.txt` does not disallow anything, because a crawler blocked there never fetches the page and so never sees `noindex`. Separately, the Cloudflare zone’s AI Crawler and Agent access policy for Training is set to Block (a dashboard setting Cameron turns on, so no test covers it); Search and Agent stay on Allow so search engines still see `noindex` and link previews still work |
 
 ### Look and feel
 

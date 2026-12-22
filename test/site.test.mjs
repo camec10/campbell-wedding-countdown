@@ -26,9 +26,10 @@ test("WS-PG-10: the not-found page has a link Home", () => {
   assert.match(read("404.html"), /href="\/">Back to Home/);
 });
 
-test("WS-INV-8: every page says noindex, robots.txt disallows all, headers say noindex", () => {
+test("WS-INV-8: every page says noindex, robots.txt lets crawlers in so they can see it, headers say noindex", () => {
   for (const f of [...PAGES.map(p => p.file), "404.html"]) assert.match(read(f), /<meta name="robots" content="noindex/, f);
-  assert.match(read("robots.txt"), /^User-agent: \*\nDisallow: \/\n/);
+  assert.doesNotMatch(read("robots.txt"), /^\s*Disallow:\s*\S/mi); // a Disallow would hide noindex from crawlers
+  assert.match(read("_headers"), /^\/\*\n(  .*\n)*  X-Robots-Tag: noindex, nofollow/m);
   assert.match(read("_headers"), /X-Robots-Tag: noindex/);
 });
 
