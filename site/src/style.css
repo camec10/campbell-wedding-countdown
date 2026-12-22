@@ -152,8 +152,10 @@ fieldset.guest label { margin-right: 24px; }
 .couple { font: 400 clamp(3.4rem, 15vw, 110px)/1.05 var(--script); margin: 0 0 16px; display: flex; flex-direction: column; align-items: center; }
 .couple .amp { font-size: .6em; }
 .when, .where { font: 400 clamp(.85rem, 4.6vw, 1.5rem)/1.6 var(--serif); letter-spacing: .08em; white-space: nowrap; margin: 0; } /* the dates and place under the crest, one line each (WS-LK-2) */
-.countdown { font-family: var(--serif); margin: 28px 0; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .08em; }
-.countdown span { font-size: 1.6rem; font-weight: 700; }
+.countdown { font-family: var(--serif); margin: 28px auto; max-width: 520px; text-transform: uppercase; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 4px; font-variant-numeric: tabular-nums; text-align: center; } /* one row, four equal columns: never wraps, nothing shifts as it ticks (WS-PG-2) */
+.countdown .cd-col { margin: 0; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.countdown .cd-n { font-size: clamp(1.5rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
 .day-title { color: #946D14; font-weight: 700; margin-bottom: 4px; }
 .day-rule { display: block; margin: 0 auto 8px; }
