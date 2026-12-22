@@ -26,8 +26,8 @@ export const FIELDS = {
   accommodation: [["heading", "Heading", 120, "text"], ["name", "Name", 120, "text"], ["address", "Address (optional)", 250, "text"],
     ["text", "Short text (optional)", 600, "long"], ["url", "Website (optional, https://…)", 500, "url"]],
   party: [["name", "Name", 120, "text"], ["role", "Role", 120, "text"]],
-  story: [["subtitle", "Subtitle (optional)", 200, "text"], ["story", "Story (leave a blank line between paragraphs; **bold** works)", 8000, "long"]],
-  faqs: [["question", "Question", 200, "text"], ["answer", "Answer (blank line between paragraphs; **bold**, [link text](/schedule); on its own line: {{dress}} the dress-code list, {{deadline}} the RSVP date, {{contact}} the contact lines)", 4000, "long"]],
+  story: [["subtitle", "Subtitle (optional)", 200, "text"], ["story", "Story", 8000, "long"]],
+  faqs: [["question", "Question", 200, "text"], ["answer", "Answer", 4000, "long"]],
   attire: [["event", "Event", 120, "text"], ["date", "Date (optional, like July 12)", 40, "text"], ["look", "Look (like Black Tie)", 120, "text"],
     ["ladies", "Ladies (optional)", 300, "text"], ["gentlemen", "Gentlemen (optional)", 300, "text"], ["line", "One line for everyone (optional; used instead of the two above)", 300, "text"]],
   things: [["name", "Place", 120, "text"], ["region", "Region", 120, "text"], ["blurb", "One-line description", 300, "text"], ["attractions", "Main attractions", 400, "text"],
@@ -112,21 +112,13 @@ export async function saveSection(db, section, list) {
   await db.prepare("INSERT INTO settings (key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2").bind(KEYS[section], JSON.stringify(list)).run();
 }
 
-// Imports a pasted JSON text { events?, accommodation?, party? }. Every section given is checked first; nothing is saved when any is wrong.
+// Saves a pasted payload (see mass-update.mjs). Every section given is checked first; nothing is saved when any is wrong.
 export async function importDetails(db, text, sections = SECTIONS) {
-  let data;
-  try { data = JSON.parse(text); } catch { return { error: "That isn’t valid JSON. Paste the whole text you were given." }; }
-  if (!data || typeof data !== "object" || Array.isArray(data)) return { error: "Expected an object with events, accommodation and party lists." };
-  const clean = {};
-  for (const section of sections) {
-    if (!(section in data)) continue;
-    const res = cleanSection(section, data[section]);
-    if (res.error) return { error: `${section}: ${res.error}` };
-    clean[section] = res.list;
-  }
-  if (!Object.keys(clean).length) return { error: "Nothing to import: expected events, accommodation or party." };
-  for (const [section, list] of Object.entries(clean)) await saveSection(db, section, list);
-  return { ok: true, sections: Object.keys(clean) };
+  const { parsePayload } = await import("./mass-update.mjs");
+  const parsed = parsePayload(text, sections);
+  if (parsed.error) return parsed;
+  for (const [section, list] of Object.entries(parsed.sections)) await saveSection(db, section, list);
+  return { ok: true, sections: Object.keys(parsed.sections) };
 }
 
 // ---- Turning saved rows into what the page renderers expect (the same shapes as the sample content) ----
