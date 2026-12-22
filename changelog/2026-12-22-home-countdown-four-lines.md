@@ -1,7 +1,8 @@
-# Home page countdown shown as four lines: Days, Hours, Minutes, Seconds
+# Home page countdown as one row of four columns: Days, Hours, Minutes, Seconds
 
 - **Date:** Dec 22, 2026
 - **Widget version:** No widget change
 - **Validator result:** See the pull request
 
-The wedding website's Home countdown now stacks its four numbers on separate lines, each with its label ("1 Day", "1 Second" when the number is 1). WS-PG-2 and its tests updated.
+
+The wedding website's Home countdown is one row of four equal columns (a number over its label: "1 Day", "1 Second" when the number is 1) that never wraps at any width from 320 px up and does not shift as the numbers tick. WS-PG-2 and its tests updated.

@@ -59,13 +59,13 @@ test("WS-PG-2: the countdown uses the visitor's own time zone: calendar days lik
   assert.equal(run("Pacific/Auckland")[0], "204:6:8:0");
 });
 
-test("WS-PG-2: the countdown is four lines (Days, Hours, Minutes, Seconds), each a number and its label, singular at 1, in fixed columns so nothing shifts", async () => {
+test("WS-PG-2: the countdown is one row of four equal columns (Days, Hours, Minutes, Seconds), each a number over its label, singular at 1, that never wraps or shifts", async () => {
   const h = read("index.html");
-  assert.match(h, /<div class="countdown" id="countdown"[^>]*>(<p class="cd-line"><span class="cd-n" data-unit="(days|hours|minutes|seconds)">0<\/span> <span class="cd-l" data-label="\2">[A-Za-z]+<\/span><\/p>){4}<\/div>/);
+  assert.match(h, /<div class="countdown" id="countdown"[^>]*>(<p class="cd-col"><span class="cd-n" data-unit="(days|hours|minutes|seconds)">0<\/span><span class="cd-l" data-label="\2">[A-Za-z]+<\/span><\/p>){4}<\/div>/);
   const order = [...h.matchAll(/data-label="(\w+)">/g)].map(m => m[1]);
   assert.deepEqual(order, ["days", "hours", "minutes", "seconds"]);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.countdown \{[^}]*grid-template-columns: 4.2rem auto/); assert.match(css, /\.countdown \{[^}]*tabular-nums/); assert.match(css, /\.cd-n \{[^}]*text-align: right/);
+  assert.match(css, /\.countdown \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/); assert.match(css, /\.countdown \{[^}]*tabular-nums/); assert.match(css, /\.cd-n \{[^}]*white-space: nowrap/); assert.match(css, /\.cd-l \{[^}]*white-space: nowrap/);
   const { execFileSync } = await import("node:child_process");
   const js = readFileSync(new URL("../site/src/countdown.js", import.meta.url), "utf8");
   const harness = `

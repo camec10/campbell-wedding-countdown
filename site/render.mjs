@@ -18,7 +18,7 @@ ${marker("home")}
 ${marker("home-crest")}
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
-<div class="countdown" id="countdown" data-date="${esc(h.countdownDate)}" aria-live="off"><p class="cd-line"><span class="cd-n" data-unit="days">0</span> <span class="cd-l" data-label="days">Days</span></p><p class="cd-line"><span class="cd-n" data-unit="hours">0</span> <span class="cd-l" data-label="hours">Hours</span></p><p class="cd-line"><span class="cd-n" data-unit="minutes">0</span> <span class="cd-l" data-label="minutes">Minutes</span></p><p class="cd-line"><span class="cd-n" data-unit="seconds">0</span> <span class="cd-l" data-label="seconds">Seconds</span></p></div>
+<div class="countdown" id="countdown" data-date="${esc(h.countdownDate)}" aria-live="off"><p class="cd-col"><span class="cd-n" data-unit="days">0</span><span class="cd-l" data-label="days">Days</span></p><p class="cd-col"><span class="cd-n" data-unit="hours">0</span><span class="cd-l" data-label="hours">Hours</span></p><p class="cd-col"><span class="cd-n" data-unit="minutes">0</span><span class="cd-l" data-label="minutes">Minutes</span></p><p class="cd-col"><span class="cd-n" data-unit="seconds">0</span><span class="cd-l" data-label="seconds">Seconds</span></p></div>
 <p><a class="button" href="/rsvp">RSVP</a></p>
 </section>${story.paragraphs.length ? `
 <section class="story"><h2 class="section-title">Love Story</h2>${story.subtitle ? `\n<p class="subtitle">${esc(story.subtitle)}</p>` : ""}
