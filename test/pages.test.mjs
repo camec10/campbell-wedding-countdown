@@ -192,7 +192,7 @@ test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, 
 
 test("WS-PG-4: Guest Accommodation shows the villa block with a View button", () => {
   const h = view.accommodation(SAMPLE);
-  assert.match(h, /<h2 class="section-title">Villa Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong">The Test Villa<\/p>/);
+  assert.match(h, /<h2 class="section-title">Villa Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong cinzel-line">The Test Villa<\/p>/);
   assert.match(h, /<!--photos:accommodation:the-test-villa-->/);
   assert.match(fillPhotos(h, { "accommodation:the-test-villa": [{ src: "/api/photos/v.jpg", alt: "The villa", focus: { x: 50, y: 50 } }] }), /<img class="villa-photo fx-50 fy-50" src="\/api\/photos\/v\.jpg" alt="The villa" loading="lazy">/);
   assert.doesNotMatch(fillPhotos(h, {}), /<img|<!--photos/);
@@ -232,10 +232,10 @@ test("WS-PG-7/WS-PH-7: the Things To Do map is one picture above the list, tappi
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.map-photo \{[^}]*width: 100%; height: auto/);
 });
-test("WS-PG-7: Things To Do is a ranked list, each with region, blurb, attractions and a View button only where a tourism page is given", () => {
+test("WS-PG-7: Things To Do is a ranked list, each with blurb, attractions and a View button only where a tourism page is given", () => {
   const h = read("things-to-do/index.html");
   assert.deepEqual([...h.matchAll(/<li><h2>([^<]+)<\/h2>/g)].map(m => m[1]), ["Testville", "Sample City"]);
-  assert.equal([...h.matchAll(/<p class="region">/g)].length, 2);
+  assert.doesNotMatch(h, /class="region"/, "no region line");
   assert.equal([...h.matchAll(/Main Attractions:/g)].length, 2);
   assert.equal([...h.matchAll(/>View<\/a>/g)].length, 1);
   assert.match(h, /<a class="button small" href="https:\/\/tourism\.example\.com\/testville" target="_blank" rel="noopener">View/);

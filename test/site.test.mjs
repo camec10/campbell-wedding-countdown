@@ -150,5 +150,16 @@ test("WS-LK-2: paragraphs and typed text use Cormorant Garamond; the admin pages
   assert.match(css, /--plain: Georgia/);
   assert.match(css, /input:not\(#_\), textarea:not\(#_\), select:not\(#_\) \{ font-family: var\(--body\)/);
   assert.match(css, /main:has\(\.admin-bar\)[^{]*\{[^}]*--body: var\(--plain\)/);
-  assert.match(css, /\.subtitle, \.region \{ font-style: italic/);
+  assert.match(css, /\.subtitle \{ font-style: italic/);
+});
+
+test("WS-LK-2: the Villa name and address, attire event titles (bold) and RSVP step headings are in Cinzel", () => {
+  const css = read("style.css");
+  assert.match(css, /\.cinzel-line \{ font-family: var\(--serif\)/);
+  assert.match(css, /\.attire-title \{ font: 700 [^;]*var\(--serif\)/);
+  assert.match(css, /\.step-title \{ font: 600 [^;]*var\(--serif\)/);
+  const r = readFileSync(new URL("../site/render.mjs", import.meta.url), "utf8");
+  assert.match(r, /class="strong cinzel-line"/);
+  assert.match(r, /class="section-title attire-title"/);
+  assert.match(readFileSync(new URL("../site/worker/rsvp-views.mjs", import.meta.url), "utf8"), /id="register-title" class="step-title"[\s\S]*id="find-title" class="step-title"/);
 });

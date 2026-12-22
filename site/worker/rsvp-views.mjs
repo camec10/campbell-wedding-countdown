@@ -10,12 +10,12 @@ const NOT_FOUND = "We could not find exactly one party for that. Try the party�
 export function lookupStep({ error = "", message = "" } = {}) {
   return `<h1 class="page-title">RSVP</h1>
 ${message ? `<p class="notice">${esc(message)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}<section class="rsvp-form" aria-labelledby="register-title">
-<h2 id="register-title">New here?</h2>
+<h2 id="register-title" class="step-title">New here?</h2>
 <p class="lead">Register your party: list everyone coming with you, add each person’s dietary needs and steak temperature, and give one email address for the party.</p>
 <p><a class="button" href="/api/rsvp/new">Register your party</a></p>
 </section>
 <form class="rsvp-form" method="post" action="/api/lookup" aria-labelledby="find-title">
-<h2 id="find-title">Already registered?</h2>
+<h2 id="find-title" class="step-title">Already registered?</h2>
 <p class="lead">Find your party again to see or change it</p>
 <p class="hint">Enter the full name of any guest in your party, or the party’s email address.</p>
 <p><label for="query">Guest name or party email</label><br>
