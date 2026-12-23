@@ -119,7 +119,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     const party = await loadParty(env.DB, String(body.id ?? ""));
     if (!party || !party.registered || (!env.RESEND_API_KEY && !deps.sendEmail)) return partiesScreen(env, { error: "That confirmation could not be sent.", status: 400 });
     const cfg = await loadWording(env.DB);
-    const mail = confirmationEmail({ guests: party.guests, wording: cfg.wording, ctx: await emailContext(env.DB, url.origin), isNew: false });
+    const mail = confirmationEmail({ guests: party.guests, attending: party.attending, wording: cfg.wording, ctx: await emailContext(env.DB, url.origin), isNew: false });
     const res = await deliver(env, deps, { kind: "party", partyId: party.id, to: party.email, ...mail, replyTo: cfg.replyTo, now, force: true });
     return redirect(`/api/admin/parties?done=${res === "sent" ? "resent" : "resend_failed"}`);
   }

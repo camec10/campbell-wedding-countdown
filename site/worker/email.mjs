@@ -82,8 +82,8 @@ export async function emailContext(db, origin = SITE_URL) {
 }
 
 // The confirmation to a party (WS-RS-13): { subject, text, html }. Guest text is plain text only; dietary notes are never copied in (WS-SC-3, WS-RS-15).
-export function confirmationEmail({ guests, wording, ctx, isNew }) {
-  const lines = guests.map(g => ({ name: emailName(g.name), steak: steakLabel(g.steak) || "no steak choice", note: Boolean(String(g.dietary ?? "").trim()) }));
+export function confirmationEmail({ guests, attending = "yes", wording, ctx, isNew }) {
+  const lines = guests.map(g => ({ name: emailName(g.name), steak: attending === "no" ? "not attending" : steakLabel(g.steak) || "no steak choice", note: Boolean(String(g.dietary ?? "").trim()) }));
   const intro = fill(wording.intro, ctx), closing = fill(wording.closing, ctx), signoff = fill(wording.signoff, ctx);
   const footer = "You are getting this because this address was used to register a party on our wedding website. If that was not you, you can ignore this email.";
   const contact = ctx.contactLines.map(l => oneLine(l));
@@ -107,14 +107,16 @@ export function describeChange(before, after) {
   const kept = new Set(after.guests.filter(g => g.id !== null).map(g => g.id));
   for (const g of after.guests) {
     const o = g.id === null ? null : old.get(g.id);
-    if (!o) out.push(`Added ${emailName(g.name)} (${steakLabel(g.steak)})`);
+    if (!o) out.push(`Added ${emailName(g.name)} (${after.attending === "no" ? "not attending" : steakLabel(g.steak)})`);
     else {
       if (o.name !== g.name) out.push(`Renamed ${emailName(o.name)} to ${emailName(g.name)}`);
-      if (o.steak !== g.steak) out.push(`${emailName(g.name)}: steak ${steakLabel(o.steak) || "none"} → ${steakLabel(g.steak)}`);
+      if (after.attending !== "no" && o.steak !== g.steak) out.push(`${emailName(g.name)}: steak ${steakLabel(o.steak) || "none"} → ${steakLabel(g.steak)}`);
       if ((o.dietary ?? "") !== g.dietary) out.push(`${emailName(g.name)}: dietary note changed`);
     }
   }
   for (const g of before.guests) if (!kept.has(Number(g.id))) out.push(`Removed ${emailName(g.name)}`);
+  if ((before.attending ?? "yes") !== (after.attending ?? "yes")) out.push(after.attending === "no" ? "Party is now not attending" : "Party is now attending");
+  if ((before.shuttle ?? "") !== (after.shuttle ?? "")) out.push(`Group shuttle: ${after.shuttle || "not asked"}`);
   if (normalizeEmail(before.email) !== normalizeEmail(after.email)) out.push("Party email changed");
   return out;
 }
@@ -190,7 +192,7 @@ export async function notifySave(env, deps, { origin, partyId, before, after, no
     const cfg = await loadWording(env.DB);
     const ctx = await emailContext(env.DB, origin);
     const replyTo = cfg.replyTo;
-    const mail = confirmationEmail({ guests: after.guests, wording: cfg.wording, ctx, isNew });
+    const mail = confirmationEmail({ guests: after.guests, attending: after.attending, wording: cfg.wording, ctx, isNew });
     await deliver(env, deps, { kind: "party", partyId, to: after.email, ...mail, replyTo, now });
     // A burst of changes by one party sends the couple one notice in 10 minutes (WS-RS-10).
     if (cfg.notify.length && await countSince(env.DB, now - LIMITS.coupleBurstSeconds, { partyId, kind: "couple" })) {
