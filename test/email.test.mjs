@@ -280,9 +280,9 @@ test("WS-RS-13/WS-RS-10: the HTML emails show words that link, the plain text ke
     const m = confirmationEmail({ guests, attending, wording: DEFAULT_WORDING, ctx, isNew: true });
     assert.match(m.html, /<a href="https:\/\/wedding\.test\/rsvp"[^>]*>our RSVP page<\/a>/);
     assert.ok(!/>\s*https:\/\/wedding\.test\/rsvp/.test(m.html), "no bare address shown");
-    assert.ok(m.text.includes("https://wedding.test/rsvp"));
+    assert.match(m.text, /at https:\/\/wedding\.test\/rsvp\./);
   }
   const c = coupleEmail({ guests, changes: [], isNew: true, adminUrl: "https://wedding.test/a", attending: "yes" });
   assert.match(c.html, /<a href="https:\/\/wedding\.test\/a">open the Parties page<\/a>/);
-  assert.ok(c.text.includes("https://wedding.test/a"));
+  assert.match(c.text, /^See every response: https:\/\/wedding\.test\/a$/m);
 });
