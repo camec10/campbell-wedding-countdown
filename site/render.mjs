@@ -49,7 +49,7 @@ ${d.items.map(e => `<article class="event">
 export function accommodation(c) {
   if (!c.ACCOMMODATION.length) return `<h1 class="page-title">Guest Accommodation</h1>\n<p class="coming">Details about where we’ll stay are coming soon.</p>`;
   return `<h1 class="page-title">Guest Accommodation</h1>\n${c.ACCOMMODATION.map(b => `<section class="block">
-<h2 class="section-title">${esc(b.heading)}</h2>
+<h2 class="section-title villa-title">${esc(b.heading)}</h2>
 ${marker(`accommodation:${b.id || slug(b.name)}`)}
 <p class="strong cinzel-line">${esc(b.name)}</p>${b.address ? `\n<p class="cinzel-line">${esc(b.address)}</p>` : ""}${b.text ? `\n<p>${rich(b.text)}</p>` : ""}${b.url ? `\n<p><a class="button" href="${esc(b.url)}" target="_blank" rel="noopener">View</a></p>` : ""}
 </section>`).join("\n")}`;
