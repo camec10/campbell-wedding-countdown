@@ -4,7 +4,7 @@
 // Feature files: assets/, site/ (the Wedding Website, not a widget), any folder on the spec's approved
 //   widget list (at base or head), and any widget.js or widget.json anywhere. A feature PR may also
 //   change the spec rows and tests it deliberately alters.
-// Validator-side files: the validator (.claude/agents/), everything in .github/ (workflows,
+// Validator-side files: the validator (.claude/agents/), the repo skills (.claude/skills/), everything in .github/ (workflows,
 //   CODEOWNERS, this script), package.json, and the spec's approved widget list.
 // A validator PR therefore cannot touch site/ or the widgets, and a feature PR cannot touch the judge.
 // Neither: CHANGELOG.md, changelog/, the rest of the spec, README.md and CLAUDE.md, so a changelog/ entry may be
@@ -18,7 +18,7 @@ export const isFeatureFile = (f, widgetFolders = []) =>
   /(^|\/)widget\.(js|json)$/.test(f) ||
   widgetFolders.some(d => f.startsWith(`${d}/`));
 export const isRuleFile = f =>
-  f.startsWith(".claude/agents/") || f.startsWith(".github/") || f === "package.json";
+  f.startsWith(".claude/agents/") || f.startsWith(".claude/skills/") || f.startsWith(".github/") || f === "package.json";
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) main();
 

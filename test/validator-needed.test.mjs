@@ -73,3 +73,8 @@ test("builder renders every real entry file (CHANGELOG.md itself is rebuilt afte
     assert.ok(out.includes(title), `${f} missing from the built log`);
   }
 });
+test("skip: a change to a repo skill is a validator PR", () => {
+  const r = decide([".claude/skills/run-spec-validator/SKILL.md", "changelog/2026-12-23-x.md"], reader(A, A));
+  assert.equal(r.run, false);
+  assert.match(r.reason, /validator pull request/);
+});
