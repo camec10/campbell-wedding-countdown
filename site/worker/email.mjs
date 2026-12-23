@@ -15,8 +15,6 @@ export const SUBJECTS = {
   new: `Your RSVP for ${SITE_TITLE}`,
   changed: "Your RSVP has been updated",
   test: "Test: your RSVP confirmation",
-  couple_new: "RSVP: a party signed up",
-  couple_changed: "RSVP: a party changed its answers",
 };
 
 // Limits (WS-RS-15), well inside Resend's free plan of 100 a day and 3,000 a month (WS-INV-7).
@@ -31,6 +29,19 @@ export const DEFAULT_WORDING = {
   signoff: `With love,\n${HOME.names.join(" & ")}`,
 };
 export const NOTIFY_MAX = 4;
+
+// A party that is not attending (WS-RS-13): the same wording with “registering” turned into “responding” and no “so happy you are coming”.
+// The standard wording gets a purpose-written decline version; wording Jenna has changed in the admin is kept and only has those two phrases adjusted.
+export const DECLINE_WORDING = {
+  intro: `Thank you for responding to our wedding celebration in ${CELEBRATION.place}, ${CELEBRATION.dates}. Here is what we have for you:`,
+  closing: "You can look at your answer or change it until {{deadline}} at {{link}}.",
+};
+export function declineWording(w) {
+  const adjust = (v) => v.replace(/Thank you for registering/g, "Thank you for responding").replace(/[ \t]*We are so happy you are coming\.?/g, "").trim();
+  return { ...w,
+    intro: w.intro === DEFAULT_WORDING.intro ? DECLINE_WORDING.intro : adjust(w.intro),
+    closing: w.closing === DEFAULT_WORDING.closing ? DECLINE_WORDING.closing : adjust(w.closing) };
+}
 
 // One clean line: control characters (including line breaks) removed, spaces squeezed, limited in length (WS-SC-6).
 export const oneLine = (s, max = 200) => [...String(s ?? "").replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, " ").replace(/\s+/gu, " ").trim()].slice(0, max).join("");
@@ -83,13 +94,16 @@ export async function emailContext(db, origin = SITE_URL) {
 
 // The confirmation to a party (WS-RS-13): { subject, text, html }. Guest text is plain text only; dietary notes are never copied in (WS-SC-3, WS-RS-15).
 export function confirmationEmail({ guests, attending = "yes", wording, ctx, isNew }) {
-  const lines = guests.map(g => ({ name: emailName(g.name), steak: attending === "no" ? "not attending" : steakLabel(g.steak) || "no steak choice", note: Boolean(String(g.dietary ?? "").trim()) }));
+  if (attending === "no") wording = declineWording(wording);
+  const lines = guests.map(g => ({ name: emailName(g.name), steak: attending === "no" ? "Not Attending" : steakLabel(g.steak) || "no steak choice", note: Boolean(String(g.dietary ?? "").trim()) }));
   const intro = fill(wording.intro, ctx), closing = fill(wording.closing, ctx), signoff = fill(wording.signoff, ctx);
   const footer = "You are getting this because this address was used to register a party on our wedding website. If that was not you, you can ignore this email.";
   const contact = ctx.contactLines.map(l => oneLine(l));
   const text = [intro, "", ...lines.map(l => `• ${l.name}: ${l.steak}${l.note ? " (dietary note saved)" : ""}`), "", closing, "", signoff, "", "—", footer, ...contact].join("\n");
   const e = esc;
-  const p = s => s.split(/\n{2,}/).map(x => `<p style="margin:0 0 16px">${e(x).replace(/\n/g, "<br>")}</p>`).join("");
+  // In the HTML the RSVP address becomes a link with words; the plain text keeps the address itself.
+  const linkTag = `<a href="${e(ctx.link)}" style="color:#3E3E3E">our RSVP page</a>`;
+  const p = s => s.split(/\n{2,}/).map(x => `<p style="margin:0 0 16px">${e(x).replace(/\n/g, "<br>").split(e(ctx.link)).join(linkTag)}</p>`).join("");
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#ffffff"><div style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#3E3E3E">
 <p style="margin:0 0 24px;text-align:center;font-size:30px;line-height:1.2;font-style:italic">${e(SITE_TITLE)}</p>
 ${p(intro)}
@@ -121,13 +135,20 @@ export function describeChange(before, after) {
   return out;
 }
 
-// The notice to the couple (WS-RS-10): fixed subject, the guests' names, what changed, and the admin link. Never a dietary note or a guest email.
-export function coupleEmail({ guests, changes, isNew, adminUrl }) {
+// A list of names as one phrase: "A", "A and B", "A, B and C".
+const nameList = names => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+// The notice to the couple (WS-RS-10): a subject and opening line with the guests' names and whether the party accepted or declined, what changed, and the admin link.
+// Never a dietary note or a guest email. The names in the subject are cleaned like any header value (WS-SC-6).
+export function coupleEmail({ guests, changes, isNew, adminUrl, attending = "yes" }) {
   const names = guests.map(g => emailName(g.name));
-  const text = [isNew ? `A party of ${names.length} signed up:` : "A party changed its answers:", ...names.map(n => `• ${n}`),
+  const answer = attending === "no" ? "declined" : "accepted";
+  const who = nameList(names);
+  const text = [`${who} ${answer}.`, isNew ? `A party of ${names.length} signed up:` : "A party changed its answers:", ...names.map(n => `• ${n}`),
     ...(isNew ? [] : ["", "What changed:", ...changes.map(c => `• ${c}`)]), "", `See every response: ${adminUrl}`].join("\n");
-  const html = `<!doctype html><html lang="en"><body style="font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#3E3E3E;max-width:560px;margin:0 auto;padding:24px 20px;overflow-wrap:anywhere">${text.split("\n\n").map(b => `<p>${esc(b).replace(/\n/g, "<br>")}</p>`).join("")}</body></html>`.replace(esc(adminUrl), `<a href="${esc(adminUrl)}">${esc(adminUrl)}</a>`);
-  return { subject: isNew ? SUBJECTS.couple_new : SUBJECTS.couple_changed, text, html };
+  const html = `<!doctype html><html lang="en"><body style="font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#3E3E3E;max-width:560px;margin:0 auto;padding:24px 20px;overflow-wrap:anywhere">${text.split("\n\n").map(b => `<p>${esc(b).replace(/\n/g, "<br>")}</p>`).join("")}</body></html>`.replace(esc(adminUrl), `<a href="${esc(adminUrl)}">open the Parties page</a>`);
+  const subject = oneLine(`${isNew ? "RSVP" : "RSVP changed"}: ${who} ${answer}`, 150);
+  return { subject, text, html };
 }
 
 // A salted hash of an address, so the log can count per address without keeping it.
@@ -200,7 +221,7 @@ export async function notifySave(env, deps, { origin, partyId, before, after, no
       return;
     }
     for (const to of cfg.notify) {
-      const note = coupleEmail({ guests: after.guests, changes, isNew, adminUrl: `${origin}/api/admin/parties` });
+      const note = coupleEmail({ guests: after.guests, attending: after.attending, changes, isNew, adminUrl: `${origin}/api/admin/parties` });
       await deliver(env, deps, { kind: "couple", partyId, to, ...note, now });
     }
   } catch { /* the sign-up is saved already; the admin screen shows what was or was not sent */ }
