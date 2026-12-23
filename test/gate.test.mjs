@@ -250,17 +250,12 @@ test("WS-INV-8, WS-GT-1: the front address shows the passcode page itself, and o
   assert.equal(sitemap.status, 200, "the sitemap is open without the passcode");
 });
 
-test("WS-GT-9: the sign-out page is open, one POST from the site clears both cookies, and nothing else changes", async () => {
+test("WS-GT-9: one POST from the site clears both cookies and nothing else changes; there is no guest sign-out page", async () => {
   const s = await setup();
   const guest = s.cookieOf(await s.unlock());
-  const page = await s.call("/sign-out", { cookie: guest });
-  assert.equal(page.status, 200);
-  const html = await page.text();
-  assert.match(html, /action="\/api\/sign-out"/);
-  assert.match(html, /href="\/cdn-cgi\/access\/logout"/);
-  assert.match(page.headers.get("x-robots-tag"), /noindex/);
-  assert.equal((await s.call("/sign-out")).status, 200, "open without the passcode");
-  assert.equal((await s.call("/sign-out", { method: "POST", data: {} })).status, 405);
+  const gone = await s.call("/sign-out");
+  assert.equal(gone.status, 303, "no guest sign-out page: an address like any other");
+  assert.match(gone.headers.get("location"), /^\/unlock\?next=/);
   assert.equal((await s.call("/api/sign-out")).status, 405, "a link or preload cannot sign anyone out");
   const foreign = await s.call("/api/sign-out", { method: "POST", data: {}, headers: { origin: "https://evil.test" } });
   assert.equal(foreign.status, 403);
@@ -276,22 +271,16 @@ test("WS-GT-9: the sign-out page is open, one POST from the site clears both coo
   assert.equal((await s.call("/schedule", { cookie: guest })).status, 200, "the passcode is untouched, so the same passcode still works");
 });
 
-test("WS-GT-9: the admin bar ends with a Sign out link to the sign-out page", async () => {
+test("WS-GT-9: the admin bar ends with a Sign out tab, and its screen keeps all the tabs", async () => {
   const s = await setup();
   const html = await (await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).text();
-  assert.match(html, /<a href="\/sign-out">Sign out<\/a><\/nav>/);
-});
-
-test("WS-GT-9: the sign-out page has the normal header and menu for a signed-in guest, and no menu for anyone else", async () => {
-  const s = await setup();
-  const guest = s.cookieOf(await s.unlock());
-  const inHtml = await (await s.call("/sign-out", { cookie: guest })).text();
-  assert.match(inHtml, /id="site-nav"/, "the menu");
-  assert.match(inHtml, /class="menu-button"/);
-  assert.match(inHtml, /href="\/api\/admin\/parties"/, "back to the admin");
-  assert.match(inHtml, /action="\/api\/sign-out"/);
-  const outHtml = await (await s.call("/sign-out")).text();
-  assert.doesNotMatch(outHtml, /id="site-nav"/, "no menu when signed out");
-  assert.match(outHtml, /href="\/api\/admin\/parties"/);
-  assert.match(outHtml, /action="\/api\/sign-out"/);
+  assert.match(html, /<a href="\/api\/admin\/sign-out">Sign out<\/a><\/nav>/);
+  const so = await s.call("/api/admin/sign-out", { headers: { "cf-access-jwt-assertion": s.token } });
+  assert.equal(so.status, 200);
+  const soHtml = await so.text();
+  assert.match(soHtml, /<a href="\/api\/admin\/sign-out" aria-current="page">Sign out<\/a>/);
+  for (const t of ["Parties", "Site details", "Photos", "Emails", "Settings", "Passcode"]) assert.match(soHtml, new RegExp(`>${t}</a>`), t);
+  assert.match(soHtml, /href="\/cdn-cgi\/access\/logout"/);
+  assert.match(soHtml, /action="\/api\/sign-out"/);
+  assert.equal((await s.call("/api/admin/sign-out")).status, 401, "behind the Access check");
 });

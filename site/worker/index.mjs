@@ -13,7 +13,7 @@ import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.m
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
 import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext, clearedGuestCookie } from "./gate.mjs";
-import { unlockPage, signOutPage, WRONG, slowDown } from "./gate-views.mjs";
+import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
 // A JSON response with the security headers.
 const json = jsonResponse;
@@ -211,14 +211,6 @@ async function routeSite(request, env, now, deps) {
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
     if (!fromSite(request) || bodyKind(request) === null) return json({ error: "forbidden" }, 403);
     return unlockRoute(request, env, now);
-  }
-  if (path === "/sign-out") {   // WS-GT-9: open to everyone, so a signed-out visitor sees it too
-    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
-    // A signed-in guest gets the normal header (crest and menu); anyone else the crest without the menu, since every link would lead to the passcode page.
-    const gate = await loadGate(env.DB);
-    if (gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now))
-      return new Response(layout({ title: "Sign out", body: signOutPage() }), { status: 200, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
-    return gatePage(signOutPage({ crest: await crestAlt(env.DB) }), 200, { "cache-control": "no-store" });
   }
   if (path === "/api/sign-out") {
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
