@@ -180,6 +180,7 @@ test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weig
 });
 
 test("WS-PG-3: each day and its events sit inside a thin gold frame, with space between days", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(view.schedule(SAMPLE), /<section class="day"><h2 class="day-title">/);
   assert.match(css, /\.day \{[^}]*border: 1px solid var\(--gold\)[^}]*margin: 32px 0/);
 });
