@@ -85,7 +85,7 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Guests attending<\/dt><dd>3<\/dd>/);
   assert.match(html, /<dt>Want the shuttle<\/dt><dd>2<\/dd>/, "the two guests of the party that said yes");
   assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>0<\/dd>/, "a party with no shuttle answer is not counted as no");
-  assert.match(html, /Group shuttle: yes/);
+  assert.match(html, /<td data-label="Shuttle">Yes<\/td>/, "the shuttle answer has its own column");
   s.db.sql.exec("UPDATE parties SET shuttle = 'no' WHERE id = 'p2'");
   html = await (await s.call("/api/admin/parties")).text();
   assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>1<\/dd>/, "the guest of the party that said no");
@@ -107,11 +107,11 @@ test("WS-AD-3: totals, steak counts, per-guest steak and dietary notes, email an
   assert.match(html, /<dt>Well done<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>I won&#39;t be having steak<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>With dietary notes<\/dt><dd>1<\/dd>/);
-  assert.match(html, /Ana Test: Rare · =HYPERLINK\(&quot;x&quot;\) no nuts/);
-  assert.match(html, /&lt;i&gt;Ben&lt;\/i&gt; Test: I won&#39;t be having steak/);
+  assert.match(html, /<span class="g-name">Ana Test<\/span><span class="g-steak">Rare<\/span><span class="g-diet">=HYPERLINK\(&quot;x&quot;\) no nuts<\/span>/, "each guest is on a line of their own");
+  assert.match(html, /&lt;i&gt;Ben&lt;\/i&gt; Test<\/span><span class="g-steak">I won&#39;t be having steak/);
   assert.ok(!html.includes("<i>Ben"));
-  assert.match(html, /<td>ana@example\.com<\/td>/);
-  assert.match(html, /Dan Old<br><span class="hint">Has not signed up/);
+  assert.match(html, /<td data-label="Email">ana@example\.com<\/td>/);
+  assert.match(html, /Dan Old<\/span><\/li><\/ul><span class="hint">Has not signed up/);
   assert.match(html, /1 row is from the earlier guest list/);
   assert.doesNotMatch(html, /No reply|nudge|Copy names/i, "no-reply tracking is gone");
   const o = await loadOverview(s.db);

@@ -146,6 +146,11 @@ fieldset.choice.needs-answer { border-left: 3px solid var(--error); padding-left
 .link-button.danger { color: var(--error); }
 .admin-table { border-collapse: collapse; margin: 0 auto 20px; text-align: left; }
 .admin-table th, .admin-table td { border: 1px solid var(--ink); padding: 6px 10px; vertical-align: top; }
+.guest-lines { list-style: none; margin: 0; padding: 0; }
+.guest-lines li { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.guest-lines .g-name { font-weight: 700; flex: 1 1 9em; }
+.guest-lines .g-steak { flex: 0 1 auto; }
+.guest-lines .g-diet { flex: 1 0 100%; font-size: .9em; }
 .admin-table .row-error td { color: var(--error); font-weight: 700; }
 .totals { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin: 0 0 16px; }
 .totals div { text-align: center; }
@@ -331,3 +336,13 @@ input:not(#_), textarea:not(#_), select:not(#_) { font-family: var(--body); }
 main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --serif: var(--plain); --sans: var(--plain); --body: var(--plain); font-family: var(--plain); font-size: 16px; }
 .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
 details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Phones: each party is a stacked card, so the Parties table never scrolls sideways (WS-AD-2). */
+@media (max-width: 760px) {
+  .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; box-sizing: border-box; }
+  .admin-table thead { position: absolute; left: -9999px; }
+  .admin-table tr { border: 1px solid var(--ink); margin-bottom: 14px; }
+  .admin-table td { border: 0; border-bottom: 1px solid var(--ink); overflow-wrap: anywhere; }
+  .admin-table td:empty { display: none; }
+  .admin-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+}

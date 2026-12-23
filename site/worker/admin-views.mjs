@@ -29,14 +29,19 @@ export function partiesPage({ overview, notice = "", error = "" }) {
   const { parties, totals: t } = overview;
   const rows = parties.map(p => {
     const open = p.reopenedUntil ? `<br><span class="hint">Reopened until ${esc(whenLabel(p.reopenedUntil))}</span>` : "";
-    const who = p.registered
-      ? (p.attending === "no" ? `<strong>Not attending</strong><br>` : "") + p.guests.map(g => `${esc(g.name)}: ${p.attending === "no" ? "" : esc(steakLabel(g.steak) || "no steak choice")}${g.dietary ? ` · ${esc(g.dietary)}` : ""}`).join("<br>") + (p.shuttle ? `<br>Group shuttle: ${esc(shuttleLabel(p.shuttle).toLowerCase())}` : "")
-      : `${p.guests.map(g => esc(g.name)).join("<br>")}<br><span class="hint">Has not signed up (from the earlier guest list)</span>`;
+    const line = g => `<li><span class="g-name">${esc(g.name)}</span>${p.attending === "no" ? "" : `<span class="g-steak">${esc(steakLabel(g.steak) || "no steak choice")}</span>`}${g.dietary ? `<span class="g-diet">${esc(g.dietary)}</span>` : ""}</li>`;
+    const guests = p.registered
+      ? `<ul class="guest-lines">${p.guests.map(line).join("")}</ul>`
+      : `<ul class="guest-lines">${p.guests.map(g => `<li><span class="g-name">${esc(g.name)}</span></li>`).join("")}</ul><span class="hint">Has not signed up (from the earlier guest list)</span>`;
+    const attend = !p.registered ? "" : p.attending === "no" ? "<strong>Not attending</strong>" : "Attending";
+    const shuttle = p.registered && p.attending !== "no" ? esc(shuttleLabel(p.shuttle)) : "";
     return `<tr>
-<td>${who}${open}</td>
-<td>${esc(p.email)}${mailLine(p)}</td>
-<td>${p.registered ? esc(whenLabel(p.updatedAt)) : ""}</td>
-<td><form method="post" action="/api/admin/parties/reopen" class="reopen-form">
+<td data-label="Guests">${guests}${open}</td>
+<td data-label="Attending">${attend}</td>
+<td data-label="Shuttle">${shuttle}</td>
+<td data-label="Email">${esc(p.email)}${mailLine(p)}</td>
+<td data-label="Last change">${p.registered ? esc(whenLabel(p.updatedAt)) : ""}</td>
+<td data-label="Actions"><form method="post" action="/api/admin/parties/reopen" class="reopen-form">
 <input type="hidden" name="id" value="${esc(p.id)}">
 <label>Days <input name="days" type="number" min="0" max="${MAX_REOPEN_DAYS}" value="7" required></label>
 <button class="button small" type="submit">Reopen</button></form>
@@ -55,8 +60,8 @@ ${t.steak.map(s => `<div><dt>${esc(s.label)}</dt><dd>${s.count}</dd></div>`).joi
 </dl>
 <p class="hint">Reopen lets one party sign up or edit after the deadline for that many days; 0 closes it again.${t.notSignedUp ? ` ${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.` : ""}</p>
 <p class="admin-links"><a href="/api/admin/parties.csv">Download CSV</a></p>
-<table class="admin-table"><thead><tr><th>Party</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
-${rows || '<tr><td colspan="4">Nobody has signed up yet.</td></tr>'}
+<table class="admin-table"><thead><tr><th>Guests</th><th>Attending</th><th>Shuttle</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
+${rows || '<tr><td colspan="6">Nobody has signed up yet.</td></tr>'}
 </tbody></table>`;
 }
 
