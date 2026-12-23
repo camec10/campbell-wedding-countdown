@@ -11,7 +11,7 @@ export function lookupStep({ error = "", message = "" } = {}) {
   return `<h1 class="page-title">RSVP</h1>
 ${message ? `<p class="notice">${esc(message)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}<section class="rsvp-form" aria-labelledby="register-title">
 <h2 id="register-title" class="step-title">New here?</h2>
-<p class="lead">Register your party: list everyone in your party, say whether the party is attending, and if it is, add each guest’s steak temperature and dietary needs, and tell us about the shuttle, and give one email address for the party.</p>
+<p class="lead">Register your party: list everyone in your party, say whether the party is attending and, if it is, whether you would like the group shuttle and each guest’s steak temperature and dietary needs. Give one email address for the party.</p>
 <p><a class="button" href="/api/rsvp/new">Register your party</a></p>
 </section>
 <form class="rsvp-form" method="post" action="/api/lookup" aria-labelledby="find-title">
