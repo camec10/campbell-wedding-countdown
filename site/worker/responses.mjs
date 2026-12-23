@@ -2,6 +2,7 @@
 import { DEFAULT_DEADLINE, validDate } from "./deadline.mjs";
 import { STEAK_OPTIONS, steakLabel, shuttleLabel } from "./rsvp.mjs";
 import { lastConfirmations } from "./email.mjs";
+import { buildXlsx } from "./xlsx.mjs";
 
 export const MAX_REOPEN_DAYS = 60;
 export const CONTACT_MAX_LINES = 5;
@@ -35,24 +36,17 @@ export async function loadOverview(db) {
     withDietary: guests.filter(g => g.dietary).length } };
 }
 
-// The signed-up parties as CSV (WS-SC-3 formula guard): one row per guest.
-export function partiesCsv(parties) {
-  const head = csvLine(["Party", "Guest", "Attending", "Group shuttle July 12", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"]);
+// The signed-up parties as table rows (header first), one row per guest, for the Excel download (WS-AD-3).
+export function partiesRows(parties) {
+  const head = ["Party", "Guest", "Attending", "Group shuttle July 12", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"];
   const iso = t => t ? new Date(t * 1000).toISOString() : "";
-  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name, p.attending === "no" ? "No" : "Yes", p.attending === "yes" ? shuttleLabel(p.shuttle) : "", steakLabel(g.steak), g.dietary, p.email,
-    iso(p.registeredAt), iso(p.updatedAt), iso(p.reopenedUntil)])));
-  return [head, ...rows].join("\r\n") + "\r\n";
+  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => [i + 1, g.name, p.attending === "no" ? "No" : "Yes", p.attending === "yes" ? shuttleLabel(p.shuttle) : "", steakLabel(g.steak), g.dietary, p.email,
+    iso(p.registeredAt), iso(p.updatedAt), iso(p.reopenedUntil)]));
+  return [head, ...rows];
 }
 
-// ---- CSV export (WS-SC-3): a cell that starts with = + - @ gets a leading ' so a spreadsheet never runs it. ----
-// Guards one CSV cell and quotes it when needed.
-export function csvCell(value) {
-  let s = String(value ?? "");
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-// Joins cells into one CSV line.
-export const csvLine = cells => cells.map(csvCell).join(",");
+// The signed-up parties as an Excel file (WS-SC-3: every guest text is stored as a text cell, so a spreadsheet never runs it as a formula).
+export const partiesXlsx = parties => buildXlsx(partiesRows(parties), { sheet: "Parties", widths: [7, 26, 11, 22, 18, 30, 28, 22, 22, 22] });
 
 // Deletes a party with its guests and history, including any answers from the earlier guest list (they go with the party).
 export async function deleteParty(db, partyId) {
