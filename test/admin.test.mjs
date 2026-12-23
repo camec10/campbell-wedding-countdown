@@ -76,6 +76,24 @@ test("WS-SC-4: admin changes must come from the site as a form", async () => {
   assert.equal((await s.call("/api/admin/guests")).status, 404, "the old Guests screen is gone");
 });
 
+test("WS-AD-2: totals count attending and not attending parties, their guests, and the shuttle; each party row shows its answers", async () => {
+  const s = await setup();
+  s.db.sql.exec("UPDATE parties SET attending = 1, shuttle = 'yes' WHERE id = 'p1'");
+  let html = await (await s.call("/api/admin/parties")).text();
+  assert.match(html, /<dt>Parties attending<\/dt><dd>2<\/dd>/);
+  assert.match(html, /<dt>Parties not attending<\/dt><dd>0<\/dd>/);
+  assert.match(html, /<dt>Guests attending<\/dt><dd>3<\/dd>/);
+  assert.match(html, /<dt>Want the shuttle<\/dt><dd>2<\/dd>/, "the two guests of the party that said yes");
+  assert.match(html, /Group shuttle: yes/);
+  s.db.sql.exec("UPDATE parties SET attending = 0, shuttle = '' WHERE id = 'p2'");
+  html = await (await s.call("/api/admin/parties")).text();
+  assert.match(html, /<dt>Parties attending<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Parties not attending<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Guests attending<\/dt><dd>2<\/dd>/);
+  assert.match(html, /<strong>Not attending<\/strong>/);
+  assert.match(html, /<dt>Well done<\/dt><dd>0<\/dd>/, "a not-attending party is left out of the steak counts");
+});
+
 test("WS-AD-3: totals, steak counts, per-guest steak and dietary notes, email and last change; names are text", async () => {
   const s = await setup();
   const html = await (await s.call("/api/admin/parties")).text();
@@ -103,9 +121,9 @@ test("WS-AD-3/WS-SC-3: CSV download has a row per guest and guards formulas", as
   assert.match(res.headers.get("content-type"), /text\/csv/);
   assert.match(res.headers.get("content-disposition"), /attachment/);
   const lines = (await res.text()).trim().split("\r\n");
-  assert.equal(lines[0], "Party,Guest,Steak temperature,Dietary restrictions,Party email,Signed up (UTC),Last change (UTC),Reopened until (UTC)");
+  assert.equal(lines[0], "Party,Guest,Attending,Group shuttle July 12,Steak temperature,Dietary restrictions,Party email,Signed up (UTC),Last change (UTC),Reopened until (UTC)");
   assert.equal(lines.length, 4, "header and three guests; the earlier guest-list row is left out");
-  assert.match(lines[1], /^1,Ana Test,Rare,"'=HYPERLINK\(""x""\) no nuts",ana@example\.com,/);
+  assert.match(lines[1], /^1,Ana Test,Yes,,Rare,"'=HYPERLINK\(""x""\) no nuts",ana@example\.com,/);
   assert.equal(csvCell("@x"), "'@x");
   assert.equal(csvCell("-1"), "'-1");
   assert.equal(csvCell('a,"b"'), '"a,""b"""');

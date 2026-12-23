@@ -6,6 +6,8 @@ export const MAX_GUESTS = 10;
 export const MAX_EMAIL = 200;
 export const DIETARY_MAX = 300;
 export const STEAK_OPTIONS = [["rare", "Rare"], ["medium-rare", "Medium rare"], ["medium", "Medium"], ["medium-well", "Medium well"], ["well-done", "Well done"], ["none", "I won't be having steak"]];
+export const SHUTTLE_DATE = "July 12";
+export const shuttleLabel = v => v === "yes" ? "Yes" : v === "no" ? "No" : "";
 export const steakLabel = v => STEAK_OPTIONS.find(([k]) => k === v)?.[1] ?? "";
 
 // A fresh opaque party id (32 hex characters).
@@ -21,10 +23,10 @@ const oneLine = s => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").repl
 
 // Loads a party with its guests, or null if it does not exist.
 export async function loadParty(db, partyId) {
-  const { results: p } = await db.prepare("SELECT id, email, registered_at, reopened_until FROM parties WHERE id = ?1").bind(partyId).all();
+  const { results: p } = await db.prepare("SELECT id, email, registered_at, reopened_until, shuttle, CASE attending WHEN 0 THEN 'no' ELSE 'yes' END AS attending FROM parties WHERE id = ?1").bind(partyId).all();
   if (!p.length) return null;
   const { results: guests } = await db.prepare("SELECT id, name, dietary, steak_temp AS steak FROM guests WHERE party_id = ?1 ORDER BY position, id").bind(partyId).all();
-  return { id: p[0].id, email: p[0].email, registered: p[0].registered_at > 0, reopenedUntil: p[0].reopened_until, guests };
+  return { id: p[0].id, email: p[0].email, registered: p[0].registered_at > 0, reopenedUntil: p[0].reopened_until, shuttle: p[0].shuttle, attending: p[0].attending, guests };
 }
 
 // The RSVP deadline date from the settings table, or the default if none is set.
@@ -46,19 +48,19 @@ export async function openStatus(db, party, now) {
   return { open, closedOn: deadlineLabel(deadline), deadline, contactLines: open ? [] : await contactLinesSetting(db) };
 }
 
-// Reads a submission from a form body or JSON into { email, guests: [{ id, name, dietary, steak }], action }.
-// A form has fields count, email, and per guest n/d/s/i plus i for an existing guest's id; the buttons add or remove a row.
+// Reads a submission from a form body or JSON into { email, attending, shuttle, guests: [{ id, name, dietary, steak }], action }.
+// A form has fields count, email, and per guest n/s/d plus i for an existing guest's id, and one attending and one shuttle field for the party; the buttons add or remove a row.
 export function readSubmission(body, kind) {
   if (kind === "json") {
     const list = Array.isArray(body.guests) ? body.guests.slice(0, MAX_GUESTS + 1) : [];
-    return { email: body.email, action: "", guests: list.map(g => ({ id: g?.id, name: g?.name, dietary: g?.dietary, steak: g?.steak })) };
+    return { email: body.email, attending: body.attending, shuttle: body.shuttle, action: "", guests: list.map(g => ({ id: g?.id, name: g?.name, dietary: g?.dietary, steak: g?.steak })) };
   }
   const count = Math.min(MAX_GUESTS + 1, Math.max(0, parseInt(body.count, 10) || 0));
   let guests = Array.from({ length: count }, (_, i) => ({ id: body[`i${i}`], name: body[`n${i}`], dietary: body[`d${i}`], steak: body[`s${i}`] }));
   let action = "";
   if (body.remove !== undefined && /^\d+$/.test(body.remove)) { guests = guests.filter((_, i) => i !== Number(body.remove)); action = "remove"; }
   else if (body.add !== undefined) { guests.push({ id: "", name: "", dietary: "", steak: "" }); action = "add"; }
-  return { email: body.email, guests, action };
+  return { email: body.email, attending: body.attending, shuttle: body.shuttle, guests, action };
 }
 
 // Checks a submission. `party` is the party being edited, or null for a new sign-up. Returns { email, guests } cleaned, or { error }.
@@ -66,30 +68,39 @@ export function checkSubmission(sub, party) {
   const guests = [];
   if (!sub.guests.length) return { error: "Please add at least one guest." };
   if (sub.guests.length > MAX_GUESTS) return { error: `A party can have at most ${MAX_GUESTS} guests. For a bigger group, please contact us.` };
+  if (sub.attending !== "yes" && sub.attending !== "no") return { error: "Please say whether your party is attending." };
+  const attending = sub.attending === "yes";
   const known = new Set((party?.guests ?? []).map(g => String(g.id)));
   const used = new Set();
   for (const g of sub.guests) {
     const name = oneLine(g.name);
     if (!name) return { error: "Please enter a name for every guest." };
     if ([...name].length > MAX_NAME_LENGTH) return { error: `Please keep each name to ${MAX_NAME_LENGTH} characters.` };
-    if (g.steak === undefined || g.steak === null || g.steak === "") return { error: `Please choose a steak temperature for ${name}, or “I won't be having steak”.` };
-    if (!STEAK_OPTIONS.some(([k]) => k === g.steak)) return { error: "Please choose one of the steak temperatures listed." };
-    if (g.dietary !== undefined && g.dietary !== null && typeof g.dietary !== "string") return { error: "That dietary note could not be read." };
-    const dietary = String(g.dietary ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
-    if ([...dietary].length > DIETARY_MAX) return { error: `Please keep each dietary note to ${DIETARY_MAX} characters.` };
     let id = null;
     if (g.id !== undefined && g.id !== null && g.id !== "") {
       id = String(g.id);
       if (!known.has(id) || used.has(id)) return { error: "Something went wrong with that guest list. Please try again." };
       used.add(id);
     }
+    if (!attending) { // a party that is not attending is asked no follow-up questions, and anything sent for them is dropped
+      guests.push({ id: id === null ? null : Number(id), name, dietary: "", steak: "" });
+      continue;
+    }
+    if (g.steak === undefined || g.steak === null || g.steak === "") return { error: `Please choose a steak temperature for ${name}, or “I won't be having steak”.` };
+    if (!STEAK_OPTIONS.some(([k]) => k === g.steak)) return { error: "Please choose one of the steak temperatures listed." };
+    if (g.dietary !== undefined && g.dietary !== null && typeof g.dietary !== "string") return { error: "That dietary note could not be read." };
+    const dietary = String(g.dietary ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+    if ([...dietary].length > DIETARY_MAX) return { error: `Please keep each dietary note to ${DIETARY_MAX} characters.` };
     guests.push({ id: id === null ? null : Number(id), name, dietary, steak: g.steak });
   }
+  // The shuttle is one answer for the party, asked only when the party is attending.
+  if (attending && sub.shuttle !== "yes" && sub.shuttle !== "no") return { error: `Please say whether your party would like the group shuttle to the villa on ${SHUTTLE_DATE}.` };
+  const shuttle = attending ? sub.shuttle : "";
   let email = typeof sub.email === "string" ? sub.email.trim() : "";
   if (!email && party?.email) email = party.email; // left blank when editing: keep the address on file
   if (!email) return { error: "Please enter an email address for the party." };
   if (!validEmail(email)) return { error: "Please enter a valid email address, like name@example.com." };
-  return { email, guests };
+  return { email, attending: attending ? "yes" : "no", shuttle, guests };
 }
 
 // Whether another party already uses this address (never says which).
@@ -99,13 +110,13 @@ export async function emailTaken(db, email, exceptPartyId = "") {
 }
 
 const historyRow = (db, partyId, data, now) => db.prepare("INSERT INTO party_history (party_id, at, snapshot) VALUES (?1, ?2, ?3)")
-  .bind(partyId, now, JSON.stringify({ email: data.email, guests: data.guests.map(g => ({ name: g.name, dietary: g.dietary, steak: g.steak })) }));
+  .bind(partyId, now, JSON.stringify({ email: data.email, attending: data.attending, shuttle: data.shuttle, guests: data.guests.map(g => ({ name: g.name, dietary: g.dietary, steak: g.steak })) }));
 
 // Creates a party and its guests in one batch; returns the new party id.
 export async function createParty(db, data, now) {
   const id = newId();
   await db.batch([
-    db.prepare("INSERT INTO parties (id, created_at, email, email_key, registered_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?2, ?2)").bind(id, now, data.email, normalizeEmail(data.email)),
+    db.prepare("INSERT INTO parties (id, created_at, email, email_key, registered_at, updated_at, shuttle, attending) VALUES (?1, ?2, ?3, ?4, ?2, ?2, ?5, ?6)").bind(id, now, data.email, normalizeEmail(data.email), data.shuttle, data.attending === "no" ? 0 : 1),
     ...data.guests.map((g, i) => db.prepare("INSERT INTO guests (party_id, name, name_key, position, dietary, steak_temp) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(id, g.name, normalizeName(g.name), i, g.dietary, g.steak)),
     historyRow(db, id, data, now),
   ]);
@@ -116,7 +127,7 @@ export async function createParty(db, data, now) {
 export async function saveParty(db, party, data, now) {
   const keep = new Set(data.guests.filter(g => g.id !== null).map(g => g.id));
   await db.batch([
-    db.prepare("UPDATE parties SET email = ?2, email_key = ?3, registered_at = CASE WHEN registered_at = 0 THEN ?4 ELSE registered_at END, updated_at = ?4 WHERE id = ?1").bind(party.id, data.email, normalizeEmail(data.email), now),
+    db.prepare("UPDATE parties SET email = ?2, email_key = ?3, registered_at = CASE WHEN registered_at = 0 THEN ?4 ELSE registered_at END, updated_at = ?4, shuttle = ?5, attending = ?6 WHERE id = ?1").bind(party.id, data.email, normalizeEmail(data.email), now, data.shuttle, data.attending === "no" ? 0 : 1),
     ...party.guests.filter(g => !keep.has(g.id)).map(g => db.prepare("DELETE FROM guests WHERE id = ?1 AND party_id = ?2").bind(g.id, party.id)),
     ...data.guests.map((g, i) => g.id === null
       ? db.prepare("INSERT INTO guests (party_id, name, name_key, position, dietary, steak_temp) VALUES (?1, ?2, ?3, ?4, ?5, ?6)").bind(party.id, g.name, normalizeName(g.name), i, g.dietary, g.steak)
