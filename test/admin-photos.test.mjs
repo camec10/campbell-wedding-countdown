@@ -157,7 +157,7 @@ test("photos in a place that is no longer on a page can be edited or deleted but
 
 test("WS-AD-6: a picture narrower than its place needs gets a plain warning, a big enough one does not", async () => {
     const { minWidth } = await import("../site/worker/photos.mjs");
-  assert.deepEqual(["home", "accommodation:villa", "attire:x", "party:jenna", "map"].map(minWidth), [2400, 1400, 1100, 500, 1600]);
+  assert.deepEqual(["home", "accommodation:villa", "attire:x", "party:jenna", "map"].map(minWidth), [2400, 2000, 2000, 500, 1600]);
   const row = (slot, width) => ({ id: "i", name: "n.jpg", slot, alt: "A", focus_x: 50, focus_y: 50, width, height: 1000, bytes: 1000 });
   const page = (slot, width) => everyPage({ slots: [{ id: slot, label: "L", limit: 8 }], photos: [row(slot, width)], usage: { photos: 1, bytes: 1000 } });
   assert.match(page("home", 1200), /only 1200 px wide[^<]*at least 2400 px wide/);
