@@ -146,11 +146,8 @@ fieldset.choice.needs-answer { border-left: 3px solid var(--error); padding-left
 .link-button.danger { color: var(--error); }
 .admin-table { border-collapse: collapse; margin: 0 auto 20px; text-align: left; }
 .admin-table th, .admin-table td { border: 1px solid var(--ink); padding: 6px 10px; vertical-align: top; }
-.guest-lines { list-style: none; margin: 0; padding: 0; }
-.guest-lines li { display: flex; flex-wrap: wrap; gap: 0 12px; }
-.guest-lines .g-name { font-weight: 700; flex: 1 1 9em; }
-.guest-lines .g-steak { flex: 0 1 auto; }
-.guest-lines .g-diet { flex: 1 0 100%; font-size: .9em; }
+.admin-subtitle { text-align: center; font: 700 1.2rem/1.4 var(--serif); margin: 24px 0 8px; }
+.guests-table .g-name { font-weight: 700; }
 .admin-table .row-error td { color: var(--error); font-weight: 700; }
 .totals { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin: 0 0 16px; }
 .totals div { text-align: center; }
@@ -337,15 +334,20 @@ main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --ser
 .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
 details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Phones: each party is a compact stacked card, so the Parties table never scrolls sideways (WS-AD-2). */
+/* Phones: each party is a compact card and each guest one or two short lines, so neither table scrolls sideways (WS-AD-2). */
 @media (max-width: 760px) {
   .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; box-sizing: border-box; }
   .admin-table thead { position: absolute; left: -9999px; }
   .admin-table tr { border: 1px solid var(--ink); margin-bottom: 12px; padding: 4px 0; }
   .admin-table td { border: 0; padding: 2px 10px; overflow-wrap: anywhere; }
-  .admin-table td[data-label="Attending"], .admin-table td[data-label="Shuttle"], .admin-table td[data-label="Email"], .admin-table td[data-label="Last change"] { display: flex; gap: 8px; }
-  .admin-table td[data-label]:not([data-label="Guests"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
-  .admin-table td[data-label="Actions"] { display: flex; align-items: center; gap: 14px; padding-top: 6px; }
-  .admin-table td[data-label="Actions"] form { margin: 0; }
+  .parties-table td[data-label="Guests"], .parties-table td[data-label="Attending"], .parties-table td[data-label="Shuttle"], .parties-table td[data-label="Email"], .parties-table td[data-label="Last change"] { display: flex; gap: 8px; }
+  .parties-table td[data-label]:not([data-label="Party"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
+  .parties-table td[data-label="Actions"] { display: flex; align-items: center; gap: 14px; padding-top: 6px; }
+  .parties-table td[data-label="Actions"] form { margin: 0; }
+  .guests-table tr { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; margin-bottom: 8px; }
+  .guests-table td { width: auto; }
+  .guests-table td[data-label="Party"] { grid-row: 2; font-size: .85em; }
+  .guests-table td[data-label="Steak"] { grid-row: 1; grid-column: 2; text-align: right; }
+  .guests-table td[data-label="Dietary note"] { grid-column: 1 / -1; font-size: .9em; }
   .admin-table td[data-label]:empty { display: none; }
 }

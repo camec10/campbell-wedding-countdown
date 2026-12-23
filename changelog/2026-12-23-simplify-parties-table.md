@@ -4,4 +4,4 @@
 - **Widget version:** No widget change
 - **Validator result:** See the pull request
 
-The Parties screen now gives Attending and Shuttle their own columns, and lists each guest on a line of their own with the steak temperature and dietary note beside the name. On a phone each party shows as a stacked card, so nothing scrolls sideways. The information shown is unchanged.
+The Parties screen now shows two tables: one row per party (a label like “1 · Sam Rivera”, guest count, attending, shuttle, email, last change, Reopen and Delete) and one row per guest, grouped by party (name, party, steak, dietary note). Guests of a party that is not attending are marked, so an empty steak cell never looks like a missing answer. On a phone each party is a short card and each guest one or two short lines, so nothing scrolls sideways. The information shown is unchanged.

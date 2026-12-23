@@ -95,6 +95,7 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Parties not attending<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Guests attending<\/dt><dd>2<\/dd>/);
   assert.match(html, /<td data-label="Attending"><strong>No<\/strong><\/td>/);
+  assert.match(html, /<td data-label="Steak"><span class="hint">Party not attending<\/span><\/td>/, "a guest of a party that is not attending is marked, not left blank");
   assert.match(html, /<dt>Well done<\/dt><dd>0<\/dd>/, "a not-attending party is left out of the steak counts");
 });
 
@@ -107,11 +108,13 @@ test("WS-AD-3: totals, steak counts, per-guest steak and dietary notes, email an
   assert.match(html, /<dt>Well done<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>I won&#39;t be having steak<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>With dietary notes<\/dt><dd>1<\/dd>/);
-  assert.match(html, /<span class="g-name">Ana Test<\/span><span class="g-steak">Rare<\/span><span class="g-diet">=HYPERLINK\(&quot;x&quot;\) no nuts<\/span>/, "each guest is on a line of their own");
-  assert.match(html, /&lt;i&gt;Ben&lt;\/i&gt; Test<\/span><span class="g-steak">I won&#39;t be having steak/);
+  assert.match(html, /<td data-label="Guest" class="g-name">Ana Test<\/td>\n<td data-label="Party">1 · Ana Test<\/td>\n<td data-label="Steak">Rare<\/td>\n<td data-label="Dietary note">=HYPERLINK\(&quot;x&quot;\) no nuts<\/td>/, "each guest has a row in the Guests table, labelled with the party number and first guest");
+  assert.match(html, /<td data-label="Guests">2<\/td>/, "the Parties table counts the guests");
+  assert.match(html, /&lt;i&gt;Ben&lt;\/i&gt; Test<\/td>\n<td data-label="Party">1 · Ana Test<\/td>\n<td data-label="Steak">I won&#39;t be having steak/);
   assert.ok(!html.includes("<i>Ben"));
   assert.match(html, /<td data-label="Email">ana@example\.com<\/td>/);
-  assert.match(html, /Dan Old<\/span><\/li><\/ul><span class="hint">Has not signed up/);
+  assert.match(html, /<strong>Dan Old<\/strong><br><span class="hint">Has not signed up/);
+  assert.doesNotMatch(html, /data-label="Guest" class="g-name">Dan Old/, "a guest who has not signed up is not in the Guests table");
   assert.match(html, /1 row is from the earlier guest list/);
   assert.doesNotMatch(html, /No reply|nudge|Copy names/i, "no-reply tracking is gone");
   const o = await loadOverview(s.db);
