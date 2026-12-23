@@ -33,7 +33,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
     const guests = p.registered
       ? `<ul class="guest-lines">${p.guests.map(line).join("")}</ul>`
       : `<ul class="guest-lines">${p.guests.map(g => `<li><span class="g-name">${esc(g.name)}</span></li>`).join("")}</ul><span class="hint">Has not signed up (from the earlier guest list)</span>`;
-    const attend = !p.registered ? "" : p.attending === "no" ? "<strong>Not attending</strong>" : "Attending";
+    const attend = !p.registered ? "" : p.attending === "no" ? "<strong>No</strong>" : "Yes";
     const shuttle = p.registered && p.attending !== "no" ? esc(shuttleLabel(p.shuttle)) : "";
     return `<tr>
 <td data-label="Guests">${guests}${open}</td>

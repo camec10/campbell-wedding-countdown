@@ -94,7 +94,7 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Parties attending<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Parties not attending<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Guests attending<\/dt><dd>2<\/dd>/);
-  assert.match(html, /<strong>Not attending<\/strong>/);
+  assert.match(html, /<td data-label="Attending"><strong>No<\/strong><\/td>/);
   assert.match(html, /<dt>Well done<\/dt><dd>0<\/dd>/, "a not-attending party is left out of the steak counts");
 });
 

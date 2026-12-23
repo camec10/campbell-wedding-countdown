@@ -337,12 +337,15 @@ main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --ser
 .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
 details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Phones: each party is a stacked card, so the Parties table never scrolls sideways (WS-AD-2). */
+/* Phones: each party is a compact stacked card, so the Parties table never scrolls sideways (WS-AD-2). */
 @media (max-width: 760px) {
   .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; box-sizing: border-box; }
   .admin-table thead { position: absolute; left: -9999px; }
-  .admin-table tr { border: 1px solid var(--ink); margin-bottom: 14px; }
-  .admin-table td { border: 0; border-bottom: 1px solid var(--ink); overflow-wrap: anywhere; }
-  .admin-table td:empty { display: none; }
-  .admin-table td[data-label]::before { content: attr(data-label); display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; }
+  .admin-table tr { border: 1px solid var(--ink); margin-bottom: 12px; padding: 4px 0; }
+  .admin-table td { border: 0; padding: 2px 10px; overflow-wrap: anywhere; }
+  .admin-table td[data-label="Attending"], .admin-table td[data-label="Shuttle"], .admin-table td[data-label="Email"], .admin-table td[data-label="Last change"] { display: flex; gap: 8px; }
+  .admin-table td[data-label]:not([data-label="Guests"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
+  .admin-table td[data-label="Actions"] { display: flex; align-items: center; gap: 14px; padding-top: 6px; }
+  .admin-table td[data-label="Actions"] form { margin: 0; }
+  .admin-table td[data-label]:empty { display: none; }
 }
