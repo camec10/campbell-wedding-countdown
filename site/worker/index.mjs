@@ -8,7 +8,7 @@ import { deadlineLabel } from "./deadline.mjs";
 import { notifySave } from "./email.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
-import { servePhoto, serveCrest, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
+import { servePhoto, serveCrest, serveFrame, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
 import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
@@ -135,6 +135,10 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
   if (path === "/api/site-settings") return siteSettingsRoute(request, env);
   if (path === "/api/photos" || path.startsWith("/api/photos/")) return photoRoute(request, env, path, url);
+  if (path === "/api/frame") {   // the Schedule day border picture, behind the passcode (WS-PG-3)
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    return serveFrame(env, SECURITY_HEADERS);
+  }
   const posts = { "/api/lookup": lookupRoute, "/api/rsvp": null, "/api/rsvp/new": null, "/api/rsvp/forget": null };
   const gets = { "/api/rsvp": null, "/api/rsvp/edit": null, "/api/rsvp/new": null };
   if (!(path in posts) && !(path in gets)) return json({ error: "not_found" }, 404);

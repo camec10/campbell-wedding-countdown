@@ -6,13 +6,13 @@ export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 export const MAX_ALT = 300;
 export const HOME_LIMIT = 8;
 export const NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
-export const SLOT_RE = /^(home|crest|monogram|map|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40}|vendor:[a-z0-9-]{1,40})$/;
+export const SLOT_RE = /^(home|crest|monogram|frame|map|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40}|vendor:[a-z0-9-]{1,40})$/;
 export { PhotoError };
 
 // How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 5, the Things To Do map 1, an attire event 8.
 // The narrowest picture, in pixels, that still looks sharp in its place on a 3x phone or a 2x laptop screen (WS-AD-6); the admin warns below it.
-export const minWidth = slot => slot === "home" ? 2400 : slot === "map" ? 1600 : slot === "crest" ? 800 : slot.startsWith("vendor:") ? 1400 : slot.startsWith("accommodation:") ? 1400 : slot.startsWith("attire:") ? 1100 : 500;
-export const slotLimit = slot => slot === "map" || slot === "crest" || slot === "monogram" || slot.startsWith("party:") || slot.startsWith("vendor:") ? 1 : slot.startsWith("accommodation:") ? 5 : HOME_LIMIT;
+export const minWidth = slot => slot === "home" ? 2400 : slot === "map" ? 1600 : slot === "crest" ? 800 : slot === "frame" ? 380 : slot.startsWith("vendor:") ? 1400 : slot.startsWith("accommodation:") ? 1400 : slot.startsWith("attire:") ? 1100 : 500;
+export const slotLimit = slot => slot === "map" || slot === "crest" || slot === "monogram" || slot === "frame" || slot.startsWith("party:") || slot.startsWith("vendor:") ? 1 : slot.startsWith("accommodation:") ? 5 : HOME_LIMIT;
 
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
 const clampPct = v => Math.min(100, Math.max(0, Math.round(Number(v)))) || 0;
@@ -65,6 +65,16 @@ export async function listSlots(db, slots) {
 // holds, never a name or a list; with none uploaded it is a plain 404. A short cache, because replacing the crest changes the picture.
 export async function serveCrest(env, headers) {
   const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'crest' ORDER BY position, created_at LIMIT 1").bind().all();
+  const res = await servePhoto(env, results.length ? results[0].name : "", headers);
+  if (res.status !== 200) return res;
+  const out = new Response(res.body, res); out.headers.set("cache-control", "public, max-age=300"); return out;
+}
+
+// GET /api/frame (WS-PG-3): the picture in the `frame` slot, the border of each Schedule day, read by the page's stylesheet. Unlike /api/crest it stays behind the
+// passcode (only the pages themselves ask for it). It streams whatever the slot holds, never a name or a list; with none uploaded it is a plain 404 and the
+// stylesheet's plain thin line shows instead. A short cache, because replacing it changes the picture.
+export async function serveFrame(env, headers) {
+  const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'frame' ORDER BY position, created_at LIMIT 1").bind().all();
   const res = await servePhoto(env, results.length ? results[0].name : "", headers);
   if (res.status !== 200) return res;
   const out = new Response(res.body, res); out.headers.set("cache-control", "public, max-age=300"); return out;

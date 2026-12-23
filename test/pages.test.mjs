@@ -150,7 +150,7 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
 });
 
 test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weight dates, both in the text color, no lines between events", () => {
-  const h = view.schedule(SAMPLE).replace(/<svg class="day-frame".*?<\/svg><\/svg>(?=\n?<\/section>)/gs, ""); // the line is judged without the leafy day frame (WS-PG-3), which has its own test
+  const h = view.schedule(SAMPLE);
   const days = (h.match(/<h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
   assert.equal((h.match(/<svg class="day-rule"[^>]*aria-hidden="true"/g) || []).length, days);
@@ -179,18 +179,13 @@ test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weig
   assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
 });
 
-test("WS-PG-3: each day sits in a light gold box with thin gold lines and a drawn, flowered corner branch, and space between days", () => {
+test("WS-PG-3: each day sits in a very light gold box, with space between days and the line drawn clear of the frame", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   const sch = view.schedule(SAMPLE), days = (sch.match(/<section class="day"><h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
   assert.match(css, /--gold-tint: #FBF6E9/);
-  assert.match(css, /\.day \{[^}]*background: var\(--gold-tint\)[^}]*padding: 0 36px 36px; margin: 32px 0/); // room inside: the corner branches never touch the text
-  assert.match(css, /\.day \{[^}]*linear-gradient\(var\(--gold\), var\(--gold\)\)/); // the thin gold lines along the edges
-  assert.match(css, /\.day-frame \{[^}]*pointer-events: none/);
-  assert.equal((sch.match(/<svg class="day-frame" aria-hidden="true"/g) || []).length, days); // one decorative drawing per day
-  assert.equal((sch.match(/<g class="sprig">/g) || []).length, 4 * days); // a corner branch at each of the four corners
-  assert.ok((sch.match(/<ellipse/g) || []).length >= 4 * 4 * 5 * days); // each corner has small five-petal flowers
-  assert.doesNotMatch(sch, /<image|url\(|<img/); // drawn, never a picture file
+  assert.doesNotMatch(sch, /<image|<img|day-frame/); // the frame is a picture the stylesheet adds (test/frame.test.mjs), never in the page or in Git
+  assert.match(css, /\.day \.day-title \{[^}]*padding-top: 52px/); // the date starts below the frame's corner branches
 });
 
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {

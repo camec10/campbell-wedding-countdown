@@ -34,23 +34,6 @@ const DAY_RULE_END = `<g transform="translate(1.5 16) rotate(-90) scale(0.065)" 
 const DAY_RULE_BODY = `<rect x="15" y="15.3" width="300" height="1.4" fill="currentColor"/>${DAY_RULE_END}<g transform="translate(330 0) scale(-1 1)">${DAY_RULE_END}</g></svg>`;
 const DAY_RULE = DAY_RULE_OPEN + DAY_RULE_BODY;
 
-// WS-PG-3: the frame around each day, drawn to match Jenna's flowered-corner design (Dec 23): thin gold lines along the edges and, at each corner, a branch of
-// outlined leaves and small five-petal flowers that runs a little way along the top and the side. Inline SVG, decorative, thin lines in one flat color (currentColor);
-// the artwork is drawn here, so no image file is needed. The corner is drawn once in the top-left and mirrored for the other three.
-const leafO = (x, y, deg, len) => { const w = len * .3, f = n => +n.toFixed(2); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${deg})"><path d="M0 0C${f(len * .25)} ${f(-w)} ${f(len * .75)} ${f(-w)} ${len} 0C${f(len * .75)} ${f(w)} ${f(len * .25)} ${f(w)} 0 0Z"/><path d="M0 0H${f(len * .85)}" stroke-width=".4"/></g>`; };
-const flowerO = (x, y, r = 1) => `<g transform="translate(${x} ${y}) scale(${r})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-3.1" rx="1.8" ry="2.7" transform="rotate(${a})"/>`).join("")}<circle r=".8"/></g>`;
-const sprigCorner = (() => { let o = `<path d="M22 24C40 20 70 21 100 19S130 17 146 16"/><path d="M20 26C14 40 20 62 22 84S19 104 17 114"/><path d="M26 26C14 26 10 14 18 10C24 8 28 14 22 17"/>`;
-  for (let k = 0; k < 5; k++) { const x = 50 + 22 * k, y = 22 - (x - 22) * .045, len = 16 - k * 1.2; o += leafO(x, y, k % 2 ? 32 : -32, len); }
-  for (let k = 0; k < 3; k++) { const y = 56 + 20 * k, len = 15 - k * 1.5; o += leafO(20, y, 90 + (k % 2 ? 32 : -32), len); }
-  o += leafO(146, 16, 0, 11) + leafO(17, 114, 90, 10) + leafO(36, 22, -40, 9) + leafO(22, 40, 130, 9);
-  o += flowerO(46, 31) + flowerO(30, 50) + flowerO(88, 30, .85) + flowerO(30, 82, .85);
-  return `<g class="sprig">${o}</g>`; })();
-function dayFrame() {
-  const at = (x, y, sx, sy) => `<svg x="${x}" y="${y}" overflow="visible"><g transform="scale(${sx} ${sy})">${sprigCorner}</g></svg>`;
-  return `<svg class="day-frame" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width=".6" stroke-linecap="round" stroke-linejoin="round">`
-    + at(0, 0, 1, 1) + at("100%", 0, -1, 1) + at(0, "100%", 1, -1) + at("100%", "100%", -1, -1) + `</svg>`;
-}
-
 // Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).
 export function schedule(c) {
   if (!c.EVENTS.length) return `<h1 class="page-title">Schedule</h1>\n<p class="coming">The schedule will be posted here soon.</p>`;
@@ -59,8 +42,7 @@ ${DAY_RULE}
 ${d.items.map(e => `<article class="event">
 <h3>${iconSvg(iconFor(e))}${esc(e.name)}</h3>
 <p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)}</p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
-</article>`).join("\n")}
-${dayFrame()}</section>`).join("\n");
+</article>`).join("\n")}</section>`).join("\n");
   return `<h1 class="page-title">Schedule</h1>\n${days}`;
 }
 
