@@ -67,7 +67,7 @@ ${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${p.id || slug(p.name)}`)}<span 
 export function vendors(c) {
   if (!c.VENDORS.length) return `<h1 class="page-title">Vendors</h1>\n<p class="coming">The people behind our celebration will be listed here soon.</p>`;
   return `<h1 class="page-title">Vendors</h1>
-<p class="intro">The people who are making our celebration what it is.</p>
+<p class="intro">The talented people bringing every detail of our celebration to life.</p>
 <ul class="vendor-list">
 ${c.VENDORS.map(v => `<li class="vendor">${marker(`vendor:${v.id || slug(v.name)}`)}
 <p class="vendor-type">${esc(v.type)}</p>
