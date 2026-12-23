@@ -4,4 +4,4 @@
 - **Widget version:** No widget change
 - **Validator result:** See the pull request
 
-On screens 900 px and wider, each vendor's photo, type, name and description are one and a half times their phone size, and the spacing grows with them. Phone layouts are unchanged.
+On screens 900 px and wider, each vendor's photo is one and a half times its phone size, the type, name and description are larger, and the spacing grows with them. Phone layouts are unchanged.
