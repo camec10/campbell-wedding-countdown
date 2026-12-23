@@ -166,7 +166,7 @@ test("WS-LK-2: the Villa name and address, attire event titles (bold) and RSVP s
 
 test("WS-LK-3: the Home title is one line, the Love Story size, and clear of the menu button", () => {
   const css = read("style.css");
-  const rule = sel => css.match(new RegExp("^\\s*" + sel.replace(/[.]/g, "\\.") + " \\{([^}]*)\\}", "m"))?.[1] || "";
+  const rule = sel => { const i = css.indexOf("\n" + sel + " {"); return i < 0 ? "" : css.slice(i, css.indexOf("}", i)); };
   const size = /clamp\(2rem, 6vw, 2\.8rem\)/;
   assert.match(rule(".site-title"), /white-space: nowrap/);
   assert.match(rule(".site-title"), size);
