@@ -386,3 +386,9 @@ test("WS-PG-15 / WS-LK-1: a thin black line sits between vendors, not above the 
   assert.doesNotMatch(css, /(^|\n)\.vendor(:first-child|:last-child)?\s*\{[^}]*border-(top|bottom)/);
   assert.match(css, /\.vendor-photo[^{]*\{[^}]*border-radius: 50%/);
 });
+
+test("WS-PG-4: the villa photos sit in the middle of the text column when the screen is wider than the photo, not at its left edge", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /^\.villa-photo \{[^}]*margin: 8px auto 12px;/m);
+  assert.match(css, /^\.villa-gallery \{[^}]*margin: 8px auto 12px;/m);
+});

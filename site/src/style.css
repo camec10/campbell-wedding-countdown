@@ -278,9 +278,9 @@ details.item > fieldset { margin: 0; padding: 8px 14px 12px; border: 0; }
 .attire-photo { width: 100%; max-width: 360px; aspect-ratio: 3 / 2; object-fit: cover; }
 .map-link { display: block; margin: 0 0 24px; }
 .map-photo { display: block; width: 100%; height: auto; }
-.villa-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px 0 12px; }
-.villa-gallery { max-width: 480px; margin: 8px 0 12px; }
-.villa-gallery .villa-photo { margin: 0 0 8px; }
+.villa-photo { display: block; width: 100%; max-width: 480px; aspect-ratio: 3 / 2; object-fit: cover; margin: 8px auto 12px; }
+.villa-gallery { max-width: 480px; margin: 8px auto 12px; }
+.villa-gallery .villa-photo { margin: 0 0 8px; } /* the photos sit in the middle of the text column, like the text above them (WS-PG-4) */
 .villa-thumbs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .villa-thumb { display: block; min-height: 44px; border: 2px solid transparent; border-radius: 2px; line-height: 0; }
 .villa-thumb[aria-current="true"] { border-color: var(--ink); }
