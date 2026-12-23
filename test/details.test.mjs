@@ -239,7 +239,7 @@ test("WS-AD-8: the Love Story, FAQs, Wedding Attire and Things To Do are saved i
   assert.equal([...things.matchAll(/>View<\/a>/g)].length, 1);
   for (const p of ["/", "/faqs", "/attire", "/things-to-do", "/schedule", "/accommodation"]) {
     const r = await s.call(p);
-    assert.equal(r.status, 303, `${p} needs the passcode`);
+    assert.equal(r.status, p === "/" ? 200 : 303, `${p} needs the passcode`); // "/" shows the passcode page itself (WS-INV-8)
     const ok = await s.guest(p);
     assert.match(ok.headers.get("content-security-policy"), /default-src 'self'/, p);
     assert.match(await ok.text(), /noindex/, p);

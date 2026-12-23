@@ -62,7 +62,7 @@ test("WS-PH-11: only the crest is open without the passcode; every other photo a
   const home1 = await addPhoto(s.env, { bytes: jpeg(), slot: "home", alt: "Us", now: NOW });
   for (const p of [`/api/photos/${crest.name}`, `/api/photos/${mono.name}`, `/api/photos/${home1.name}`, "/api/photos?slot=crest", "/api/photos?slot=monogram", "/api/photos?slot=home", "/api/crest/x", "/api/crest.jpg"])
     assert.equal((await s.call(p)).status, 401, p);
-  assert.equal((await s.call("/")).status, 303, "pages stay behind the passcode");
+  assert.equal((await s.call("/schedule")).status, 303, "pages stay behind the passcode");
   const cookie = await s.guest();
   assert.equal((await s.call(`/api/photos/${mono.name}`, { cookie })).status, 200, "a guest sees the monogram file");
   assert.ok(isOpenPath("/api/crest"));
@@ -99,7 +99,7 @@ test("WS-LK-3/WS-PH-11: the footer shows the JC monogram on every page behind th
   assert.match(bare, /<footer class="site-footer"><p>The Campbell Wedding<\/p><\/footer>/, "the sign-in page keeps the text footer, so the monogram stays behind the passcode");
   const s = await setup();
   await addPhoto(s.env, { bytes: png(), slot: "monogram", alt: "JC", now: NOW });
-  assert.equal((await s.call("/")).status, 303, "pages stay behind the passcode");
+  assert.equal((await s.call("/schedule")).status, 303, "pages stay behind the passcode");
   assert.equal((await s.call("/api/photos?slot=monogram")).status, 401);
 });
 

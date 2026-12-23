@@ -27,7 +27,7 @@ async function setup({ passcode = PASSCODE } = {}) {
 
 test("WS-GT-1: without the passcode, no page, photo, script or RSVP route is served", async () => {
   const s = await setup();
-  for (const p of ["/", "/schedule", "/rsvp", "/faqs", "/attire", "/things-to-do", "/accommodation", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
+  for (const p of ["/schedule", "/rsvp", "/faqs", "/attire", "/things-to-do", "/accommodation", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
     const r = await s.call(p);
     assert.equal(r.status, p.startsWith("/api/") ? 401 : 303, p);
     if (!p.startsWith("/api/")) assert.match(r.headers.get("location"), /^\/unlock\?next=/, p);
@@ -141,7 +141,7 @@ test("WS-GT-5: the passcode is stored only as a salted hash and changing it sign
   assert.equal(await hashPasscode("TUSCAN SUN 27", g.salt), g.hash);
   assert.equal((await s.call("/", { cookie })).status, 200);
   await savePasscode(s.db, "New Words", NOW + 10);
-  assert.equal((await s.call("/", { cookie })).status, 303, "old cookie no longer works");
+  assert.equal((await s.call("/schedule", { cookie })).status, 303, "old cookie no longer works");
   assert.equal((await s.unlock(PASSCODE)).status, 401);
   const again = await s.unlock("new words");
   assert.equal(again.status, 303);
@@ -221,4 +221,31 @@ test("WS-GT-2: the passcode page centers its text, label, box, button and error 
   assert.match(html, /class="form-error unlock-error"/);
   const css = (await import("node:fs")).readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.unlock-form, \.unlock-error \{ text-align: center; \}/);
+});
+
+test("WS-INV-8, WS-GT-1: the front address shows the passcode page itself, and only it may be listed by search engines", async () => {
+  const s = await setup();
+  const front = await s.call("/");
+  assert.equal(front.status, 200, "no redirect: search engines list the front address");
+  const html = await front.text();
+  assert.match(html, /name="passcode"/);
+  assert.doesNotMatch(html, /<h1>page<\/h1>/, "nothing from the site itself");
+  assert.deepEqual(s.asked, [], "no file was fetched");
+  assert.match(html, /<meta name="robots" content="index, nofollow, noarchive, noimageindex, noai, noimageai">/);
+  assert.match(html, /<meta name="description" content="[^"]+">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/thecampbellwedding2027\.com\/">/);
+  assert.match(front.headers.get("x-robots-tag"), /^index, nofollow/);
+  assert.doesNotMatch(front.headers.get("x-robots-tag"), /noindex/);
+  assert.match(html, /<title>The Campbell Wedding<\/title>/);
+  assert.doesNotMatch(html.slice(html.indexOf("<main>")), /Love Story|\b(?:schedule|attire)\b/i, "no guest content on the public page");
+  // Everything else stays noindex: other addresses, the sign-in page's other forms, a query, the closed page, the APIs.
+  for (const p of ["/unlock", "/unlock?next=%2Fschedule", "/schedule", "/rsvp", "/?x=1", "/api/rsvp", "/api/crest", "/nothing"]) {
+    const r = await s.call(p);
+    assert.match(r.headers.get("x-robots-tag"), /noindex/, p);
+    assert.doesNotMatch(await r.text(), /content="index/, p);
+  }
+  const closed = await (await setup({ passcode: "" })).call("/");
+  assert.match(closed.headers.get("x-robots-tag"), /noindex/, "no passcode set: nothing to list");
+  const sitemap = await s.call("/sitemap.xml");
+  assert.equal(sitemap.status, 200, "the sitemap is open without the passcode");
 });

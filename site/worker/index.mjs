@@ -2,7 +2,7 @@
 // Bindings (see wrangler.toml): DB (D1) and the secret VISITOR_SALT (also keys the party cookie). Nothing is written to logs.
 import { lookup, MAX_QUERY_LENGTH } from "./lookup.mjs";
 import { layout } from "./layout.mjs";
-import { SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
+import { INDEXABLE_ROBOTS, SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
 import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, createParty, saveParty, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
 import { notifySave } from "./email.mjs";
@@ -161,8 +161,9 @@ const bodyKindOrEmptyForm = (request, path) => bodyKind(request) !== null || (pa
 
 // ---- The guest passcode gate (WS-GT-1 to WS-GT-8): every address on the site goes through here. ----
 // A page in the bare layout (no site menu: nothing else is open to a visitor without the passcode).
-const gatePage = (body, status = 200, extra = {}) => new Response(
-  layout({ title: "Welcome", body, bare: true }), { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
+// `indexable` is true only for the passcode page itself at "/" once a passcode is set (WS-INV-8): then search engines may list it.
+const gatePage = (body, status = 200, extra = {}, indexable = false) => new Response(
+  layout({ title: "Welcome", body, bare: true, indexable }), { status, headers: { ...SECURITY_HEADERS, ...(indexable ? { "x-robots-tag": INDEXABLE_ROBOTS } : {}), "content-type": "text/html; charset=utf-8", ...extra } });
 
 // The alt text of the uploaded crest, or "" when there is none or it cannot be read (the page then looks as it did before).
 async function crestAlt(db) {
@@ -224,6 +225,8 @@ async function routeSite(request, env, now, deps) {
   }
   if (!open && !(gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now))) {
     if (path.startsWith("/api/") || (request.method !== "GET" && request.method !== "HEAD")) return json({ error: "passcode_required" }, 401);
+    // The front address shows the passcode page itself (no redirect), so a search engine lists "/" and not "/unlock" (WS-INV-8).
+    if (path === "/" && !url.search && gate.set) return gatePage(unlockPage({ next: "/", crest: await crestAlt(env.DB) }), 200, {}, true);
     return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
   }
   if (path.startsWith("/api/")) return handle(request, env, now, deps);
