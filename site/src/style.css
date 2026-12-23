@@ -93,7 +93,7 @@ button.button { border: 0; cursor: pointer; font-family: var(--serif); }
 .card ul { margin: 0; padding: 0; list-style: none; }
 fieldset.guest { border: 0; border-top: 1px solid var(--ink); margin: 0; padding: 12px 0 8px; }
 fieldset.guest legend { font-weight: 700; padding: 0; }
-fieldset.guest label { margin-right: 24px; }
+fieldset.guest label { margin-right: 0; }
 .req { color: var(--error); }
 .shaded { background: rgba(62, 62, 62, .07); border-radius: 3px; padding: 4px 20px 12px; margin: 24px 0; }
 .shaded h2 { font: 700 1.05rem/1.4 var(--serif); margin: 16px 0 4px; }
