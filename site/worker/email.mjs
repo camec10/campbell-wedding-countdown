@@ -28,8 +28,6 @@ export const DEFAULT_WORDING = {
   closing: "You can look at your answers or change them until {{deadline}} at {{link}}. We are so happy you are coming!",
   signoff: `With love,\n${HOME.names.join(" & ")}`,
 };
-// The closing as it was before the exclamation mark: a saved copy of it is the old default, not wording Jenna chose, so it gets the new one.
-const OLD_DEFAULT_CLOSING = "You can look at your answers or change them until {{deadline}} at {{link}}. We are so happy you are coming.";
 export const NOTIFY_MAX = 4;
 
 // A party that is not attending (WS-RS-13): the same wording with “registering” turned into “responding” and no “so happy you are coming”.
@@ -57,7 +55,6 @@ export async function loadWording(db) {
   const { results } = await db.prepare("SELECT key, value FROM settings WHERE key LIKE 'email_%'").all();
   const m = new Map(results.map(r => [r.key, r.value]));
   const wording = Object.fromEntries(WORDING_KEYS.map(k => [k, m.get(`email_${k}`) || DEFAULT_WORDING[k]]));
-  if (wording.closing === OLD_DEFAULT_CLOSING) wording.closing = DEFAULT_WORDING.closing;
   const notify = (m.get("email_notify") ?? "").split("\n").filter(Boolean);
   const replyTo = m.get("email_reply_to") ?? "";
   return { wording, notify, replyTo, saved: Object.fromEntries(WORDING_KEYS.map(k => [k, m.get(`email_${k}`) ?? ""])) };
