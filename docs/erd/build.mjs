@@ -12,28 +12,28 @@ const RH = 25, HH = 44; // row and header height
 const T = {
   guests: { x: 30, y: 120, w: 250, kind: "rsvp", note: "one row per person on the invitation", cols: [
     ["id", "INTEGER", "pk"], ["party_id", "TEXT", "fk"], ["name", "TEXT"], ["name_key", "TEXT"], ["position", "INTEGER"],
-    ["attending", "INTEGER"], ["dietary", "TEXT"], ["steak_temp", "TEXT"]] },
+    ["dietary", "TEXT"], ["steak_temp", "TEXT"]] },
   parties: { x: 405, y: 100, w: 270, kind: "rsvp", note: "one row per invitation", cols: [
     ["id", "TEXT", "pk"], ["note", "TEXT"], ["position", "INTEGER"], ["email", "TEXT"], ["email_key", "TEXT"],
-    ["shuttle", "TEXT"], ["registered_at", "INTEGER"], ["updated_at", "INTEGER"], ["reopened_until", "INTEGER"], ["created_at", "INTEGER"]] },
+    ["attending", "INTEGER"], ["shuttle", "TEXT"], ["registered_at", "INTEGER"], ["updated_at", "INTEGER"], ["reopened_until", "INTEGER"], ["created_at", "INTEGER"]] },
   party_history: { x: 800, y: 120, w: 250, kind: "rsvp", note: "every save is kept", cols: [
     ["id", "INTEGER", "pk"], ["party_id", "TEXT", "fk"], ["at", "INTEGER"], ["snapshot", "TEXT"]] },
-  email_log: { x: 405, y: 470, w: 270, kind: "site", note: "no address or guest text", cols: [
+  email_log: { x: 405, y: 495, w: 270, kind: "site", note: "no address or guest text", cols: [
     ["id", "TEXT", "pk"], ["at", "INTEGER"], ["kind", "TEXT"], ["party_id", "TEXT"], ["to_key", "TEXT"], ["status", "TEXT"], ["detail", "TEXT"]] },
-  photos: { x: 800, y: 470, w: 250, kind: "site", note: "pictures live in R2", cols: [
+  photos: { x: 800, y: 495, w: 250, kind: "site", note: "pictures live in R2", cols: [
     ["id", "TEXT", "pk"], ["name", "TEXT", "uq"], ["slot", "TEXT"], ["position", "INTEGER"], ["alt", "TEXT"], ["type", "TEXT"],
     ["bytes", "INTEGER"], ["width", "INTEGER"], ["height", "INTEGER"], ["focus_x", "INTEGER"], ["focus_y", "INTEGER"], ["created_at", "INTEGER"]] },
-  settings: { x: 30, y: 470, w: 250, kind: "site", note: "deadline, passcode hash", cols: [["key", "TEXT", "pk"], ["value", "TEXT"]] },
-  lookup_attempts: { x: 30, y: 600, w: 250, kind: "site", note: "name-lookup rate limit", cols: [["visitor", "TEXT"], ["at", "INTEGER"], ["ok", "INTEGER"]] },
-  unlock_attempts: { x: 30, y: 750, w: 250, kind: "site", note: "passcode rate limit", cols: [["visitor", "TEXT"], ["at", "INTEGER"], ["ok", "INTEGER"]] },
-  guest_answers: { x: 30, y: 975, w: 240, kind: "unused", note: "was guests", cols: [["guest_id", "INTEGER", "pk"], ["attending", "INTEGER"], ["answered_at", "INTEGER"]] },
-  guest_spellings: { x: 290, y: 975, w: 240, kind: "unused", note: "was guests", cols: [["id", "INTEGER", "pk"], ["guest_id", "INTEGER", "fk"], ["spelling", "TEXT"], ["spelling_key", "TEXT"]] },
-  responses: { x: 550, y: 975, w: 240, kind: "unused", note: "was parties", cols: [["party_id", "TEXT", "pk"], ["dietary", "TEXT"], ["created_at", "INTEGER"], ["updated_at", "INTEGER"]] },
-  response_history: { x: 810, y: 975, w: 240, kind: "unused", note: "was parties", cols: [["id", "INTEGER", "pk"], ["party_id", "TEXT", "fk"], ["at", "INTEGER"], ["answers", "TEXT"], ["dietary", "TEXT"]] },
+  settings: { x: 30, y: 495, w: 250, kind: "site", note: "deadline, passcode hash", cols: [["key", "TEXT", "pk"], ["value", "TEXT"]] },
+  lookup_attempts: { x: 30, y: 625, w: 250, kind: "site", note: "name-lookup rate limit", cols: [["visitor", "TEXT"], ["at", "INTEGER"], ["ok", "INTEGER"]] },
+  unlock_attempts: { x: 30, y: 775, w: 250, kind: "site", note: "passcode rate limit", cols: [["visitor", "TEXT"], ["at", "INTEGER"], ["ok", "INTEGER"]] },
+  guest_answers: { x: 30, y: 1000, w: 240, kind: "unused", note: "was guests", cols: [["guest_id", "INTEGER", "pk"], ["attending", "INTEGER"], ["answered_at", "INTEGER"]] },
+  guest_spellings: { x: 290, y: 1000, w: 240, kind: "unused", note: "was guests", cols: [["id", "INTEGER", "pk"], ["guest_id", "INTEGER", "fk"], ["spelling", "TEXT"], ["spelling_key", "TEXT"]] },
+  responses: { x: 550, y: 1000, w: 240, kind: "unused", note: "was parties", cols: [["party_id", "TEXT", "pk"], ["dietary", "TEXT"], ["created_at", "INTEGER"], ["updated_at", "INTEGER"]] },
+  response_history: { x: 810, y: 1000, w: 240, kind: "unused", note: "was parties", cols: [["id", "INTEGER", "pk"], ["party_id", "TEXT", "fk"], ["at", "INTEGER"], ["answers", "TEXT"], ["dietary", "TEXT"]] },
 };
 const H = t => HH + t.cols.length * RH + 10;
 const rowY = (t, c) => t.y + HH + t.cols.findIndex(x => x[0] === c) * RH + RH / 2;
-const W = 1080, HT = 975 + HH + 5 * RH + 10 + 76;
+const W = 1080, HT = 1000 + HH + 5 * RH + 10 + 76;
 
 const themes = {
   light: { bg: "#fffaf6", dot: "#ecd9d3", card: "#ffffff", cardLine: "#e6d3cf", text: "#3a2a30", mute: "#9a8287", title: "#4a2c33", sub: "#8a6a72",
@@ -64,9 +64,9 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
   o.push(`<text x="${W / 2}" y="74" text-anchor="middle" font-size="12.5" letter-spacing="3.2" fill="${c.sub}">DATABASE DIAGRAM  ·  CLOUDFLARE D1</text>`);
   o.push(`<path d="M${W / 2 - 60} 88h50m20 0h50" stroke="${c.line}" stroke-width="1.5" opacity=".6"/><path d="M${W / 2} 83l5 5-5 5-5-5z" fill="${c.line}" opacity=".8"/>`);
   // unused zone
-  o.push(`<rect x="12" y="890" width="${W - 24}" height="${HT - 890 - 14}" rx="18" fill="${c.zone}" stroke="${c.zoneLine}" stroke-width="1.5" stroke-dasharray="7 6"/>`);
-  o.push(`<text x="34" y="924" font-size="13" font-weight="700" letter-spacing="2.4" fill="${c.mute}">KEPT BUT UNUSED</text>`);
-  o.push(`<text x="34" y="944" font-size="12.5" fill="${c.mute}">Older RSVP tables. Nothing reads them, and nothing was deleted (migration 0004). Dropping them is a separate change.</text>`);
+  o.push(`<rect x="12" y="915" width="${W - 24}" height="${HT - 915 - 14}" rx="18" fill="${c.zone}" stroke="${c.zoneLine}" stroke-width="1.5" stroke-dasharray="7 6"/>`);
+  o.push(`<text x="34" y="949" font-size="13" font-weight="700" letter-spacing="2.4" fill="${c.mute}">KEPT BUT UNUSED</text>`);
+  o.push(`<text x="34" y="969" font-size="12.5" fill="${c.mute}">Older RSVP tables. Nothing reads them, and nothing was deleted (migration 0004). Dropping them is a separate change.</text>`);
 
   // relations (under cards)
   const L = [];
