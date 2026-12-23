@@ -278,3 +278,9 @@ test("WS-AD-2: total tiles never leave a row of one tile, at phone, tablet and d
   assert.deepEqual(rows(rowLengths(13, true)), [2, 2, 2, 2, 2, 3], "phone: an odd count ends with one row of three");
   assert.deepEqual(rows(rowLengths(13, 7)), [7, 6], "desktop: 13 tiles are 7 and 6");
 });
+
+test("WS-AD-12: the admin tab bar does not shift between a short screen and a long one (the scrollbar room is always kept)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /html:has\(body\.admin-page\) \{ scrollbar-gutter: stable; \}/);
+});
