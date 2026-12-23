@@ -1,4 +1,4 @@
-// Tests for the party sign-up: WS-RS-1 to WS-RS-8, WS-RS-12, WS-INV-6, WS-SC-2, WS-SC-3, WS-SC-4 (made-up names only).
+// Tests for the party sign-up: WS-RS-1 to WS-RS-8, WS-RS-17, WS-RS-12, WS-INV-6, WS-SC-2, WS-SC-3, WS-SC-4 (made-up names only).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, mkdtempSync } from "node:fs";
@@ -335,4 +335,13 @@ test("WS-INV-8: Worker responses (page, redirect, error, unknown path) send X-Ro
   const res = await register(e, "a@example.com", [{ name: "Ann Alpha", steak: "rare" }]);
   const unknown = await handle(new Request("https://thecampbellwedding2027.com/api/nothing-here"), e.env, NOW);
   for (const r of [res, unknown]) assert.equal(r.headers.get("x-robots-tag"), "noindex, nofollow", String(r.status));
+});
+
+test("WS-RS-17: the guest RSVP flow is centered and admin messages stay left-aligned", async () => {
+  const css = (await import("node:fs")).readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.rsvp-form, \.card, \.answers, \.party-names, \.notice, \.form-error, \.dietary \{[^}]*text-align: center;/);
+  assert.match(css, /main > \.notice, main > \.form-error \{ text-align: center; \}/);
+  assert.match(css, /\.admin-bar ~ \.notice, \.admin-bar ~ \.form-error \{ text-align: left; \}/);
+  assert.match(css, /\.rsvp-form \.hint \{ text-align: center; \}/);
+  assert.doesNotMatch(css, /\.answers li \{[^}]*space-between/);
 });
