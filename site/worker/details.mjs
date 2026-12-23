@@ -124,6 +124,15 @@ export function rowsFromForm(section, body) {
   return rows.map(r => r.row);
 }
 
+// Where a row typed in the form (number `n`) ended up in the saved list, or -1: by its id, else by its first two boxes.
+export function findRow(section, body, n, list) {
+  const val = k => String(body[`${n}_${k}`] ?? "").trim(), id = val("id");
+  const at = ID_FROM[section] && id ? list.findIndex(r => r.id === id) : -1;
+  if (at >= 0) return at;
+  const [a, b] = FIELDS[section];
+  return list.findIndex(r => r[a[0]] === val(a[0]) && (!b || r[b[0]] === val(b[0])));
+}
+
 // ---- Storage ----
 export async function loadDetails(db) {
   const { results } = await db.prepare("SELECT key, value FROM settings WHERE key IN ('details_events', 'details_accommodation', 'details_party', 'details_vendors', 'text_story', 'text_faqs', 'text_attire', 'text_things')").all();

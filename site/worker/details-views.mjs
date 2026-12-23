@@ -33,7 +33,18 @@ const TIPS = `<details class="hint"><summary>Formatting tips</summary>
 </ul></details>`;
 const TIPS_FOR = { story: true, faqs: true };
 
-function row(section, n, r, hidden) {
+// A short line for a folded item: what the admin sees before opening it.
+const NOUNS = { events: ["event", "events"], accommodation: ["block", "blocks"], party: ["person", "people"], vendors: ["vendor", "vendors"], faqs: ["question", "questions"], attire: ["event", "events"], things: ["place", "places"] };
+const countLine = (section, rows) => section === "story" ? (rows[0]?.story || rows[0]?.subtitle ? "Written" : "Empty") : rows.length ? `${rows.length} ${NOUNS[section][rows.length === 1 ? 0 : 1]}` : "Nothing yet";
+const lineOf = (section, r, n) => {
+  const t = section === "events" ? [r.name, r.date] : section === "vendors" ? [r.type, r.name] : section === "story" ? [r.subtitle || "Love Story"] : section === "things" ? [`${n + 1}. ${r.name ?? ""}`] : [r[section === "faqs" ? "question" : section === "attire" ? "event" : "name"]];
+  return t.filter(Boolean).join(" · ") || "(untitled)";
+};
+// The photo page that goes with a section, for the link across.
+export const PHOTO_PAGE = { story: "welcome", accommodation: "guest-accommodation", party: "wedding-party", vendors: "vendors", attire: "wedding-attire", things: "things-to-do" };
+const PHOTO_WORDS = { story: "Home photos", accommodation: "Villa photos", party: "Wedding Party photos", vendors: "Vendor photos", attire: "Wedding Attire photos", things: "Things To Do map" };
+
+function row(section, n, r, hidden, open = false, inside = "") {
   const boxes = FIELDS[section].map(([key, label, max, kind]) => {
     const id = `${section}-${n}-${key}`, v = r[key] ?? "";
     const input = key === "type" && section === "vendors" ? `<input id="${id}" name="${n}_${key}" type="text" maxlength="${max}" list="vendor-types" value="${esc(v)}">` : kind === "icon" ? `<select id="${id}" name="${n}_${key}"><option value=""${v ? "" : " selected"}>Automatic</option><option value="none"${v === "none" ? " selected" : ""}>No icon</option>${Object.entries(ICONS).map(([k, [label]]) => `<option value="${k}"${v === k ? " selected" : ""}>${esc(label)}</option>`).join("")}</select>`
@@ -43,45 +54,67 @@ function row(section, n, r, hidden) {
   const order = section === "party" || section === "vendors" ? `<p><label for="party-${n}-order">Order</label><br><input id="party-${n}-order" name="${n}_order" type="text" inputmode="numeric" maxlength="3" size="3" value="${hidden ? "" : n + 1}"></p>` : "";
   const idField = ID_FROM[section] && r.id ? `<input type="hidden" name="${n}_id" value="${esc(r.id)}">` : "";
   const remove = hidden ? "" : `<p><label><input type="checkbox" name="${n}_remove" value="1"> Remove this row</label></p>`;
-  return `<li class="admin-party"><fieldset><legend>${hidden ? "New" : `Row ${n + 1}`}</legend>\n${idField}${order}${boxes}\n${remove}</fieldset></li>`;
+  const save = `<p><button class="button small" type="submit" name="focus" value="${n}">Save ${esc(TITLES[section])}</button></p>`;
+  return `<li class="admin-party"><details class="item" id="item-${section}-${n}"${open || section === "story" ? " open" : ""}><summary><span class="item-line">${hidden ? "New: " : ""}${esc(lineOf(section, r, n))}</span></summary>
+<fieldset><legend>${hidden ? "New row" : `Row ${n + 1}`}</legend>\n${inside}${idField}${order}${boxes}\n${remove}${save}</fieldset></details></li>`;
+}
+
+const MASS = { title: "Mass update", line: "Change many things at once with an AI assistant" };
+const BACK = `<p class="crumbs"><a href="/api/admin/details">← All site details</a></p>`;
+
+// The edit form of one section: every item folded to one line, the one named by `open` (or every one that needs a look) open.
+function sectionHtml(section, { lists, typed, open, itemNotice, error }) {
+  const rows = typed?.section === section ? typed.rows : lists[section];
+  const shown = rows.map((r, n) => row(section, n, r, false, open === n, open === n ? itemNotice : ""));
+  // New vendor rows come with the types not used yet already filled in; they are skipped when saved without a name.
+  const free = section === "vendors" ? VENDOR_TYPES.filter(t => !rows.some(r => r.type === t)) : [];
+  free.forEach((type, i) => shown.push(row(section, rows.length + i, { type }, true)));
+  const extra = typed?.section === section ? Math.min(typed.extra ?? 0, LIMITS[section] - rows.length) : 0;
+  for (let i = 0; i < extra; i++) shown.push(row(section, rows.length + free.length + i, {}, true, true));
+  const add = canAdd(section, rows.length + free.length + extra) ? ` <button class="button small" type="submit" name="add" value="1" formnovalidate>Add row</button>` : "";
+  const photos = PHOTO_PAGE[section] ? `<p class="crumbs"><a href="/api/admin/photos?page=${PHOTO_PAGE[section]}">${PHOTO_WORDS[section]} →</a></p>` : "";
+  return `${BACK}
+<section class="admin-add" aria-labelledby="d-${section}">
+<h2 id="d-${section}">${TITLES[section]}</h2>
+${photos}<p class="hint">${HINTS[section]}</p>
+${TIPS_FOR[section] ? TIPS : ""}
+<form method="post" action="/api/admin/details/${section}" class="admin-form">
+${section === "vendors" ? `<datalist id="vendor-types">${VENDOR_TYPES.map(t => `<option value="${esc(t)}">`).join("")}</datalist>\n` : ""}<input type="hidden" name="extra" value="${extra}">
+<ul class="admin-parties items">\n${shown.join("\n") || '<li class="hint">Nothing here yet.</li>'}\n</ul>
+<p><button class="button" type="submit">Save ${TITLES[section]}</button>${add}</p>
+</form>
+</section>
+${BACK}`;
 }
 
 // `lists` are the saved rows; `typed` (section, rows, extra) replaces one section's rows after a refused save or an "Add row", and `extra` is how many blank rows to show.
-export function detailsPage({ lists, notice = "", error = "", typed = null, importText = "", sections: shownSections = SECTIONS }) {
-  const sections = ORDER.filter(s => shownSections.includes(s)).map(section => {
-    const rows = typed?.section === section ? typed.rows : lists[section];
-    const shown = rows.map((r, n) => row(section, n, r, false));
-    // New vendor rows come with the types not used yet already filled in; they are skipped when saved without a name.
-    const free = section === "vendors" ? VENDOR_TYPES.filter(t => !rows.some(r => r.type === t)) : [];
-    free.forEach((type, i) => shown.push(row(section, rows.length + i, { type }, true)));
-    const extra = typed?.section === section ? Math.min(typed.extra ?? 0, LIMITS[section] - rows.length) : 0;
-    for (let i = 0; i < extra; i++) shown.push(row(section, rows.length + free.length + i, {}, true));
-    const add = canAdd(section, rows.length + free.length + extra) ? ` <button class="button small" type="submit" name="add" value="1" formnovalidate>Add row</button>` : "";
-    return `<section class="admin-add" aria-labelledby="d-${section}">
-<h2 id="d-${section}">${TITLES[section]}</h2>
-<p class="hint">${HINTS[section]}</p>
-${TIPS_FOR[section] ? TIPS : ""}
-<form method="post" action="/api/admin/details/${section}#d-${section}" class="admin-form">
-${section === "vendors" ? `<datalist id="vendor-types">${VENDOR_TYPES.map(t => `<option value="${esc(t)}">`).join("")}</datalist>\n` : ""}<input type="hidden" name="extra" value="${extra}">
-<ul class="admin-parties">\n${shown.join("\n") || '<li class="hint">Nothing here yet.</li>'}\n</ul>
-<p><button class="button" type="submit">Save ${TITLES[section]}</button>${add}</p>
-</form>
-</section>`;
-  }).join("\n");
-  return `<h1 class="page-title">Site details</h1>
-${bar("details")}
-${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
-<p class="hint">These pages are shown to guests after the passcode. They live only in the site’s database, not in the public code.</p>
+// `section` picks the screen: none is the gallery of sections, a section key is that section's form, "mass" is the Mass update box.
+// `open` is the number of the item to show open (with the Saved notice inside it, so it is seen where the admin is looking).
+export function detailsPage({ lists, notice = "", error = "", typed = null, importText = "", sections: shownSections = SECTIONS, section = null, open = null }) {
+  const keys = ORDER.filter(s => shownSections.includes(s));
+  const view = section === "mass" ? "mass" : keys.includes(section) ? section : null;
+  const inItem = view && view !== "mass" && open !== null && notice;
+  // A refused save names its row ("Row 3: …"): that row opens, so the problem is never folded away.
+  const bad = typed && error ? Number(/^Row (\d+):/.exec(error)?.[1]) - 1 : NaN;
+  const messages = `${notice && !inItem ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}`;
+  const head = `<h1 class="page-title">Site details</h1>\n${bar("details")}\n${messages}`;
+  if (view === "mass") return `${head}\n${BACK}
 <section class="admin-add" aria-labelledby="d-mass">
-<h2 id="d-mass">Mass update</h2>
-<p class="hint">Change many things at once with an AI assistant: <a href="/api/admin/details/prompt">get a ready-made prompt</a> with today’s details inside, tell your assistant what to change, then paste its reply here. You see what will change before anything is saved. Lists left out of the reply stay as they are.</p>
+<h2 id="d-mass">${MASS.title}</h2>
+<p class="hint">${MASS.line}: <a href="/api/admin/details/prompt">get a ready-made prompt</a> with today’s details inside, tell your assistant what to change, then paste its reply here. You see what will change before anything is saved. Lists left out of the reply stay as they are.</p>
 <form method="post" action="/api/admin/details/import/preview" class="admin-form">
 <p><label for="import-text">Reply from your assistant (JSON)</label><br><textarea id="import-text" name="json" rows="8" maxlength="100000" required>${esc(importText)}</textarea></p>
 <p><button class="button" type="submit">Preview changes</button></p>
 </form>
-</section>
-<h2>Edit by hand</h2>
-${sections}
+</section>`;
+  if (view) return `${head}\n${sectionHtml(view, { lists, typed, open: Number.isInteger(bad) ? bad : open, itemNotice: inItem ? `<p class="notice" role="status">${esc(notice)}</p>\n` : "", error })}`;
+  const cards = keys.map(k => `<li><a class="card" href="/api/admin/details?section=${k}"><span class="card-title">${esc(TITLES[k])}</span><span class="card-meta">${esc(countLine(k, lists[k]))}</span></a></li>`).join("\n");
+  return `${head}
+<p class="hint">Pick a section to edit. These pages are shown to guests after the passcode. They live only in the site’s database, not in the public code.</p>
+<ul class="cards">
+${cards}
+<li><a class="card card-quiet" href="/api/admin/details?section=mass"><span class="card-title">${MASS.title}</span><span class="card-meta">Paste a reply from an AI assistant</span></a></li>
+</ul>
 `;
 }
 

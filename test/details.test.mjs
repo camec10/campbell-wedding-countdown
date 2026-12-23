@@ -4,6 +4,10 @@ import assert from "node:assert/strict";
 import { handleSite } from "../site/worker/index.mjs";
 import { cleanSection, rowsFromForm, toDays, importDetails, loadDetails, saveSection, isDetailsPath, detailsResponse, sectionsFor, SECTIONS } from "../site/worker/details.mjs";
 import { detailsPage } from "../site/worker/details-views.mjs";
+// The edit forms are one section per screen (a gallery of sections opens first): these join every section's screen so a test can look at them together.
+const KEYS = ["story", "events", "accommodation", "party", "vendors", "attire", "things", "faqs"];
+const editPage = async (s, only = KEYS) => (await Promise.all(only.map(async k => (await s.admin(`/api/admin/details?section=${k}`)).text()))).join("\n");
+const editHtml = async (s, sections) => { const lists = await loadDetails(s.db); return sections.map(k => detailsPage({ lists, sections, section: k })).join("\n"); };
 import { SHOW_WEDDING_PARTY, pagesFor } from "../site/pages.mjs";
 import { savePasscode } from "../site/worker/gate.mjs";
 import { makeDb, makeAccess } from "./helpers.mjs";
@@ -67,7 +71,7 @@ test("WS-AD-7: the admin screen saves each section, shows errors with what was t
   const s = await setup();
   assert.equal((await s.call("/api/admin/details")).status, 401);
   assert.equal((await s.call("/api/admin/details/events", { method: "POST", data: {} })).status, 401);
-  const page = await (await s.admin("/api/admin/details")).text();
+  const page = await editPage(s);
   for (const t of ["Schedule", "Guest Accommodation", "Mass update"]) assert.match(page, new RegExp(t));
   assert.doesNotMatch(page, /Wedding Party/, "the party editor is hidden while the switch is off (WS-PG-12)");
   const form = { "0_name": "Dinner <b>x</b>", "0_date": "2030-06-01", "0_time": "19:00", "0_venue": "Hall" };
@@ -173,9 +177,9 @@ test("WS-AD-7/WS-PH-7: each wedding party person gets an id from their name, kee
   assert.deepEqual(renamed.map(p => p.id), ["zoe-example", "new-person"]);
   const s = await setup();
   const on = sectionsFor(true);
-  assert.doesNotMatch(detailsPage({ lists: await loadDetails(s.db), sections: on }), /name="0_id"/);
+  assert.doesNotMatch((await editHtml(s, on)), /name="0_id"/);
   await importDetails(s.db, JSON.stringify({ party: first }), on);
-  assert.match(detailsPage({ lists: await loadDetails(s.db), sections: on }), /name="0_id" value="zoe-example"/);
+  assert.match((await editHtml(s, on)), /name="0_id" value="zoe-example"/);
 });
 
 test("WS-PG-12: with the switch off the party editor is hidden, its save and import are ignored, and the saved party is kept", async () => {
@@ -183,7 +187,7 @@ test("WS-PG-12: with the switch off the party editor is hidden, its save and imp
   assert.deepEqual(SECTIONS, ["events", "accommodation", "vendors", "story", "faqs", "attire", "things"]);
   const s = await setup();
   await saveSection(s.db, "party", cleanSection("party", [{ name: "Kept Person", role: "Guest" }]).list);
-  const html = await (await s.admin("/api/admin/details")).text();
+  const html = await editPage(s);
   assert.doesNotMatch(html, /Wedding Party|admin\/details\/party|Kept Person/);
   const save = await s.admin("/api/admin/details/party", { method: "POST", data: { "0_name": "Changed", "0_role": "r" } });
   assert.notEqual(save.status, 303, "the party form is not saved");
@@ -191,7 +195,7 @@ test("WS-PG-12: with the switch off the party editor is hidden, its save and imp
   const imp = await importDetails(s.db, JSON.stringify({ party: [{ name: "Other", role: "r" }] }));
   assert.ok(imp.error, "an import with only a party has nothing to import");
   assert.equal((await loadDetails(s.db)).party[0].name, "Kept Person");
-  assert.match(detailsPage({ lists: await loadDetails(s.db), sections: sectionsFor(true) }), /Wedding Party[\s\S]*Kept Person/, "turning the switch on shows the saved party again");
+  assert.match((await editHtml(s, sectionsFor(true))), /Wedding Party[\s\S]*Kept Person/, "turning the switch on shows the saved party again");
   assert.deepEqual(pagesFor(true).map(p => p.path).filter(p => p === "/wedding-party"), ["/wedding-party"]);
 });
 
@@ -245,7 +249,7 @@ test("WS-AD-8: the Love Story, FAQs, Wedding Attire and Things To Do are saved i
 test("WS-AD-8: the admin edits each text section; a FAQ keeps its address when its question is edited; bad rows are refused with the typed text kept", async () => {
   const s = await setup();
   await importDetails(s.db, JSON.stringify({ faqs: TEXT.faqs, story: TEXT.story }));
-  const page = await (await s.admin("/api/admin/details")).text();
+  const page = await editPage(s);
   for (const t of ["Home: Love Story", "Wedding Attire", "Things To Do", "FAQs"]) assert.match(page, new RegExp(t));
   assert.match(page, /name="0_id" value="dress-code"/);
   assert.equal([...page.matchAll(/id="story-\d+-story"/g)].length, 1, "the Love Story is one fixed entry, with no blank rows");
@@ -257,7 +261,7 @@ test("WS-AD-8: the admin edits each text section; a FAQ keeps its address when i
   assert.match(await bad.text(), /must be a link starting with https:\/\//);
   const things = await s.admin("/api/admin/details/things", { method: "POST", data: { "0_name": "Lucca", "0_region": "Tuscany", "0_blurb": "The wedding town" } });
   assert.equal(things.status, 303, "a city needs only a name; an old region is accepted and ignored");
-  assert.ok(!("region" in (await loadDetails(s.db)).things[0]) && !/name="0_region"/.test(await (await s.admin("/api/admin/details")).text()), "no region is kept or asked for");
+  assert.ok(!("region" in (await loadDetails(s.db)).things[0]) && !/name="0_region"/.test(await editPage(s)), "no region is kept or asked for");
   assert.equal((await s.admin("/api/admin/details/attire", { method: "POST", data: { "0_event": "Only an event" } })).status, 303, "the look is optional");
   assert.equal((await s.admin("/api/admin/details/attire", { method: "POST", data: { "0_look": "No event" } })).status, 400, "the event is needed");
   const story = await s.admin("/api/admin/details/story", { method: "POST", data: { "0_subtitle": "", "0_story": "x".repeat(8001) } });
@@ -275,7 +279,7 @@ test("WS-AD-8: the repository no longer holds the Love Story, FAQ, attire or Thi
 test("WS-AD-7: there are no blank rows; Add row shows one more, keeps what was typed, saves nothing, and an empty added row never blocks saving", async () => {
   const s = await setup();
   const blanks = html => [...html.matchAll(/id="accommodation-\d+-name" name="\d+_name" type="text" maxlength="\d+" value=""/g)].length;
-  const page = await (await s.admin("/api/admin/details")).text();
+  const page = await editPage(s);
   assert.equal(blanks(page), 0, "no blank rows to start with");
   assert.match(page, /name="add" value="1"[^>]*>Add row/);
   assert.doesNotMatch(page.slice(page.indexOf('id="d-story"'), page.indexOf('id="d-events"')), /Add row/, "the Love Story is one fixed entry");
@@ -389,7 +393,7 @@ test("WS-AD-8: the FAQ answer box is labelled just \"Answer\"; the formatting he
   await importDetails(s.db, JSON.stringify({ faqs: [
     { question: "Q1", answer: "**Bring** a jacket, see [the schedule](/schedule).\n\n{{contact}}" },
     { question: "Q2", answer: "RSVP by {{deadline}}." }] }));
-  const html = await (await s.admin("/api/admin/details")).text();
+  const html = await editPage(s);
   const faqs = html.slice(html.indexOf('id="d-faqs"'), html.indexOf("</section>", html.indexOf('id="d-faqs"')));
   assert.equal((faqs.match(/<label for="faqs-\d+-answer">Answer<\/label>/g) || []).length, 2, "each answer box is labelled just Answer");
   assert.equal((html.match(/<summary>Formatting tips<\/summary>/g) || []).length, 2, "once for the Love Story and once for the FAQs");
@@ -432,7 +436,7 @@ test("WS-PG-15/WS-AD-7: vendor rows need a type and name, keep typed order and a
 
 test("WS-PG-15/WS-AD-7: the admin edits vendors with the seven types ready, saves them and imports them", async () => {
   const s = await setup();
-  const page = await (await s.admin("/api/admin/details")).text();
+  const page = await editPage(s);
   assert.match(page, /<h2 id="d-vendors">Vendors<\/h2>/);
   for (const t of ["Accommodation Villa", "Wedding Villa", "Wedding Planner", "Photographer", "Hair and Makeup", "Florist", "Catering"]) assert.match(page, new RegExp(`name="\\d+_type" type="text" maxlength="80" list="vendor-types" value="${t}"`), t);
   const save = await s.admin("/api/admin/details/vendors", { method: "POST", data: { "0_type": "Florist", "0_name": "Test Blooms", "0_instagram": "test.blooms", "1_type": "Catering" } });
@@ -477,7 +481,7 @@ test("WS-PH-7, WS-PG-15: a vendor keeps its id, so its photo, when the name is e
   await saveSection(s.db, "vendors", cleanSection("vendors", [{ type: "Florist", name: "Test Blooms" }, { type: "Photographer", name: "Sample Studio" }]).list);
   const ids = () => loadDetails(s.db).then(d => d.vendors.map(v => [v.name, v.id]));
   // The admin form carries each vendor's id in a hidden box.
-  const page = await (await s.admin("/api/admin/details")).text();
+  const page = await editPage(s);
   assert.match(page, /name="0_id" value="test-blooms"/);
   await s.admin("/api/admin/details/vendors", { method: "POST", data: { "0_id": "test-blooms", "0_type": "Florist", "0_name": "Renamed Blooms", "1_id": "sample-studio", "1_type": "Photographer", "1_name": "Sample Studio" } });
   assert.deepEqual(await ids(), [["Renamed Blooms", "test-blooms"], ["Sample Studio", "sample-studio"]]);
@@ -499,4 +503,44 @@ test("WS-AD-9, WS-PG-15: the mass-update prompt lists vendors with their fields 
   assert.match(prompt, /"instagram": Instagram/);
   assert.match(prompt, /"name": "Test Blooms"/);
   assert.match(prompt, /"id": "test-blooms"/);
+});
+
+test("WS-AD-7: Site details opens to a gallery of sections; a section shows its items folded; Save returns to the same section with the item open", async () => {
+  const s = await setup();
+  await saveSection(s.db, "vendors", [{ type: "Florist", name: "Test Blooms", id: "test-blooms" }, { type: "Photographer", name: "Test Lens", id: "test-lens" }]);
+  await saveSection(s.db, "faqs", [{ question: "Where?", answer: "Here.", id: "where" }]);
+  const gallery = await (await s.admin("/api/admin/details")).text();
+  assert.match(gallery, /<a class="card" href="\/api\/admin\/details\?section=vendors"><span class="card-title">Vendors<\/span><span class="card-meta">2 vendors<\/span>/);
+  assert.match(gallery, /1 question<\//); assert.match(gallery, /Nothing yet/);
+  assert.match(gallery, /href="\/api\/admin\/details\?section=mass"/, "Mass update stays one tap away");
+  assert.doesNotMatch(gallery, /<form|<textarea|name="0_name"/, "the gallery holds no forms");
+  assert.equal((await s.admin("/api/admin/details?section=nonsense")).status, 200);
+  assert.doesNotMatch(await (await s.admin("/api/admin/details?section=nonsense")).text(), /<form/, "an unknown section shows the gallery");
+
+  const sec = await (await s.admin("/api/admin/details?section=vendors")).text();
+  assert.match(sec, /href="\/api\/admin\/photos\?page=vendors"/, "a link across to the photos"); assert.match(sec, /href="\/api\/admin\/details">← All site details/);
+  assert.match(sec, /<summary><span class="item-line">Florist · Test Blooms<\/span>/);
+  assert.doesNotMatch(sec, /<details class="item"[^>]* open/, "every item is folded");
+  assert.doesNotMatch(sec, /id="d-events"/, "only this section");
+
+  const saved = await s.admin("/api/admin/details/vendors", { method: "POST", data: { "0_type": "Florist", "0_name": "Test Blooms", "0_id": "test-blooms", "1_type": "Photographer", "1_name": "Test Lens", "1_id": "test-lens", focus: "1" } });
+  assert.equal(saved.status, 303); assert.equal(saved.headers.get("location"), "/api/admin/details?section=vendors&done=details&item=1#item-vendors-1");
+  const back = await (await s.admin("/api/admin/details?section=vendors&done=details&item=1")).text();
+  assert.match(back, /<details class="item" id="item-vendors-1" open>[\s\S]*<p class="notice" role="status">Saved\.<\/p>/, "the notice is inside the open item");
+  assert.doesNotMatch(back, /<details class="item" id="item-vendors-0" open/);
+  const whole = await s.admin("/api/admin/details/vendors", { method: "POST", data: { "0_type": "Florist", "0_name": "Test Blooms", "0_id": "test-blooms" } });
+  assert.equal(whole.headers.get("location"), "/api/admin/details?section=vendors&done=details#d-vendors", "the section Save opens no item");
+
+  // A refused save opens the row it names, and Add row opens the new row.
+  const bad = await s.admin("/api/admin/details/faqs", { method: "POST", data: { "0_question": "A", "0_answer": "x", "1_question": "B".repeat(300), "1_answer": "y" } });
+  assert.equal(bad.status, 400);
+  const html = await bad.text();
+  assert.match(html, /role="alert">Row 2:/); assert.match(html, /id="item-faqs-1" open/); assert.doesNotMatch(html, /id="item-faqs-0" open/);
+  const add = await (await s.admin("/api/admin/details/faqs", { method: "POST", data: { "0_question": "A", "0_answer": "x", add: "1" } })).text();
+  assert.match(add, /id="item-faqs-1" open/);
+
+  const mass = await (await s.admin("/api/admin/details?section=mass")).text();
+  assert.match(mass, /id="import-text"/); assert.doesNotMatch(mass, /name="0_/);
+  const err = await s.admin("/api/admin/details/import/preview", { method: "POST", data: { json: "not json" } });
+  assert.equal(err.status, 400); assert.match(await err.text(), /id="import-text"[^>]*>not json/, "a refused paste stays in the Mass update box");
 });
