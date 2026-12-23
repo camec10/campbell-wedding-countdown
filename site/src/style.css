@@ -115,7 +115,7 @@ fieldset.choice { border: 0; margin: 0 0 12px; padding: 0; }
 fieldset.choice legend { padding: 0; }
 fieldset.choice label { display: block; }
 /* The follow-up questions show only once the party is marked attending (no script needed). */
-@supports selector(:has(*)) { .rsvp-form .attend-extra, .rsvp-form .shuttle-party { display: none; } .rsvp-form:has(input[name="attending"][value="yes"]:checked) .attend-extra, .rsvp-form:has(input[name="attending"][value="yes"]:checked) .shuttle-party { display: block; } }
+@supports selector(:has(*)) { .rsvp-form .attend-extra, .rsvp-form .shuttle-party { display: none; } .rsvp-form .diet-note { display: none; } .rsvp-form .guest:has(input[name^="x"][value="yes"]:checked) .diet-note { display: block; } .rsvp-form:has(input[name="attending"][value="yes"]:checked) .attend-extra, .rsvp-form:has(input[name="attending"][value="yes"]:checked) .shuttle-party { display: block; } }
 .req { color: var(--error); }
 fieldset.choice.needs-answer { border-left: 3px solid var(--error); padding-left: 10px; }
 .field-error { display: block; color: var(--error); font-weight: 700; }

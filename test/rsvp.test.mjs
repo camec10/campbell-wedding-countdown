@@ -21,7 +21,7 @@ const cookieOf = res => res.headers.get("set-cookie").split(";")[0];
 const text = res => res.text();
 const setup = () => { const db = makeDb(); return { db, env: { DB: db, VISITOR_SALT: "test-salt" } }; };
 // The posted fields for a party form: guests are [{ id?, name, steak, dietary }].
-const fields = (email, guests, extra = {}) => ({ email, attending: "yes", shuttle: "no", count: String(guests.length), ...Object.fromEntries(guests.flatMap((g, i) => [[`i${i}`, g.id ?? ""], [`n${i}`, g.name], [`s${i}`, g.steak ?? "medium"], [`d${i}`, g.dietary ?? ""]])), ...extra });
+const fields = (email, guests, extra = {}) => ({ email, attending: "yes", shuttle: "no", count: String(guests.length), ...Object.fromEntries(guests.flatMap((g, i) => [[`i${i}`, g.id ?? ""], [`n${i}`, g.name], [`s${i}`, g.steak ?? "medium"], [`d${i}`, g.dietary ?? ""], [`x${i}`, g.restrict ?? (g.dietary ? "yes" : "no")]])), ...extra });
 const register = (e, email, guests, now = NOW) => handle(req("/api/rsvp/new", { body: form(fields(email, guests)) }), e.env, now);
 const SARAH = [{ name: "Sarah Fortune", steak: "medium-rare", dietary: "No shellfish" }, { name: "Tom Fortune", steak: "well-done" }, { name: "<b>Ana</b> Fortune", steak: "well-done", dietary: "Vegetarian" }];
 const count = (db, table) => db.sql.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
@@ -53,7 +53,12 @@ test("WS-RS-2/3/8: the sign-up form has one email box, and per guest a required 
   assert.match(html, /<label for="s0">Preferred Steak Temperature <span class="req" aria-hidden="true">\*<\/span><span class="sr-only"> \(required\)<\/span>/);
   for (const t of ["Rare", "Medium rare", "Medium", "Medium well", "Well done"]) assert.ok(html.includes(`>${t}</option>`), t);
   assert.ok(!html.includes("having steak"), "the “I won't be having steak” choice is gone");
-  assert.match(html, /<label for="d0">Dietary restrictions \(optional\)/);
+  assert.match(html, /<legend>Any dietary restrictions\? <span class="req" aria-hidden="true">\*<\/span><span class="sr-only"> \(required\)<\/span><\/legend>/);
+  assert.match(html, /<input type="radio" name="x0" value="yes"> Yes/);
+  assert.match(html, /<input type="radio" name="x0" value="no"> No/);
+  assert.doesNotMatch(html, /name="x0"[^>]* checked/, "a new guest starts with neither chosen");
+  assert.doesNotMatch(html, /name="x0"[^>]* required/, "hidden follow-ups carry no browser required attribute");
+  assert.match(html, /<label for="d0">What are they\?/);
   assert.match(html, /<button class="button small" type="submit" name="add" value="1" formnovalidate>Add another guest/);
   assert.doesNotMatch(html, /Remove/, "a single guest cannot be removed");
   assert.doesNotMatch(html, /<script(?![^>]*\bsrc="\/(js-flag|menu)\.js")/, "the form needs no script of its own");
@@ -417,4 +422,48 @@ test("WS-RS-6: an RSVP saved with “I won't be having steak” still shows in t
   assert.match(edit, /<option value="" selected>Choose…/, "the old answer is not kept in the form");
   const kept = await handle(req("/api/rsvp", { cookie, body: form(fields("", [{ id: e.db.sql.prepare("SELECT id FROM guests").get().id, name: "Old Guest", steak: "none" }])) }), e.env, NOW);
   assert.equal(kept.status, 400);
+});
+
+test("WS-RS-2/3/6: the dietary question is Yes or No; Yes needs a real note, No saves none, and a non-answer like “None” is refused or ignored", async () => {
+  const e = setup();
+  const post = (g, extra = {}) => handle(req("/api/rsvp/new", { body: form({ ...fields("d@example.com", [{ name: "Dee One", steak: "rare" }]), ...extra, ...g }) }), e.env, NOW);
+  const unanswered = await post({}, { x0: "" });
+  assert.equal(unanswered.status, 400);
+  assert.match(await text(unanswered), /dietary restrictions\. Choose Yes or No/);
+  for (const none of ["None", "none.", " N/A ", "NA", "No", "nope", "Nothing", "No restrictions"]) {
+    const res = await post({ x0: "yes", d0: none });
+    assert.equal(res.status, 400, none);
+    assert.match(await text(res), /Please say what they are/);
+  }
+  assert.equal(count(e.db, "parties"), 0, "nothing saved for a refused answer");
+  const no = await post({ x0: "no", d0: "Secret leftover text" });
+  assert.equal(no.status, 303);
+  assert.equal(e.db.sql.prepare("SELECT dietary FROM guests").get().dietary, "", "No saves no note");
+  const e2 = setup();
+  for (const [i, note] of ["No shellfish", "No nuts", "Nonna’s recipe only", "none of the dairy"].entries()) {
+    const res = await handle(req("/api/rsvp/new", { body: form(fields(`k${i}@example.com`, [{ name: `Kay ${i}`, steak: "rare", dietary: note }])) }), e2.env, NOW);
+    assert.equal(res.status, 303, note);
+  }
+  assert.deepEqual(e2.db.sql.prepare("SELECT dietary FROM guests ORDER BY id").all().map(r => r.dietary), ["No shellfish", "No nuts", "Nonna’s recipe only", "none of the dairy"]);
+  const form1 = await text(await handle(get("/api/rsvp/new"), e.env, NOW));
+  assert.ok(form1.includes("diet-note"));
+});
+
+test("WS-RS-4/6/AD-2: older saved “None” notes are hidden when read, never rewritten; real notes stay", async () => {
+  const e = setup();
+  await register(e, "o@example.com", [{ name: "Old None", steak: "rare" }, { name: "Old Nut", steak: "rare", dietary: "No shellfish" }]);
+  e.db.sql.prepare("UPDATE guests SET dietary = 'None.' WHERE name = 'Old None'").run();
+  const { loadOverview } = await import("../site/worker/responses.mjs");
+  const o = await loadOverview(e.env.DB);
+  assert.equal(o.totals.withDietary, 1);
+  assert.deepEqual(o.parties[0].guests.map(g => g.dietary), ["", "No shellfish"]);
+  assert.equal(e.db.sql.prepare("SELECT dietary FROM guests WHERE name = 'Old None'").get().dietary, "None.", "the saved row is untouched");
+  const cookie = (await register(e, "p@example.com", [{ name: "P One", steak: "rare" }])).headers.get("set-cookie").split(";")[0];
+  e.db.sql.prepare("UPDATE guests SET dietary = 'N/A' WHERE name = 'P One'").run();
+  const page = await text(await handle(get("/api/rsvp/edit", cookie), e.env, NOW));
+  assert.match(page, /name="x0" value="no" checked/);
+  e.db.sql.prepare("UPDATE guests SET dietary = 'Vegan' WHERE name = 'P One'").run();
+  const page2 = await text(await handle(get("/api/rsvp/edit", cookie), e.env, NOW));
+  assert.match(page2, /name="x0" value="yes" checked/);
+  assert.match(page2, /value="Vegan"/);
 });

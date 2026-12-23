@@ -9,7 +9,7 @@ const ORIGIN = "https://wedding.test";
 const NOW = Date.UTC(2027, 0, 20) / 1000;
 const form = d => new URLSearchParams(d).toString();
 const post = (path, data, extra = {}) => new Request(ORIGIN + path, { method: "POST", body: form(data), headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN, "cf-connecting-ip": "203.0.113.9", ...extra } });
-const fields = (email, guests) => ({ email, attending: "yes", shuttle: "no", count: String(guests.length), ...Object.fromEntries(guests.flatMap((g, i) => [[`i${i}`, g.id ?? ""], [`n${i}`, g.name], [`s${i}`, g.steak ?? "medium"], [`d${i}`, g.dietary ?? ""]])) });
+const fields = (email, guests) => ({ email, attending: "yes", shuttle: "no", count: String(guests.length), ...Object.fromEntries(guests.flatMap((g, i) => [[`i${i}`, g.id ?? ""], [`n${i}`, g.name], [`s${i}`, g.steak ?? "medium"], [`d${i}`, g.dietary ?? ""], [`x${i}`, g.dietary ? "yes" : "no"]])) });
 // A Worker with a fake sender that keeps every message it is asked to send (nothing leaves the test).
 function setup({ fail = false, key = "re_test", notify = "couple1@example.com\ncouple2@example.com" } = {}) {
   const db = makeDb();

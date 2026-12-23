@@ -1,7 +1,7 @@
 // RSVP emails (WS-RS-9, WS-RS-10, WS-RS-13 to WS-RS-16, WS-SC-6): a confirmation to the party and a notice to the couple, sent through Resend.
 // Bindings: the Worker secret RESEND_API_KEY (never in Git). Nothing here throws into the RSVP: a failed or refused email is only recorded.
 import { HOME, CELEBRATION } from "../content/site.mjs";
-import { validEmail, steakLabel, normalizeEmail } from "./rsvp.mjs";
+import { validEmail, steakLabel, normalizeEmail, isNoNote, realNote } from "./rsvp.mjs";
 import { deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
 import { SITE_TITLE } from "../pages.mjs";
@@ -95,7 +95,7 @@ export async function emailContext(db, origin = SITE_URL) {
 // The confirmation to a party (WS-RS-13): { subject, text, html }. Guest text is plain text only; dietary notes are never copied in (WS-SC-3, WS-RS-15).
 export function confirmationEmail({ guests, attending = "yes", wording, ctx, isNew }) {
   if (attending === "no") wording = declineWording(wording);
-  const lines = guests.map(g => ({ name: emailName(g.name), steak: attending === "no" ? "Not Attending" : steakLabel(g.steak) || "no steak choice", note: Boolean(String(g.dietary ?? "").trim()) }));
+  const lines = guests.map(g => ({ name: emailName(g.name), steak: attending === "no" ? "Not Attending" : steakLabel(g.steak) || "no steak choice", note: !isNoNote(g.dietary) }));
   const intro = fill(wording.intro, ctx), closing = fill(wording.closing, ctx), signoff = fill(wording.signoff, ctx);
   const footer = "You are getting this because this address was used to register a party on our wedding website. If that was not you, you can ignore this email.";
   const contact = ctx.contactLines.map(l => oneLine(l));
@@ -125,7 +125,7 @@ export function describeChange(before, after) {
     else {
       if (o.name !== g.name) out.push(`Renamed ${emailName(o.name)} to ${emailName(g.name)}`);
       if (after.attending !== "no" && o.steak !== g.steak) out.push(`${emailName(g.name)}: steak ${steakLabel(o.steak) || "none"} → ${steakLabel(g.steak)}`);
-      if ((o.dietary ?? "") !== g.dietary) out.push(`${emailName(g.name)}: dietary note changed`);
+      if (realNote(o.dietary) !== g.dietary) out.push(`${emailName(g.name)}: dietary note changed`);
     }
   }
   for (const g of before.guests) if (!kept.has(Number(g.id))) out.push(`Removed ${emailName(g.name)}`);
