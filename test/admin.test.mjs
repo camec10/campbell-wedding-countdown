@@ -103,9 +103,9 @@ test("WS-AD-3/WS-SC-3: CSV download has a row per guest and guards formulas", as
   assert.match(res.headers.get("content-type"), /text\/csv/);
   assert.match(res.headers.get("content-disposition"), /attachment/);
   const lines = (await res.text()).trim().split("\r\n");
-  assert.equal(lines[0], "Party,Guest,Steak temperature,Dietary restrictions,Party email,Signed up (UTC),Last change (UTC),Reopened until (UTC)");
+  assert.equal(lines[0], "Party,Guest,Attending,Group shuttle July 12,Steak temperature,Dietary restrictions,Party email,Signed up (UTC),Last change (UTC),Reopened until (UTC)");
   assert.equal(lines.length, 4, "header and three guests; the earlier guest-list row is left out");
-  assert.match(lines[1], /^1,Ana Test,Rare,"'=HYPERLINK\(""x""\) no nuts",ana@example\.com,/);
+  assert.match(lines[1], /^1,Ana Test,Yes,,Rare,"'=HYPERLINK\(""x""\) no nuts",ana@example\.com,/);
   assert.equal(csvCell("@x"), "'@x");
   assert.equal(csvCell("-1"), "'-1");
   assert.equal(csvCell('a,"b"'), '"a,""b"""');

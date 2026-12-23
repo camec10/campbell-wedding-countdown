@@ -83,7 +83,7 @@ export async function emailContext(db, origin = SITE_URL) {
 
 // The confirmation to a party (WS-RS-13): { subject, text, html }. Guest text is plain text only; dietary notes are never copied in (WS-SC-3, WS-RS-15).
 export function confirmationEmail({ guests, wording, ctx, isNew }) {
-  const lines = guests.map(g => ({ name: emailName(g.name), steak: steakLabel(g.steak) || "no steak choice", note: Boolean(String(g.dietary ?? "").trim()) }));
+  const lines = guests.map(g => ({ name: emailName(g.name), steak: g.attending === "no" ? "not attending" : steakLabel(g.steak) || "no steak choice", note: Boolean(String(g.dietary ?? "").trim()) }));
   const intro = fill(wording.intro, ctx), closing = fill(wording.closing, ctx), signoff = fill(wording.signoff, ctx);
   const footer = "You are getting this because this address was used to register a party on our wedding website. If that was not you, you can ignore this email.";
   const contact = ctx.contactLines.map(l => oneLine(l));
@@ -107,10 +107,12 @@ export function describeChange(before, after) {
   const kept = new Set(after.guests.filter(g => g.id !== null).map(g => g.id));
   for (const g of after.guests) {
     const o = g.id === null ? null : old.get(g.id);
-    if (!o) out.push(`Added ${emailName(g.name)} (${steakLabel(g.steak)})`);
+    if (!o) out.push(`Added ${emailName(g.name)} (${g.attending === "no" ? "not attending" : steakLabel(g.steak)})`);
     else {
       if (o.name !== g.name) out.push(`Renamed ${emailName(o.name)} to ${emailName(g.name)}`);
-      if (o.steak !== g.steak) out.push(`${emailName(g.name)}: steak ${steakLabel(o.steak) || "none"} → ${steakLabel(g.steak)}`);
+      if ((o.attending ?? "yes") !== (g.attending ?? "yes")) out.push(`${emailName(g.name)}: ${g.attending === "no" ? "now not attending" : "now attending"}`);
+      if ((g.attending ?? "yes") === "yes" && (o.shuttle ?? "") !== (g.shuttle ?? "")) out.push(`${emailName(g.name)}: shuttle ${g.shuttle}`);
+      if ((g.attending ?? "yes") === "yes" && o.steak !== g.steak) out.push(`${emailName(g.name)}: steak ${steakLabel(o.steak) || "none"} → ${steakLabel(g.steak)}`);
       if ((o.dietary ?? "") !== g.dietary) out.push(`${emailName(g.name)}: dietary note changed`);
     }
   }

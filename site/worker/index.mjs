@@ -60,7 +60,7 @@ async function currentParty(request, env, now) {
   return id ? loadParty(env.DB, id) : null;
 }
 
-const blankGuest = () => ({ id: "", name: "", dietary: "", steak: "" });
+const blankGuest = () => ({ id: "", name: "", attending: "", shuttle: "", dietary: "", steak: "" });
 
 // GET /api/rsvp: the summary for a signed-up party, the form for an earlier guest-list party that has not signed up, the closed message after the deadline.
 async function rsvpRoute(request, env, now, { edit = false, justSaved = false, signedUp = false } = {}) {
@@ -70,7 +70,7 @@ async function rsvpRoute(request, env, now, { edit = false, justSaved = false, s
   const days = toDays((await loadDetails(env.DB)).events);
   if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: signedUp && Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
   if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
-  return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests, days }));
+  return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.registered ? party.guests : party.guests.map(g => ({ ...g, attending: "" })), days }));
 }
 
 // GET /api/rsvp/new: a blank sign-up form, or the closed message after the deadline.

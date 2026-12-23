@@ -1,6 +1,6 @@
 // Party overview and settings data for the admin page (WS-AD-3, WS-AD-4). `db` is a D1 binding; every statement is bound.
 import { DEFAULT_DEADLINE, validDate } from "./deadline.mjs";
-import { STEAK_OPTIONS, steakLabel } from "./rsvp.mjs";
+import { STEAK_OPTIONS, steakLabel, shuttleLabel } from "./rsvp.mjs";
 import { lastConfirmations } from "./email.mjs";
 
 export const MAX_REOPEN_DAYS = 60;
@@ -17,24 +17,26 @@ export async function loadOverview(db) {
   const mail = await lastConfirmations(db);
   const [{ results: ps }, { results: gs }] = await Promise.all([
     db.prepare("SELECT id, email, registered_at, updated_at, reopened_until, note FROM parties ORDER BY registered_at = 0, registered_at, position, created_at, id").all(),
-    db.prepare("SELECT id, party_id, name, dietary, steak_temp FROM guests ORDER BY position, id").all(),
+    db.prepare("SELECT id, party_id, name, dietary, steak_temp, attending, shuttle FROM guests ORDER BY position, id").all(),
   ]);
   const byParty = new Map();
-  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: g.dietary, steak: g.steak_temp });
+  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: g.dietary, steak: g.steak_temp, attending: g.attending ? "yes" : "no", shuttle: g.shuttle });
   const parties = ps.map(p => ({ id: p.id, email: p.email, note: p.note, registered: p.registered_at > 0, registeredAt: p.registered_at, updatedAt: p.updated_at, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [], mail: mail.get(p.id) ?? null }));
   const signed = parties.filter(p => p.registered);
   const guests = signed.flatMap(p => p.guests);
   return { parties, totals: {
     parties: signed.length, guests: guests.length, notSignedUp: parties.length - signed.length,
-    steak: STEAK_OPTIONS.map(([k, label]) => ({ key: k, label, count: guests.filter(g => g.steak === k).length })),
+    attending: guests.filter(g => g.attending === "yes").length, notAttending: guests.filter(g => g.attending === "no").length,
+    shuttleYes: guests.filter(g => g.attending === "yes" && g.shuttle === "yes").length,
+    steak: STEAK_OPTIONS.map(([k, label]) => ({ key: k, label, count: guests.filter(g => g.attending === "yes" && g.steak === k).length })),
     withDietary: guests.filter(g => g.dietary).length } };
 }
 
 // The signed-up parties as CSV (WS-SC-3 formula guard): one row per guest.
 export function partiesCsv(parties) {
-  const head = csvLine(["Party", "Guest", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"]);
+  const head = csvLine(["Party", "Guest", "Attending", "Group shuttle July 12", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"]);
   const iso = t => t ? new Date(t * 1000).toISOString() : "";
-  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name, steakLabel(g.steak), g.dietary, p.email,
+  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name, g.attending === "no" ? "No" : "Yes", g.attending === "no" ? "" : shuttleLabel(g.shuttle), steakLabel(g.steak), g.dietary, p.email,
     iso(p.registeredAt), iso(p.updatedAt), iso(p.reopenedUntil)])));
   return [head, ...rows].join("\r\n") + "\r\n";
 }
