@@ -12,7 +12,7 @@
   --ink: #3E3E3E;
   --error: #A3283C;
   --ok: #2E7D5B;
-  --gold-title: #B09043; /* page titles (WS-LK-1); one place to change the gold */
+  --gold: #B09043; /* page titles, Schedule day headings and Villa Rental (WS-LK-1); one place to change the gold */
   --script: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive;
   --sans: "Cinzel", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --plain: Georgia, "Times New Roman", serif;
@@ -38,7 +38,7 @@ main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0
 
 main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 50vh; }
 .hero-slot { min-height: 0; } /* plain white until a photo is supplied (WS-LK-6) */
-.page-title { font: 400 clamp(2.4rem, 8vw, 3.6rem)/1.2 var(--script); margin: 0 0 24px; color: var(--gold-title); -webkit-text-stroke: .018em currentColor; paint-order: stroke fill; } /* gold and bold: Pinyon Script has one weight, so a light even stroke gives the bold (WS-LK-1) */
+.page-title { font: 400 clamp(2.4rem, 8vw, 3.6rem)/1.2 var(--script); margin: 0 0 24px; color: var(--gold); -webkit-text-stroke: .018em currentColor; paint-order: stroke fill; } /* gold and bold: Pinyon Script has one weight, so a light even stroke gives the bold (WS-LK-1) */
 .admin-page .page-title { color: var(--ink); -webkit-text-stroke: 0; }
 .coming { margin: 0 0 16px; }
 .button { font-family: var(--serif); display: inline-block; background: var(--ink); color: #FFFFFF; text-decoration: none; border-radius: 3px; padding: 12px 28px; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; }
@@ -169,8 +169,8 @@ fieldset.guest label { margin-right: 0; }
 .countdown .cd-n { font-size: clamp(1.5rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
-.day-title { color: #946D14; font-weight: 400; margin-bottom: 0; }
-.villa-title { color: #946D14; } /* the accommodation heading, same deep gold as the day headings (WS-LK-1) */
+.day-title { color: var(--gold); font-weight: 400; margin-bottom: 0; }
+.villa-title { color: var(--gold); } /* the accommodation heading, same gold as the day headings (WS-LK-1) */
 .day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
 .day-rule + .event .event-icon { margin-top: 12px; }
 .story { max-width: 700px; margin: 32px auto 0; }
