@@ -38,11 +38,19 @@ test("WS-PG-10: the not-found page has a link Home", () => {
   assert.match(read("404.html"), /href="\/">Back to Home/);
 });
 
-test("WS-INV-8: every page says noindex, robots.txt lets crawlers in so they can see it, headers say noindex", () => {
+test("WS-INV-8: every page says noindex, headers say noindex, robots.txt keeps search engines in and AI and scraper bots out", () => {
   for (const f of [...BUILT.map(p => p.file), "404.html"]) assert.match(read(f), /<meta name="robots" content="noindex/, f);
-  assert.doesNotMatch(read("robots.txt"), /^\s*Disallow:\s*\S/mi); // a Disallow would hide noindex from crawlers
   assert.match(read("_headers"), /^\/\*\n(  .*\n)*  X-Robots-Tag: noindex, nofollow/m);
-  assert.match(read("_headers"), /X-Robots-Tag: noindex/);
+  const groups = read("robots.txt").trim().split(/\n\s*\n/);
+  const everyone = groups.find(g => /^User-agent: \*$/m.test(g));
+  assert.match(everyone, /^Allow: \/$/m);
+  assert.doesNotMatch(everyone, /^Disallow:\s*\/\s*$/m, "search engines may read the front page");
+  for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "PerplexityBot", "Bytespider", "AhrefsBot", "SemrushBot"]) {
+    const g = groups.find(x => x.includes(`User-agent: ${bot}\n`) || x.includes(`User-agent: ${bot}`)); assert.ok(g, bot); assert.match(g, /^Disallow: \/$/m, bot);
+  }
+  for (const search of ["Googlebot", "Bingbot", "DuckDuckBot"]) assert.doesNotMatch(read("robots.txt"), new RegExp(`User-agent: ${search}`), search);
+  assert.match(read("robots.txt"), /^Sitemap: https:\/\/thecampbellwedding2027\.com\/sitemap\.xml$/m);
+  assert.equal(read("sitemap.xml").match(/<loc>/g).length, 1, "only the front page");
 });
 
 test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files", () => {
