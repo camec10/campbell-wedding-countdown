@@ -11,7 +11,7 @@ export { PhotoError };
 
 // How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 5, the Things To Do map 1, an attire event 8.
 // The narrowest picture, in pixels, that still looks sharp in its place on a 3x phone or a 2x laptop screen (WS-AD-6); the admin warns below it.
-export const minWidth = slot => slot === "home" ? 2400 : slot === "map" ? 1600 : slot === "crest" ? 800 : slot === "frame" ? 380 : slot.startsWith("vendor:") ? 1400 : slot.startsWith("accommodation:") ? 1400 : slot.startsWith("attire:") ? 1100 : 500;
+export const minWidth = slot => slot === "home" ? 2400 : slot === "map" ? 1600 : slot === "crest" ? 800 : slot === "frame" ? 380 : slot.startsWith("vendor:") ? 1400 : slot.startsWith("accommodation:") ? 2000 : slot.startsWith("attire:") ? 2000 : 500;
 export const slotLimit = slot => slot === "map" || slot === "crest" || slot === "monogram" || slot === "frame" || slot.startsWith("party:") || slot.startsWith("vendor:") ? 1 : slot.startsWith("accommodation:") ? 5 : HOME_LIMIT;
 
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");

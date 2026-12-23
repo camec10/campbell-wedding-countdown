@@ -57,3 +57,14 @@ test("WS-PG-3: the stylesheet lays the frame picture over each day box by its fo
   assert.doesNotMatch(css, /\.day, \.story \{[^}]*background/); // the fill is not on the whole box: it would show outside the frame's lines
   assert.match(css, /\.day::before, \.story::before \{[^}]*z-index: -1; inset: 27px 25px; background: var\(--gold-tint\)/); // inside the frame's thin lines only, behind the text
 });
+
+test("WS-PG-2 / WS-PG-4 / WS-PG-6 / WS-PG-15: on a desktop the Love Story box and the villa and attire photos are as wide as a day box, and vendors run two to a row", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  const desk = css.slice(css.indexOf("@media (min-width: 900px) {\n  .story"));
+  assert.match(desk, /\.story \{ max-width: none; \}/);
+  assert.match(desk, /main \.block > \.villa-photo[^{]*\{ max-width: none; \}/);
+  assert.match(desk, /\.attire-photo:only-child \{[^}]*flex-basis: 100%/);
+  assert.match(desk, /\.vendor-list \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(desk, /\.vendor:last-child:nth-child\(odd\) \{ grid-column: 1 \/ -1; \}/);
+  assert.doesNotMatch(css.slice(0, css.indexOf("@media (min-width: 900px) {\n  .story")), /\.story \{[^}]*max-width: none/); // phones keep their layout
+});

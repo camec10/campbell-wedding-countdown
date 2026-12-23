@@ -297,6 +297,26 @@ details.item > fieldset { margin: 0; padding: 8px 14px 12px; border: 0; }
 .villa-thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .villa-thumb-photo { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 
+/* Desktop (900 px and wider, Jenna Dec 23): the Love Story box, the Guest Accommodation photos and the Wedding Attire photos are as wide as a Schedule day box, which fills the page column; their text stays in the 640 px column, and Vendors run two to a row (WS-PG-2, WS-PG-4, WS-PG-6, WS-PG-15). Phones and tablets below 900 px keep their layouts. */
+@media (min-width: 900px) {
+  .story { max-width: none; }
+  .story > p { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .block { max-width: none; }
+  main .block > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+  main .block > .villa-photo, main .block > .villa-gallery, main .block > .attire-photos { max-width: none; }
+  .villa-photo { max-width: none; aspect-ratio: 2 / 1; }
+  .villa-gallery { max-width: none; }
+  .villa-thumbs { max-width: 480px; margin: 0 auto; }
+  .attire-photos { gap: 12px; }
+  .attire-photo { max-width: none; min-width: 0; width: auto; flex: 0 1 calc(50% - 6px); }
+  .attire-photo:only-child { width: 100%; flex-basis: 100%; aspect-ratio: 2 / 1; }
+  .vendor-list { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; }
+  .vendor + .vendor { border-top: 0; }
+  .vendor:nth-child(n+3) { border-top: 1px solid #000; }
+  .vendor:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vendor p, .vendor h2 { max-width: 460px; margin-left: auto; margin-right: auto; }
+}
+
 /* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */
 .slide-photo, .hero-photo, .attire-photo, .villa-photo, .villa-thumb-photo { height: auto; }
 
