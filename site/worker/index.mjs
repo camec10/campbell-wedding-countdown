@@ -218,7 +218,7 @@ async function routeSite(request, env, now, deps) {
   }
   if (path === "/api/crest-icon") {   // the crest as a small square icon, open like the crest itself
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
-    return serveCrestIcon(env, SECURITY_HEADERS);
+    return serveCrestIcon(env, SECURITY_HEADERS, url.searchParams.get("solid") === "1");
   }
   const open = isOpenPath(path);
   const gate = await loadGate(env.DB);

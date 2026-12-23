@@ -70,15 +70,26 @@ export async function serveCrest(env, headers) {
   const out = new Response(res.body, res); out.headers.set("cache-control", "public, max-age=300"); return out;
 }
 
-// GET /api/crest-icon (WS-PH-11): the crest as a small square PNG (180 px, centred on white) for the browser tab, bookmark and home-screen icon, so every
-// page does not load the full-size crest. It uses the Cloudflare Images binding when there is one; without it, or if resizing fails, it streams the crest itself.
-export async function serveCrestIcon(env, headers) {
+// GET /api/crest-icon (WS-PH-11): the site's icon for the browser tab, bookmark and home screen, open without the passcode because the sign-in page links it.
+// It is the JC monogram when one is uploaded, otherwise the crest, as a small square PNG (180 px; clear background, or on white with `?solid=1` for the iPhone
+// home screen) made by the Cloudflare Images binding. The full monogram file never leaves the passcode: only the resized icon does, and where the binding is
+// missing or resizing fails the icon is the crest (which is public anyway), or a 404 with no crest.
+export async function serveCrestIcon(env, headers, solid = false) {
+  const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'monogram' ORDER BY position, created_at LIMIT 1").bind().all();
+  if (results.length && env.IMAGES) {
+    const mono = await servePhoto(env, results[0].name, headers);
+    if (mono.status === 200) {
+      try {
+        const out = await env.IMAGES.input(mono.body).transform({ width: 180, height: 180, fit: "pad", background: solid ? "#ffffff" : "#00000000" }).output({ format: "image/png" });
+        return new Response(out.response().body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
+      } catch { /* fall through to the crest */ }
+    }
+  }
   const full = await serveCrest(env, headers);
   if (full.status !== 200 || !env.IMAGES) return full;
   try {
-    const out = await env.IMAGES.input(full.body).transform({ width: 180, height: 180, fit: "pad", background: "#ffffff" }).output({ format: "image/png" });
-    const res = out.response();
-    return new Response(res.body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
+    const out = await env.IMAGES.input(full.body).transform({ width: 180, height: 180, fit: "pad", background: solid ? "#ffffff" : "#00000000" }).output({ format: "image/png" });
+    return new Response(out.response().body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
   } catch { return serveCrest(env, headers); }
 }
 
