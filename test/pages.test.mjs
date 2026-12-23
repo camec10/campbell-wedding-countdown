@@ -162,6 +162,10 @@ test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, regular
   assert.doesNotMatch(h, /<image|href=/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  // WS-LK-1: guest page titles are gold and bold (a light stroke); admin titles stay dark gray.
+  assert.match(css, /--gold-title: #946D14/);
+  assert.match(css, /\.page-title \{[^}]*color: var\(--gold-title\)[^}]*-webkit-text-stroke: \.018em currentColor/);
+  assert.match(css, /\.admin-page \.page-title \{[^}]*color: var\(--ink\)[^}]*-webkit-text-stroke: 0/);
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
   // The line sits snug under the date, with more room below it than above (the first event's icon sits about 20 px under the line's box: 8 px of event padding plus the 12 px icon margin).
   assert.match(css, /\.day-rule \{[^}]*margin: 0 auto;/);

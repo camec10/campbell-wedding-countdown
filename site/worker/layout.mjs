@@ -7,7 +7,7 @@ import { PAGES, SITE_TITLE, FOOTER, MENU_NAME, MENU_DATES, MENU_PLACE } from "..
 export { esc };
 
 // The page shell: header, nav, main content and footer around a page body.
-export function layout({ title, body, current = null, scripts = [], bare = false }) {
+export function layout({ title, body, current = null, scripts = [], bare = false, admin = false }) {
   const nav = PAGES.map(p =>
     `<li><a href="${p.path}"${p.path === current ? ' aria-current="page"' : ""}>${esc(p.nav)}</a></li>`).join("\n      ");
   const heading = title === "Home" ? esc(SITE_TITLE) : `${esc(title)}`;
@@ -22,7 +22,7 @@ export function layout({ title, body, current = null, scripts = [], bare = false
 <link rel="stylesheet" href="/style.css">
 <script src="/js-flag.js"></script>
 </head>
-<body>
+<body${admin ? ' class="admin-page"' : ""}>
 <header class="site-header">
   ${bare || title === "Home" ? `<a class="site-title" href="/">${esc(SITE_TITLE)}</a>` : "<!--photos:crest-->"}
   ${bare ? "" : `<button class="menu-button" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu"><span class="menu-bars" aria-hidden="true"></span></button>
