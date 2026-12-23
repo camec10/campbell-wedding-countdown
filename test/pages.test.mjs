@@ -149,24 +149,23 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-3, WS-LK-1: one small gold dot under each day heading, regular-weight dates, both in the text color, no lines between events", () => {
+test("WS-PG-3, WS-LK-1: nothing drawn under each day heading, regular-weight dates, both in the text color, no lines between events", () => {
   const h = view.schedule(SAMPLE);
   const days = (h.match(/<h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
-  assert.equal((h.match(/<span class="day-dot" aria-hidden="true"><\/span>/g) || []).length, days);
-  assert.match(h, /<\/h2>\n<span class="day-dot"/);
-  assert.doesNotMatch(h, /day-rule|<svg class="day|<image|href=/); // no black line any more
+  assert.doesNotMatch(h, /day-dot|day-rule|<svg class="day|<image|href=/); // nothing under the date: no line, no dot (Cameron, Dec 23)
+  assert.match(h, /<\/h2>\n<article class="event">/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.day-title \{[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  assert.match(css, /\.day-title \{[^}]*font-weight: 400[^}]*margin-bottom: 32px/);
   assert.doesNotMatch(css, /\.day-title \{[^}]*color:/); // the date headings take the site's text color
   // WS-LK-1: guest page titles are gold and bold (a light stroke); admin titles stay dark gray.
   assert.match(css, /--gold: #B09043/);
   assert.match(css, /\.page-title \{[^}]*color: var\(--gold\)[^}]*-webkit-text-stroke: \.018em currentColor/);
   assert.match(css, /\.admin-page \.page-title \{[^}]*color: var\(--ink\)[^}]*-webkit-text-stroke: 0/);
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
-  // A small gold dot centred under the date (Cameron, Dec 23), 32 px of height in all, with the first event's icon about 20 px under it (8 px of event padding plus the 12 px icon margin).
-  assert.match(css, /\.day-dot \{[^}]*width: 8px; height: 8px; border-radius: 50%; background: var\(--gold\); margin: 12px auto;/);
-  assert.match(css, /\.day-dot \+ \.event \.event-icon \{ margin-top: 12px/);
+  // Nothing under the date; 32 px of room under the date, then the first event's icon about 20 px lower (8 px of event padding plus the 12 px icon margin).
+  assert.doesNotMatch(css, /\.day-dot|\.day-rule/);
+  assert.match(css, /\.day-title \+ \.event \.event-icon \{ margin-top: 12px/);
   assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
 });
 

@@ -185,13 +185,12 @@ fieldset.choice label { display: block; }
 .countdown .cd-n { font-size: clamp(1.5rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
-.day-title { font-weight: 400; margin-bottom: 0; }
-.day-dot { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin: 12px auto; } /* a small gold dot centred under the date, 32 px of height in all (WS-PG-3) */
+.day-title { font-weight: 400; margin-bottom: 32px; } /* nothing sits under the date; the 32 px is the room the old line had (WS-PG-3) */
 .day { position: relative; isolation: isolate; padding: 0 40px 40px; margin: 32px 0; } /* each day and its events; until the frame picture is uploaded a thin gold line is its border (WS-PG-3) */
 .day::before { content: ""; position: absolute; z-index: -1; inset: 27px 25px; background: var(--gold-tint); } /* the very light gold fill sits only inside the frame's thin lines (they run about 25 px in from the sides and 27 px from the top and bottom), behind the text, so the strip outside the lines stays white (WS-PG-3) */
 .day::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--gold); border-image: url("/api/frame") 37% 42% / 161px 136px stretch; pointer-events: none; } /* the Schedule frame picture (flowered corners, thin lines) laid over the box: its four corners keep their shape and the thin lines between them stretch (WS-PG-3, WS-PH-7); with none uploaded the plain thin gold line shows */
 .day .day-title { margin-top: 0; padding-top: 52px; }
-.day-dot + .event .event-icon { margin-top: 12px; }
+.day-title + .event .event-icon { margin-top: 12px; }
 .story { max-width: 700px; margin: 32px auto 0; }
 .subtitle { font-style: italic; }
 .strong { font-weight: 700; }

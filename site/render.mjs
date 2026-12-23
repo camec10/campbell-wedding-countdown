@@ -25,14 +25,10 @@ ${marker("home-crest")}
 ${paragraphs(story.paragraphs)}</section>` : ""}`;
 }
 
-// WS-PG-3: a small gold dot centred under each day heading (Cameron, Dec 23); the stylesheet draws it, so there is no image. Decorative.
-const DAY_DOT = `<span class="day-dot" aria-hidden="true"></span>`;
-
 // Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).
 export function schedule(c) {
   if (!c.EVENTS.length) return `<h1 class="page-title">Schedule</h1>\n<p class="coming">The schedule will be posted here soon.</p>`;
   const days = c.EVENTS.map((d, i) => `<section class="day"><h2 class="day-title">${esc(d.day)}</h2>
-${DAY_DOT}
 ${d.items.map(e => `<article class="event">
 <h3>${iconSvg(iconFor(e))}${esc(e.name)}</h3>
 <p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)}</p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
