@@ -101,7 +101,9 @@ export function confirmationEmail({ guests, attending = "yes", wording, ctx, isN
   const contact = ctx.contactLines.map(l => oneLine(l));
   const text = [intro, "", ...lines.map(l => `• ${l.name}: ${l.steak}${l.note ? " (dietary note saved)" : ""}`), "", closing, "", signoff, "", "—", footer, ...contact].join("\n");
   const e = esc;
-  const p = s => s.split(/\n{2,}/).map(x => `<p style="margin:0 0 16px">${e(x).replace(/\n/g, "<br>")}</p>`).join("");
+  // In the HTML the RSVP address becomes a link with words; the plain text keeps the address itself.
+  const linkTag = `<a href="${e(ctx.link)}" style="color:#3E3E3E">our RSVP page</a>`;
+  const p = s => s.split(/\n{2,}/).map(x => `<p style="margin:0 0 16px">${e(x).replace(/\n/g, "<br>").split(e(ctx.link)).join(linkTag)}</p>`).join("");
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#ffffff"><div style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#3E3E3E">
 <p style="margin:0 0 24px;text-align:center;font-size:30px;line-height:1.2;font-style:italic">${e(SITE_TITLE)}</p>
 ${p(intro)}
@@ -144,7 +146,7 @@ export function coupleEmail({ guests, changes, isNew, adminUrl, attending = "yes
   const who = nameList(names);
   const text = [`${who} ${answer}.`, isNew ? `A party of ${names.length} signed up:` : "A party changed its answers:", ...names.map(n => `• ${n}`),
     ...(isNew ? [] : ["", "What changed:", ...changes.map(c => `• ${c}`)]), "", `See every response: ${adminUrl}`].join("\n");
-  const html = `<!doctype html><html lang="en"><body style="font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#3E3E3E;max-width:560px;margin:0 auto;padding:24px 20px;overflow-wrap:anywhere">${text.split("\n\n").map(b => `<p>${esc(b).replace(/\n/g, "<br>")}</p>`).join("")}</body></html>`.replace(esc(adminUrl), `<a href="${esc(adminUrl)}">${esc(adminUrl)}</a>`);
+  const html = `<!doctype html><html lang="en"><body style="font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#3E3E3E;max-width:560px;margin:0 auto;padding:24px 20px;overflow-wrap:anywhere">${text.split("\n\n").map(b => `<p>${esc(b).replace(/\n/g, "<br>")}</p>`).join("")}</body></html>`.replace(esc(adminUrl), `<a href="${esc(adminUrl)}">open the Parties page</a>`);
   const subject = oneLine(`${isNew ? "RSVP" : "RSVP changed"}: ${who} ${answer}`, 150);
   return { subject, text, html };
 }

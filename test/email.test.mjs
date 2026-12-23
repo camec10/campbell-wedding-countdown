@@ -271,3 +271,18 @@ test("WS-RS-13/WS-RS-10: a not-attending party gets decline wording and the coup
   const many = coupleEmail({ guests: [{ name: "A\nBcc: x@y.z" }], changes: [], isNew: true, adminUrl: "u", attending: "yes" });
   assert.ok(!/[\r\n]/.test(many.subject), "no line breaks in the subject");
 });
+
+test("WS-RS-13/WS-RS-10: the HTML emails show words that link, the plain text keeps the address", async () => {
+  const { confirmationEmail, coupleEmail, DEFAULT_WORDING } = await import("../site/worker/email.mjs");
+  const ctx = { deadline: "March 15, 2027", link: "https://wedding.test/rsvp", contactLines: [] };
+  const guests = [{ name: "Ana Test", steak: "rare" }];
+  for (const attending of ["yes", "no"]) {
+    const m = confirmationEmail({ guests, attending, wording: DEFAULT_WORDING, ctx, isNew: true });
+    assert.match(m.html, /<a href="https:\/\/wedding\.test\/rsvp"[^>]*>our RSVP page<\/a>/);
+    assert.ok(!/>\s*https:\/\/wedding\.test\/rsvp/.test(m.html), "no bare address shown");
+    assert.ok(m.text.includes("https://wedding.test/rsvp"));
+  }
+  const c = coupleEmail({ guests, changes: [], isNew: true, adminUrl: "https://wedding.test/a", attending: "yes" });
+  assert.match(c.html, /<a href="https:\/\/wedding\.test\/a">open the Parties page<\/a>/);
+  assert.ok(c.text.includes("https://wedding.test/a"));
+});
