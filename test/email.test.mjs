@@ -20,7 +20,7 @@ function setup({ fail = false, key = "re_test", notify = "couple1@example.com\nc
   const register = (email, guests, now = NOW) => handle(post("/api/rsvp/new", fields(email, guests)), env, now, deps);
   return { db, sent, deps, env, register };
 }
-const ANA = [{ name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { name: "Ben Test", steak: "none" }];
+const ANA = [{ name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { name: "Ben Test", steak: "medium" }];
 const logRows = db => db.sql.prepare("SELECT kind, status, detail FROM email_log ORDER BY at, rowid").all();
 
 test("WS-RS-13: a new sign-up emails the party a confirmation with the guests and steak choices, never the dietary text", async () => {
@@ -34,7 +34,7 @@ test("WS-RS-13: a new sign-up emails the party a confirmation with the guests an
   assert.ok(FROM.startsWith("The Campbell Wedding <"), "sent as The Campbell Wedding");
   assert.match(m.html, />The Campbell Wedding</);
   assert.match(m.text, /Ana Test: Rare \(dietary note saved\)/);
-  assert.match(m.text, /Ben Test: I won't be having steak/);
+  assert.match(m.text, /Ben Test: Medium/);
   assert.match(m.text, /ignore this email/);
   assert.match(m.text, /https:\/\/wedding\.test\/rsvp/);
   assert.match(m.text, /March 15, 2027/);
@@ -52,9 +52,9 @@ test("WS-RS-13: an edit that changes something emails the party again; an edit t
   const cookie = (await import("../site/worker/security.mjs")).cookieFor;
   const c = (await cookie("s", party, NOW)).split(";")[0];
   const edit = (data, now) => handle(post("/api/rsvp", data, { cookie: c }), s.env, now, s.deps);
-  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "none" }]), NOW + 5000);
+  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "medium" }]), NOW + 5000);
   assert.equal(s.sent.length, 0, "no change, no email");
-  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "well-done", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "none" }]), NOW + 6000);
+  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "well-done", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "medium" }]), NOW + 6000);
   const mine = s.sent.filter(x => x.to === "ana@example.com");
   assert.equal(mine.length, 1);
   assert.equal(mine[0].subject, SUBJECTS.changed);
@@ -73,7 +73,7 @@ test("WS-RS-10: the couple get a notice with names and what changed, no dietary 
   const party = s.db.sql.prepare("SELECT id FROM parties").get().id;
   const guests = s.db.sql.prepare("SELECT id FROM guests ORDER BY position").all();
   const c = (await (await import("../site/worker/security.mjs")).cookieFor("s", party, NOW)).split(";")[0];
-  const edit = (steak, now) => handle(post("/api/rsvp", fields("", [{ id: guests[0].id, name: "Ana Test", steak, dietary: "NEW-NOTE" }, { id: guests[1].id, name: "Ben Test", steak: "none" }]), { cookie: c }), s.env, now, s.deps);
+  const edit = (steak, now) => handle(post("/api/rsvp", fields("", [{ id: guests[0].id, name: "Ana Test", steak, dietary: "NEW-NOTE" }, { id: guests[1].id, name: "Ben Test", steak: "medium" }]), { cookie: c }), s.env, now, s.deps);
   await edit("medium", NOW + 60);          // within 10 minutes of the sign-up: no second notice
   assert.equal(s.sent.filter(x => x.to.startsWith("couple")).length, 2);
   await edit("rare", NOW + 700);           // later: a notice that says what changed
