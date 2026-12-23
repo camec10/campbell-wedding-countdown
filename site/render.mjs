@@ -36,8 +36,17 @@ const DAY_RULE = DAY_RULE_OPEN + DAY_RULE_BODY;
 
 // WS-PG-3: the frame around each day, inspired by the leafy sprigs and curled flourishes of the crest. Inline SVG, decorative, one flat color (the light gold, via currentColor):
 // a vine of small leaves along every edge and a curled corner flourish that closes the inner rule (its fill covers only the 11 px edge band, never the text). The vine tiles never stretch (an SVG pattern), so the frame fits any width.
-const VINE_TILE = `<path d="M0 5C4 0.5 8 0.5 12 5S20 9.5 24 5" fill="none" stroke="currentColor" stroke-width=".9"/><path d="M4.5 2.6C6.5 0.2 9.8 0.3 11 1.6C9 3.8 6.8 4 4.5 2.6Z" fill="currentColor"/><path d="M14.5 7.4C16.5 9.8 19.8 9.7 21 8.4C19 6.2 16.8 6 14.5 7.4Z" fill="currentColor"/>`;
-const FRAME_CORNER = `<path d="M0 0H30V11H11V30H0Z" fill="var(--gold-tint)"/><path d="M30 10.5H20C14 10.5 10.5 14 10.5 20V30" fill="none" stroke="currentColor" stroke-width="1"/><path d="M24 6.2C14 6.2 6.2 14 6.2 24" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="6.2" cy="26.4" r="1.3" fill="currentColor"/><circle cx="26.4" cy="6.2" r="1.3" fill="currentColor"/><path d="M14 4.2C17 1 22.5 1.4 25 4C21.5 7 17 7 14 4.2Z" fill="currentColor"/><path d="M4.2 14C1 17 1.4 22.5 4 25C7 21.5 7 17 4.2 14Z" fill="currentColor"/><circle cx="3.6" cy="3.6" r="1.7" fill="currentColor"/>`;
+// A sprig as on the crest: a thin stem with pairs of narrow pointed leaflets sweeping forward, drawn from numbers so the tile and the corners share one leaflet.
+const leaflet = (x, y, deg, len = 4.6) => `<path transform="translate(${x} ${y}) rotate(${deg})" d="M0 0C${len * .3} -1.35 ${len * .7} -1.35 ${len} 0C${len * .7} 1.35 ${len * .3} 1.35 0 0Z" fill="currentColor"/>`;
+const pair = (x, y, deg, len) => leaflet(x, y, deg - 38, len) + leaflet(x, y, deg + 38, len);
+const VINE_TILE = `<path d="M0 5C4 4 8 6 12 5S20 4 24 5" fill="none" stroke="currentColor" stroke-width=".8"/>` + pair(2, 5, 0, 4.4) + pair(8, 5.3, 0, 3.6) + pair(14, 5, 0, 4.4) + pair(20, 4.7, 0, 3.6) + `<circle cx="11.2" cy="5" r=".8" fill="currentColor"/><circle cx="23.2" cy="5" r=".8" fill="currentColor"/>`;
+// The corner sprig: a stem curling round the corner (from the top edge down the side) with leaflet pairs along it, ending in two small buds; a rounded inner rule joins the inner lines.
+const sprig = (() => { const P = [[26, 6.2], [15, 6.2], [6.2, 14], [6.2, 26]]; let out = "";
+  for (const t of [.12, .3, .48, .66, .84]) { const u = 1 - t, x = u ** 3 * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t ** 3 * P[3][0], y = u ** 3 * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t ** 3 * P[3][1];
+    const dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]), dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
+    out += pair(+x.toFixed(1), +y.toFixed(1), +(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0), 4.2); }
+  return out; })();
+const FRAME_CORNER = `<path d="M0 0H30V11H11V30H0Z" fill="var(--gold-tint)"/><path d="M30 10.5H20C14 10.5 10.5 14 10.5 20V30" fill="none" stroke="currentColor" stroke-width="1"/><path d="M26 6.2C15 6.2 6.2 14 6.2 26" fill="none" stroke="currentColor" stroke-width=".9"/>${sprig}<circle cx="3.6" cy="3.6" r="1.7" fill="currentColor"/><circle cx="27.6" cy="6.2" r="1" fill="currentColor"/><circle cx="6.2" cy="27.6" r="1" fill="currentColor"/>`;
 function dayFrame(i) {
   const id = `vine${i}`, idv = `vinev${i}`;
   const corner = (x, y, sx, sy) => `<svg x="${x}" y="${y}" width="30" height="30" overflow="visible"><g transform="scale(${sx} ${sy})">${FRAME_CORNER}</g></svg>`;
