@@ -85,7 +85,7 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Guests attending<\/dt><dd>3<\/dd>/);
   assert.match(html, /<dt>Want the shuttle<\/dt><dd>2<\/dd>/, "the two guests of the party that said yes");
   assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>0<\/dd>/, "a party with no shuttle answer is not counted as no");
-  assert.match(html, /<td data-label="Shuttle">Yes<\/td>/, "the shuttle answer has its own column");
+  assert.match(html, /<td data-label="Shuttle"><span class="tag tag-yes">Yes<\/span><\/td>/, "the shuttle answer has its own column");
   s.db.sql.exec("UPDATE parties SET shuttle = 'no' WHERE id = 'p2'");
   html = await (await s.call("/api/admin/parties")).text();
   assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>1<\/dd>/, "the guest of the party that said no");
@@ -94,7 +94,7 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Parties attending<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Parties not attending<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Guests attending<\/dt><dd>2<\/dd>/);
-  assert.match(html, /<td data-label="Attending"><strong>No<\/strong><\/td>/);
+  assert.match(html, /<td data-label="Attending"><span class="tag tag-no">No<\/span><\/td>/);
   assert.match(html, /<td data-label="Steak"><span class="hint">Party not attending<\/span><\/td>/, "a guest of a party that is not attending is marked, not left blank");
   assert.match(html, /<dt>Well done<\/dt><dd>0<\/dd>/, "a not-attending party is left out of the steak counts");
 });
@@ -113,12 +113,26 @@ test("WS-AD-3: totals, steak counts, per-guest steak and dietary notes, email an
   assert.match(html, /&lt;i&gt;Ben&lt;\/i&gt; Test<\/td>\n<td data-label="Party">1 · Ana Test<\/td>\n<td data-label="Steak">I won&#39;t be having steak/);
   assert.ok(!html.includes("<i>Ben"));
   assert.match(html, /<td data-label="Email">ana@example\.com<\/td>/);
-  assert.match(html, /<strong>Dan Old<\/strong><br><span class="hint">Has not signed up/);
+  assert.match(html, /<strong class="party-name">Dan Old<\/strong><br><span class="hint">Has not signed up/);
   assert.doesNotMatch(html, /data-label="Guest" class="g-name">Dan Old/, "a guest who has not signed up is not in the Guests table");
   assert.match(html, /1 row is from the earlier guest list/);
   assert.doesNotMatch(html, /No reply|nudge|Copy names/i, "no-reply tracking is gone");
   const o = await loadOverview(s.db);
   assert.deepEqual(o.parties.map(p => p.id), ["p1", "p2", "p3"], "signed-up parties first, in the order they signed up");
+});
+
+test("WS-AD-2: tapping a party filters the Guests table (script), and the page is complete without the script", async () => {
+  const s = await setup();
+  const html = await (await s.call("/api/admin/parties")).text();
+  assert.match(html, /<tr class="party-row" data-party="p1">/);
+  assert.match(html, /<tr class="guest-row" data-party="p1">/, "every guest row names its party, so the script can filter");
+  assert.match(html, /<ul class="party-guests">/, "a phone shows a party's guests inside its card");
+  assert.match(html, /<details class="manage"><summary>Manage<\/summary>[\s\S]*data-confirm="Delete this party and everything saved for it\?"/, "Reopen and Delete sit behind Manage, and Delete still asks first");
+  assert.match(html, /id="guest-filter" role="status" hidden>/, "the Showing line is announced and hidden until a party is picked");
+  const js = await (await s.call("/api/admin/admin.js")).text();
+  assert.match(js, /party-pick/);
+  assert.match(js, /aria-pressed/);
+  assert.match(js, /Showing /);
 });
 
 test("WS-AD-3/WS-SC-3: CSV download has a row per guest and guards formulas", async () => {
