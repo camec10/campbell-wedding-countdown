@@ -56,16 +56,16 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
    Only when scripts run, so the nav is never lost. */
 @media (max-width: 899px) {
   .site-header { position: relative; } /* the title stays on one line, shrinking on the narrowest phones so it ends before the menu button */
-  .site-header { --title-size: min(clamp(2rem, 6vw, 2.8rem), calc((100vw - 116px) / 8.5)); }
+  .site-header { --title-size: min(clamp(2rem, 6vw, 2.8rem), calc((100vw - 124px) / 8.5)); }
   .site-title { font-size: var(--title-size); }
-  /* The menu icon is drawn to match the title (Cameron and Jenna, Dec 23): its top bar level with the tops of the capitals, its bottom bar on the baseline, the same on every page.
+  /* The menu icon is drawn to match the title (Cameron and Jenna, Dec 23): sizes in whole pixels so the gaps between the bars are even, its top bar level with the tops of the capitals, its bottom bar on the baseline, the same on every page.
      In Pinyon Script the capitals are about 0.73 of the font size tall and the baseline sits 0.79 of the size under the top of the 1.1 line; the tap area stays at least 44 px. */
-  .site-header { --cap-h: calc(var(--title-size) * .73); --icon-h: var(--cap-h); --icon-w: calc(var(--cap-h) * 1.5); --bar-t: max(2px, calc(var(--title-size) * .0625));
+  .site-header { --cap-h: calc(var(--title-size) * .73); --icon-h: round(var(--cap-h), 2px); --icon-w: round(calc(var(--title-size) * .8), 2px); --bar-t: round(max(2px, calc(var(--title-size) * .0625)), 2px);
     --btn-w: max(44px, var(--icon-w)); --btn-h: max(44px, var(--icon-h));
     --btn-mid: calc(max(32px, env(safe-area-inset-top, 0px)) + var(--title-size) * (.79 - .365)); } /* the height of the icon's middle: half way between the capitals' tops and the baseline */
-  .js .menu-button { display: block; position: absolute; top: calc(var(--btn-mid) - var(--btn-h) / 2); right: max(12px, calc(var(--pad-r) - 8px)); width: var(--btn-w); height: var(--btn-h); padding: 0; background: transparent; border: 0; cursor: pointer; }
+  .js .menu-button { display: block; position: absolute; top: round(calc(var(--btn-mid) - var(--btn-h) / 2), 1px); right: max(12px, calc(var(--pad-r) - 8px)); width: var(--btn-w); height: var(--btn-h); padding: 0; background: transparent; border: 0; cursor: pointer; }
   .menu-bars, .menu-bars::before, .menu-bars::after { position: absolute; width: var(--icon-w); height: var(--bar-t); background: var(--ink); content: ""; }
-  .menu-bars { left: 50%; top: 50%; margin: calc(var(--bar-t) / -2) 0 0 calc(var(--icon-w) / -2); }
+  .menu-bars { right: 10px; top: 50%; margin-top: calc(var(--bar-t) / -2); } /* the icon's right edge stays 22 px from the screen's edge, as before */
   .menu-bars::before { left: 0; top: calc((var(--icon-h) - var(--bar-t)) / -2); }
   .menu-bars::after { left: 0; top: calc((var(--icon-h) - var(--bar-t)) / 2); }
   .js #site-nav { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(440px, 100vw); margin: 0; padding: 88px max(32px, var(--pad-r)) 40px 32px; overflow-y: auto; background: var(--ground); border: 0; text-align: left; font-family: var(--sans); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }

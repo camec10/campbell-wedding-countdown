@@ -172,12 +172,12 @@ test("WS-LK-3: the Home title is one line, the Love Story size, and clear of the
   assert.match(rule(".site-title"), /white-space: nowrap/);
   assert.match(rule(".site-title"), size);
   assert.match(rule(".section-title, .day-title"), size, "the same size as the Love Story heading");
-  assert.match(css, /--title-size: min\(clamp\(2rem, 6vw, 2\.8rem\), calc\(\(100vw - 116px\) \/ 8\.5\)\);/, "shrinks on a narrow phone to end before the menu button");
+  assert.match(css, /--title-size: min\(clamp\(2rem, 6vw, 2\.8rem\), calc\(\(100vw - 124px\) \/ 8\.5\)\);/, "shrinks on a narrow phone to end before the menu button");
   assert.match(css, /\.site-title \{ font-size: var\(--title-size\); \}/);
-  assert.match(css, /--icon-h: var\(--cap-h\); --icon-w: calc\(var\(--cap-h\) \* 1\.5\)/, "the menu icon is as tall as the title's capitals: top bar at their tops, bottom bar on the baseline");
+  assert.match(css, /--icon-h: round\(var\(--cap-h\), 2px\); --icon-w: round\(calc\(var\(--title-size\) \* \.8\), 2px\)/, "the menu icon is as tall as the title's capitals: top bar at their tops, bottom bar on the baseline");
   assert.match(css, /--cap-h: calc\(var\(--title-size\) \* \.73\)/);
   assert.match(css, /--btn-w: max\(44px, var\(--icon-w\)\); --btn-h: max\(44px, var\(--icon-h\)\)/, "the tap area stays at least 44 px");
-  assert.match(css, /\.menu-button \{[^}]*top: calc\(var\(--btn-mid\) - var\(--btn-h\) \/ 2\)/);
+  assert.match(css, /\.menu-button \{[^}]*top: round\(calc\(var\(--btn-mid\) - var\(--btn-h\) \/ 2\), 1px\)/);
   assert.match(css, /\.menu-close \{[^}]*top: calc\(var\(--btn-mid\) - 24px\)/, "the open menu's X is centred on the button's middle");
   assert.match(rule(".hero"), /margin-top: -32px/, "the photos sit close under the title");
 });
