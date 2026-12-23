@@ -49,6 +49,8 @@ test("WS-RS-2/3/8: the sign-up form has one email box, and per guest a required 
   assert.match(html, /<label for="n0">Name/);
   assert.match(html, /<label for="s0">Preferred Steak Temperature/);
   assert.match(html, /<select id="s0" name="s0">/);
+  assert.doesNotMatch(html, /<select id="s0"[^>]* required/, "hidden follow-ups carry no browser required attribute (WS-RS-2); the server enforces them (WS-RS-3)");
+  assert.match(html, /<label for="s0">Preferred Steak Temperature <span class="req" aria-hidden="true">\*<\/span><span class="sr-only"> \(required\)<\/span>/);
   for (const t of ["Rare", "Medium rare", "Medium", "Medium well", "Well done", "I won&#39;t be having steak"]) assert.ok(html.includes(`>${t}</option>`), t);
   assert.match(html, /<label for="d0">Dietary restrictions \(optional\)/);
   assert.match(html, /<button class="button small" type="submit" name="add" value="1" formnovalidate>Add another guest/);
