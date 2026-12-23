@@ -181,7 +181,7 @@ fieldset.guest label { margin-right: 0; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
 .day-title { font-weight: 400; margin-bottom: 0; }
-.day-rule { display: block; width: 100%; max-width: 190px; height: auto; margin: 0 auto; }
+.day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
 .day { position: relative; background: var(--gold-tint); padding: 0 40px 40px; margin: 32px 0; } /* a very light gold box around each day and its events; until the frame picture is uploaded a thin gold line is its border (WS-PG-3) */
 .day::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--gold); border-image: url("/api/frame") 37% 42% / 161px 136px stretch; pointer-events: none; } /* the Schedule frame picture (flowered corners, thin lines) laid over the box: its four corners keep their shape and the thin lines between them stretch (WS-PG-3, WS-PH-7); with none uploaded the plain thin gold line shows */
 .day .day-title { margin-top: 0; padding-top: 52px; }

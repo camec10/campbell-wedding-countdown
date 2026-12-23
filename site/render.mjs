@@ -28,10 +28,10 @@ ${paragraphs(story.paragraphs)}</section>` : ""}`;
 // WS-PG-3: the one line under each day heading, drawn from Jenna's design: a thin straight line whose two ends copy the top of the J in the crest turned on its side
 // (a small pointed bud between two slim leaves that curl outward and down to a round tip, on a neck that flares into the line), the bud pointing outward.
 // Inline SVG, decorative, one flat color (the site's text color, via currentColor). The ornament is drawn upright in a 0-200 box (bud tip at the top, neck at the bottom) and turned to lie along the line.
-const DAY_RULE_OPEN = `<svg class="day-rule" viewBox="0 0 190 32" width="190" height="32" aria-hidden="true" focusable="false">`;
+const DAY_RULE_OPEN = `<svg class="day-rule" viewBox="0 0 330 32" width="330" height="32" aria-hidden="true" focusable="false">`;
 const DAY_RULE_HALF = "M0 0C10.1 14 31.1 34 31.1 60C50.4 56 84 50 105 70C120.1 78 119.3 108 100.8 110C87.4 111 82.3 96 90.7 90C75.6 88 55.4 90 43.7 114C33.6 136 25.2 184 9.2 228L0 228Z";
 const DAY_RULE_END = `<g transform="translate(1.5 16) rotate(-90) scale(0.065)" fill="currentColor"><path d="${DAY_RULE_HALF}"/><path d="${DAY_RULE_HALF}" transform="scale(-1 1)"/></g>`;
-const DAY_RULE_BODY = `<rect x="15" y="15.3" width="160" height="1.4" fill="currentColor"/>${DAY_RULE_END}<g transform="translate(190 0) scale(-1 1)">${DAY_RULE_END}</g></svg>`;
+const DAY_RULE_BODY = `<rect x="15" y="15.3" width="300" height="1.4" fill="currentColor"/>${DAY_RULE_END}<g transform="translate(330 0) scale(-1 1)">${DAY_RULE_END}</g></svg>`;
 const DAY_RULE = DAY_RULE_OPEN + DAY_RULE_BODY;
 
 // Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).

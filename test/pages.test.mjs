@@ -157,7 +157,7 @@ test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weig
   assert.match(h, /<\/h2>\n<svg class="day-rule"/);
   // Jenna's design: a line whose two mirrored ends copy the top of the J in the crest turned on its side (bud, two curled leaves, flaring neck); one flat color, no gradient.
   assert.equal((h.match(/<g transform="translate\(1\.5 16\) rotate\(-90\) scale\(0\.065\)"/g) || []).length, 2 * days);
-  assert.equal((h.match(/<g transform="translate\(190 0\) scale\(-1 1\)"/g) || []).length, days);
+  assert.equal((h.match(/<g transform="translate\(330 0\) scale\(-1 1\)"/g) || []).length, days);
   assert.doesNotMatch(h, /<defs|Gradient|url\(#/);
   assert.equal((h.match(/fill="currentColor"/g) || []).length, 3 * days);
   assert.doesNotMatch(h, /<image|href=/);
@@ -171,10 +171,10 @@ test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weig
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
   // The line sits snug under the date, with more room below it than above (the first event's icon sits about 20 px under the line's box: 8 px of event padding plus the 12 px icon margin).
   assert.match(css, /\.day-rule \{[^}]*margin: 0 auto;/);
-  // A short line under the date (190 px, about 60% of the text width on a phone; Cameron, Dec 23), never wider than that, the ends keeping their size.
-  assert.match(css, /\.day-rule \{[^}]*width: 100%; max-width: 190px/);
-  assert.match(h, /<svg class="day-rule" viewBox="0 0 190 32"/);
-  assert.match(h, /<rect x="15" y="15\.3" width="160" height="1\.4"/); // the thin line is 1.4 px, never under 1 px
+  // Nearly the full text width on a phone (330 px on a 390 px screen), never wider than 340 px.
+  assert.match(css, /\.day-rule \{[^}]*width: 100%; max-width: 340px/);
+  assert.match(h, /<svg class="day-rule" viewBox="0 0 330 32"/);
+  assert.match(h, /<rect x="15" y="15\.3" width="300" height="1\.4"/); // the thin line is 1.4 px, never under 1 px
   assert.match(css, /\.day-rule \+ \.event \.event-icon \{ margin-top: 12px/);
   assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
 });
