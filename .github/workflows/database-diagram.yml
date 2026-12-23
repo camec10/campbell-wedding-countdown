@@ -1,0 +1,40 @@
+name: Redraw database diagram
+# After every merge to main that changes a migration (or the drawing script), redraw docs/erd/schema.svg and
+# schema-dark.svg from site/worker/migrations/ and commit them back to main. No AI, no plan usage.
+# - The pictures are outside the paths filter, so the bot's own push cannot start this workflow again.
+# - Like build-changelog, this writes to main without a pull request, so the push uses the same repository
+#   deploy key (secret CHANGELOG_DEPLOY_KEY, on the `Protect main` ruleset's bypass list). Only these two
+#   workflows read it. If the secret is not set, checkout falls back to GITHUB_TOKEN, which works only while
+#   main is unprotected.
+on:
+  push:
+    branches: [main]
+    paths: ["site/worker/migrations/**", "docs/erd/build.mjs"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: database-diagram
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ssh-key: ${{ secrets.CHANGELOG_DEPLOY_KEY }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node docs/erd/build.mjs
+      - name: Commit the pictures if they changed
+        run: |
+          if git diff --quiet -- docs/erd/schema.svg docs/erd/schema-dark.svg; then echo "Diagram already up to date"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/erd/schema.svg docs/erd/schema-dark.svg
+          git commit -m "Redraw the database diagram from the migrations"
+          git push origin HEAD:main
