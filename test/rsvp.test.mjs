@@ -47,6 +47,7 @@ test("WS-RS-2/3/8: the sign-up form has one email box, and per guest a required 
   assert.match(html, /<label for="email">Party email address/);
   assert.match(html, /<input id="email" name="email" type="email"[^>]* required/);
   assert.match(html, /<label for="n0">Name/);
+  assert.match(html, /<label for="s0">Preferred Steak Temperature/);
   assert.match(html, /<select id="s0" name="s0" required>/);
   for (const t of ["Rare", "Medium rare", "Medium", "Medium well", "Well done", "I won&#39;t be having steak"]) assert.ok(html.includes(`>${t}</option>`), t);
   assert.match(html, /<label for="d0">Dietary restrictions \(optional\)/);

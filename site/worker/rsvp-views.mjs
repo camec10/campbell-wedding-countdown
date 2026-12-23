@@ -17,7 +17,7 @@ ${message ? `<p class="notice">${esc(message)}</p>` : ""}${error ? `<p class="fo
 <form class="rsvp-form" method="post" action="/api/lookup" aria-labelledby="find-title">
 <h2 id="find-title" class="step-title">Already registered?</h2>
 <p class="lead">Find your party again to see or change it</p>
-<p class="hint">Enter the full name of any guest in your party, or the party’s email address.</p>
+<p class="lead">Enter the full name of any guest in your party, or the party’s email address.</p>
 <p><label for="query">Guest name or party email</label><br>
 <input id="query" name="query" type="text" maxlength="200" required autocomplete="off" autocapitalize="off" spellcheck="false"></p>
 <p><button class="button" type="submit">Find my party</button></p>
@@ -62,7 +62,7 @@ export function partyForm({ action, email = "", typedEmail = "", guests, error =
 <input type="hidden" name="i${i}" value="${esc(g.id ?? "")}">
 <p><label for="n${i}">Name <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
 <input id="n${i}" name="n${i}" type="text" maxlength="100" required autocomplete="off" value="${esc(g.name ?? "")}"></p>
-<p><label for="s${i}">Steak temperature <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
+<p><label for="s${i}">Preferred Steak Temperature <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
 <select id="s${i}" name="s${i}" required><option value=""${g.steak ? "" : " selected"}>Choose…</option>${STEAK_OPTIONS.map(([k, t]) => `<option value="${k}"${g.steak === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></p>
 <p><label for="d${i}">Dietary restrictions (optional)</label><br>
 <input id="d${i}" name="d${i}" type="text" maxlength="${DIETARY_MAX}" value="${esc(g.dietary ?? "")}"></p>
