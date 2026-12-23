@@ -23,7 +23,7 @@ const setup = () => { const db = makeDb(); return { db, env: { DB: db, VISITOR_S
 // The posted fields for a party form: guests are [{ id?, name, steak, dietary }].
 const fields = (email, guests, extra = {}) => ({ email, attending: "yes", shuttle: "no", count: String(guests.length), ...Object.fromEntries(guests.flatMap((g, i) => [[`i${i}`, g.id ?? ""], [`n${i}`, g.name], [`s${i}`, g.steak ?? "medium"], [`d${i}`, g.dietary ?? ""]])), ...extra });
 const register = (e, email, guests, now = NOW) => handle(req("/api/rsvp/new", { body: form(fields(email, guests)) }), e.env, now);
-const SARAH = [{ name: "Sarah Fortune", steak: "medium-rare", dietary: "No shellfish" }, { name: "Tom Fortune", steak: "well-done" }, { name: "<b>Ana</b> Fortune", steak: "none", dietary: "Vegetarian" }];
+const SARAH = [{ name: "Sarah Fortune", steak: "medium-rare", dietary: "No shellfish" }, { name: "Tom Fortune", steak: "well-done" }, { name: "<b>Ana</b> Fortune", steak: "well-done", dietary: "Vegetarian" }];
 const count = (db, table) => db.sql.prepare(`SELECT COUNT(*) n FROM ${table}`).get().n;
 
 test("WS-RS-1: the static RSVP page offers Register your party and a find form for a name or email, with no script of its own", () => {
@@ -51,7 +51,8 @@ test("WS-RS-2/3/8: the sign-up form has one email box, and per guest a required 
   assert.match(html, /<select id="s0" name="s0">/);
   assert.doesNotMatch(html, /<select id="s0"[^>]* required/, "hidden follow-ups carry no browser required attribute (WS-RS-2); the server enforces them (WS-RS-3)");
   assert.match(html, /<label for="s0">Preferred Steak Temperature <span class="req" aria-hidden="true">\*<\/span><span class="sr-only"> \(required\)<\/span>/);
-  for (const t of ["Rare", "Medium rare", "Medium", "Medium well", "Well done", "I won&#39;t be having steak"]) assert.ok(html.includes(`>${t}</option>`), t);
+  for (const t of ["Rare", "Medium rare", "Medium", "Medium well", "Well done"]) assert.ok(html.includes(`>${t}</option>`), t);
+  assert.ok(!html.includes("having steak"), "the “I won't be having steak” choice is gone");
   assert.match(html, /<label for="d0">Dietary restrictions \(optional\)/);
   assert.match(html, /<button class="button small" type="submit" name="add" value="1" formnovalidate>Add another guest/);
   assert.doesNotMatch(html, /Remove/, "a single guest cannot be removed");
@@ -67,7 +68,7 @@ test("WS-RS-2/4/6: registering a party saves its guests with their own steak and
   const full = res.headers.get("set-cookie");
   for (const part of ["__Host-rsvp=", "Path=/", "Secure", "HttpOnly", "SameSite=Lax", "Max-Age=7200"]) assert.ok(full.includes(part), part);
   const rows = e.db.sql.prepare("SELECT name, steak_temp, dietary, position FROM guests ORDER BY position").all();
-  assert.deepEqual(rows.map(r => [r.name, r.steak_temp, r.dietary]), [["Sarah Fortune", "medium-rare", "No shellfish"], ["Tom Fortune", "well-done", ""], ["<b>Ana</b> Fortune", "none", "Vegetarian"]]);
+  assert.deepEqual(rows.map(r => [r.name, r.steak_temp, r.dietary]), [["Sarah Fortune", "medium-rare", "No shellfish"], ["Tom Fortune", "well-done", ""], ["<b>Ana</b> Fortune", "well-done", "Vegetarian"]]);
   const p = e.db.sql.prepare("SELECT email, email_key, registered_at FROM parties").get();
   assert.deepEqual([p.email, p.email_key, p.registered_at], ["Sarah@Example.com", "sarah@example.com", NOW]);
   assert.equal(count(e.db, "party_history"), 1);
@@ -102,7 +103,7 @@ test("WS-RS-2: Add another guest and Remove only redraw the form and save nothin
 
 test("WS-RS-2/3: the party needs a valid email, and every guest a name and a steak temperature; limits are checked and nothing is saved on an error", async () => {
   const e = setup();
-  const ok = { name: "Kid One", steak: "none" };
+  const ok = { name: "Kid One", steak: "medium" };
   const bad = {
     "no email": [fields("", [ok]), /enter an email address/],
     "bad email": [fields("not-an-email", [ok]), /valid email address/],
@@ -165,10 +166,10 @@ test("WS-RS-1/4/5: find your party by a guest's name or the party's email, then 
   const ids = e.db.sql.prepare("SELECT id FROM guests ORDER BY position").all().map(r => String(r.id));
   const later = NOW + 600;
   // change Tom's steak, drop Ana (third), add a new guest, leave the email blank
-  const res = await handle(req("/api/rsvp", { cookie, body: form(fields("", [{ id: ids[0], name: "Sarah Fortune", steak: "medium-rare", dietary: "No shellfish" }, { id: ids[1], name: "Tom Fortune", steak: "rare" }, { name: "Baby Fortune", steak: "none" }])) }), e.env, later);
+  const res = await handle(req("/api/rsvp", { cookie, body: form(fields("", [{ id: ids[0], name: "Sarah Fortune", steak: "medium-rare", dietary: "No shellfish" }, { id: ids[1], name: "Tom Fortune", steak: "rare" }, { name: "Baby Fortune", steak: "rare" }])) }), e.env, later);
   assert.equal(res.status, 303);
   const rows = e.db.sql.prepare("SELECT id, name, steak_temp FROM guests ORDER BY position").all();
-  assert.deepEqual(rows.map(r => [r.name, r.steak_temp]), [["Sarah Fortune", "medium-rare"], ["Tom Fortune", "rare"], ["Baby Fortune", "none"]]);
+  assert.deepEqual(rows.map(r => [r.name, r.steak_temp]), [["Sarah Fortune", "medium-rare"], ["Tom Fortune", "rare"], ["Baby Fortune", "rare"]]);
   assert.deepEqual([rows[0].id, rows[1].id].map(String), [ids[0], ids[1]], "kept guests keep their rows");
   const p = e.db.sql.prepare("SELECT email, registered_at, updated_at FROM parties").get();
   assert.deepEqual([p.email, p.registered_at, p.updated_at], ["sarah@example.com", NOW, later]);
@@ -357,7 +358,7 @@ test("WS-RS-2/3/4/6: the party says once whether it is attending; only an attend
   assert.match(html, /<input type="radio" name="attending" value="no"> Not attending/);
   assert.equal(html.split('name="attending"').length, 3, "one attending question for the party");
   assert.equal(html.split('name="shuttle" value="yes"').length, 2, "one shuttle question for the party");
-  assert.match(html, /group shuttle to the villa on July 12\?/);
+  assert.match(html, /group shuttle to the villa on July 12\? <span class="req" aria-hidden="true">\*<\/span><span class="sr-only"> \(required\)/, "the shuttle question is marked required");
   assert.match(html, /class="attend-extra"/);
   // no attending answer, or an attending party with no shuttle answer, is refused
   const noAnswer = { ...fields("a@example.com", [{ name: "Kid One" }]), attending: "" };
@@ -368,8 +369,15 @@ test("WS-RS-2/3/4/6: the party says once whether it is attending; only an attend
     assert.match(await text(res), msg, why);
   }
   assert.equal(count(e.db, "guests"), 0);
+  const redrawn = await text(await handle(req("/api/rsvp/new", { body: form(noShuttle) }), e.env, NOW));
+  assert.match(redrawn, /class="choice shuttle-party needs-answer"/);
+  assert.match(redrawn, /Please choose Yes or No\./, "the missed shuttle question is flagged in place");
+  // "I won't be having steak" can no longer be chosen
+  const noneSteak = await handle(req("/api/rsvp/new", { body: form(fields("a@example.com", [{ name: "Kid One", steak: "none" }])) }), e.env, NOW);
+  assert.equal(noneSteak.status, 400);
+  assert.equal(count(e.db, "guests"), 0);
   // an attending party saves everything
-  const res = await handle(req("/api/rsvp/new", { body: form(fields("a@example.com", [{ name: "Ann Yes", steak: "rare", dietary: "Nuts" }, { name: "Bob Yes", steak: "none" }], { shuttle: "yes" })) }), e.env, NOW);
+  const res = await handle(req("/api/rsvp/new", { body: form(fields("a@example.com", [{ name: "Ann Yes", steak: "rare", dietary: "Nuts" }, { name: "Bob Yes", steak: "medium" }], { shuttle: "yes" })) }), e.env, NOW);
   assert.equal(res.status, 303);
   const p = e.db.sql.prepare("SELECT attending, shuttle FROM parties").get();
   assert.deepEqual([p.attending, p.shuttle], [1, "yes"]);
@@ -397,4 +405,16 @@ test("WS-RS-6: a party saved before attending and shuttle existed counts as atte
   assert.match(sum, /Rare/);
   assert.match(sum, /Your party is attending\./);
   assert.doesNotMatch(sum, /Group shuttle/);
+});
+
+test("WS-RS-6: an RSVP saved with “I won't be having steak” still shows in the summary, and the guest must pick a temperature to edit", async () => {
+  const e = setup();
+  seedParty(e.db, "legacy", [{ name: "Old Guest", steak: "none" }], { email: "legacy@example.com" });
+  const cookie = (await cookieFor("test-salt", "legacy", NOW)).split(";")[0];
+  assert.match(await text(await handle(get("/api/rsvp", cookie), e.env, NOW)), /I won&#39;t be having steak/);
+  const edit = await text(await handle(get("/api/rsvp/edit", cookie), e.env, NOW));
+  assert.doesNotMatch(edit, /<option value="none"/);
+  assert.match(edit, /<option value="" selected>Choose…/, "the old answer is not kept in the form");
+  const kept = await handle(req("/api/rsvp", { cookie, body: form(fields("", [{ id: e.db.sql.prepare("SELECT id FROM guests").get().id, name: "Old Guest", steak: "none" }])) }), e.env, NOW);
+  assert.equal(kept.status, 400);
 });

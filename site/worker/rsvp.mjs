@@ -5,7 +5,9 @@ import { DEFAULT_DEADLINE, validDate, rsvpOpen, deadlineLabel } from "./deadline
 export const MAX_GUESTS = 10;
 export const MAX_EMAIL = 200;
 export const DIETARY_MAX = 300;
-export const STEAK_OPTIONS = [["rare", "Rare"], ["medium-rare", "Medium rare"], ["medium", "Medium"], ["medium-well", "Medium well"], ["well-done", "Well done"], ["none", "I won't be having steak"]];
+// The temperatures a guest can choose today. "none" was offered until Dec 23, 2026; RSVPs already saved with it still show its label, but it can no longer be chosen.
+export const STEAK_CHOICES = [["rare", "Rare"], ["medium-rare", "Medium rare"], ["medium", "Medium"], ["medium-well", "Medium well"], ["well-done", "Well done"]];
+export const STEAK_OPTIONS = [...STEAK_CHOICES, ["none", "I won't be having steak"]];
 export const SHUTTLE_DATE = "July 12";
 export const shuttleLabel = v => v === "yes" ? "Yes" : v === "no" ? "No" : "";
 export const steakLabel = v => STEAK_OPTIONS.find(([k]) => k === v)?.[1] ?? "";
@@ -86,15 +88,15 @@ export function checkSubmission(sub, party) {
       guests.push({ id: id === null ? null : Number(id), name, dietary: "", steak: "" });
       continue;
     }
-    if (g.steak === undefined || g.steak === null || g.steak === "") return { error: `Please choose a steak temperature for ${name}, or “I won't be having steak”.` };
-    if (!STEAK_OPTIONS.some(([k]) => k === g.steak)) return { error: "Please choose one of the steak temperatures listed." };
+    if (g.steak === undefined || g.steak === null || g.steak === "") return { error: `Please choose a steak temperature for ${name}. Every attending guest needs one; use the dietary restrictions box for anything we should know.` };
+    if (!STEAK_CHOICES.some(([k]) => k === g.steak)) return { error: "Please choose one of the steak temperatures listed." };
     if (g.dietary !== undefined && g.dietary !== null && typeof g.dietary !== "string") return { error: "That dietary note could not be read." };
     const dietary = String(g.dietary ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
     if ([...dietary].length > DIETARY_MAX) return { error: `Please keep each dietary note to ${DIETARY_MAX} characters.` };
     guests.push({ id: id === null ? null : Number(id), name, dietary, steak: g.steak });
   }
   // The shuttle is one answer for the party, asked only when the party is attending.
-  if (attending && sub.shuttle !== "yes" && sub.shuttle !== "no") return { error: `Please say whether your party would like the group shuttle to the villa on ${SHUTTLE_DATE}.` };
+  if (attending && sub.shuttle !== "yes" && sub.shuttle !== "no") return { error: `Please say whether your party would like the group shuttle to the villa on ${SHUTTLE_DATE}. Choose Yes or No; this answer is required.` };
   const shuttle = attending ? sub.shuttle : "";
   let email = typeof sub.email === "string" ? sub.email.trim() : "";
   if (!email && party?.email) email = party.email; // left blank when editing: keep the address on file

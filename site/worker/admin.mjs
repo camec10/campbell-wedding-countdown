@@ -51,7 +51,7 @@ async function detailsScreen(env, opts = {}) {
 }
 
 // The sample guests of the preview and the test email (made up).
-const SAMPLE_GUESTS = [{ name: "Alex Sample", steak: "medium-rare", dietary: "" }, { name: "Sam Sample", steak: "none", dietary: "Vegetarian" }];
+const SAMPLE_GUESTS = [{ name: "Alex Sample", steak: "medium-rare", dietary: "" }, { name: "Sam Sample", steak: "well-done", dietary: "Vegetarian" }];
 // The Emails screen (WS-AD-10): the saved settings (or the values just typed, when they were refused) and a preview of the confirmation.
 async function emailsScreen(env, origin, { notice = "", error = "", typed = null, status = 200 } = {}) {
   const cfg = await loadWording(env.DB);

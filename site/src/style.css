@@ -117,6 +117,8 @@ fieldset.choice label { display: block; }
 /* The follow-up questions show only once the party is marked attending (no script needed). */
 @supports selector(:has(*)) { .rsvp-form .attend-extra, .rsvp-form .shuttle-party { display: none; } .rsvp-form:has(input[name="attending"][value="yes"]:checked) .attend-extra, .rsvp-form:has(input[name="attending"][value="yes"]:checked) .shuttle-party { display: block; } }
 .req { color: var(--error); }
+fieldset.choice.needs-answer { border-left: 3px solid var(--error); padding-left: 10px; }
+.field-error { display: block; color: var(--error); font-weight: 700; }
 .shaded { background: rgba(62, 62, 62, .07); border-radius: 3px; padding: 4px 20px 12px; margin: 24px 0; }
 .shaded h2 { font: 700 1.05rem/1.4 var(--serif); margin: 16px 0 4px; }
 .counter { margin: 4px 0 0; font-size: .85rem; text-align: center; }

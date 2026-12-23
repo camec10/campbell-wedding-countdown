@@ -2,7 +2,7 @@
 // Every guest-supplied value goes through esc(): it is text, never HTML (WS-SC-3).
 import { esc } from "./layout.mjs";
 import { CELEBRATION } from "../content/site.mjs";
-import { STEAK_OPTIONS, steakLabel, shuttleLabel, maskEmail, DIETARY_MAX, MAX_GUESTS, SHUTTLE_DATE } from "./rsvp.mjs";
+import { STEAK_CHOICES, steakLabel, shuttleLabel, maskEmail, DIETARY_MAX, MAX_GUESTS, SHUTTLE_DATE } from "./rsvp.mjs";
 
 const NOT_FOUND = "We could not find exactly one party for that. Try the party’s email address, or a different guest’s full name. If you have not signed up yet, register your party instead.";
 
@@ -64,7 +64,7 @@ export function partyForm({ action, email = "", typedEmail = "", attending = "",
 <input id="n${i}" name="n${i}" type="text" maxlength="100" required autocomplete="off" value="${esc(g.name ?? "")}"></p>
 <div class="attend-extra">
 <p><label for="s${i}">Preferred Steak Temperature <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
-<select id="s${i}" name="s${i}"><option value=""${g.steak ? "" : " selected"}>Choose…</option>${STEAK_OPTIONS.map(([k, t]) => `<option value="${k}"${g.steak === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></p>
+<select id="s${i}" name="s${i}"><option value=""${STEAK_CHOICES.some(([k]) => k === g.steak) ? "" : " selected"}>Choose…</option>${STEAK_CHOICES.map(([k, t]) => `<option value="${k}"${g.steak === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></p>
 <p><label for="d${i}">Dietary restrictions (optional)</label><br>
 <input id="d${i}" name="d${i}" type="text" maxlength="${DIETARY_MAX}" value="${esc(g.dietary ?? "")}"></p>
 </div>
@@ -81,9 +81,9 @@ ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}${celebrat
 <label><input type="radio" name="attending" value="yes" required${attending === "yes" ? " checked" : ""}> Attending</label>
 <label><input type="radio" name="attending" value="no"${attending === "no" ? " checked" : ""}> Not attending</label></fieldset>
 ${rows}
-<fieldset class="choice shuttle-party"><legend>Would your party be interested in a group shuttle to the villa on ${SHUTTLE_DATE}?</legend>
+<fieldset class="choice shuttle-party${error.includes("group shuttle") ? " needs-answer" : ""}"><legend>Would your party be interested in a group shuttle to the villa on ${SHUTTLE_DATE}? <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></legend>
 <label><input type="radio" name="shuttle" value="yes"${shuttle === "yes" ? " checked" : ""}> Yes</label>
-<label><input type="radio" name="shuttle" value="no"${shuttle === "no" ? " checked" : ""}> No</label></fieldset>
+<label><input type="radio" name="shuttle" value="no"${shuttle === "no" ? " checked" : ""}> No</label>${error.includes("group shuttle") ? `<span class="field-error" role="alert">Please choose Yes or No.</span>` : ""}</fieldset>
 ${guests.length < MAX_GUESTS ? `<p><button class="button small" type="submit" name="add" value="1" formnovalidate>Add another guest</button></p>` : ""}
 <p><button class="button" type="submit">Submit</button></p>
 </form>
