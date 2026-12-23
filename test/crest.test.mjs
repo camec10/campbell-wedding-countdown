@@ -164,6 +164,21 @@ test("WS-LK-4: the open menu shows the crest at its top right when one is upload
 test("WS-PH-11: every page links the crest as its tab, bookmark and home-screen icon, also the sign-in page", async () => {
   const { layout } = await import("../site/worker/layout.mjs");
   const html = layout({ title: "Schedule", body: "" });
-  assert.match(html, /<link rel="icon" href="\/api\/crest">/);
-  assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest">/);
+  assert.match(html, /<link rel="icon" href="\/api\/crest-icon">/);
+  assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest-icon">/);
+});
+
+test("WS-PH-11: /api/crest-icon is open, read only, resized when the Images binding exists, the crest itself otherwise, 404 with none", async () => {
+  const s = await setup();
+  assert.equal((await s.call("/api/crest-icon")).status, 404);
+  await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "c", now: NOW });
+  const plain = await s.call("/api/crest-icon");
+  assert.equal(plain.status, 200); assert.equal(plain.headers.get("content-type"), "image/png");
+  assert.equal((await s.call("/api/crest-icon", { method: "POST", data: { a: "b" } })).status, 405);
+  let opts;
+  s.env.IMAGES = { input: () => ({ transform: o => (opts = o, { output: async () => ({ response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }) }) }) };
+  const small = await s.call("/api/crest-icon");
+  assert.equal(await small.text(), "tiny"); assert.deepEqual([opts.width, opts.height, opts.fit], [180, 180, "pad"]);
+  s.env.IMAGES = { input: () => { throw new Error("boom"); } };
+  assert.equal((await s.call("/api/crest-icon")).status, 200, "falls back to the crest");
 });
