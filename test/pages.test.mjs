@@ -179,10 +179,13 @@ test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weig
   assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
 });
 
-test("WS-PG-3: each day and its events sit inside a thin gold frame, with space between days", () => {
+test("WS-PG-3: each day sits in a very light gold box, with space between days and the line drawn clear of the frame", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(view.schedule(SAMPLE), /<section class="day"><h2 class="day-title">/);
-  assert.match(css, /\.day \{[^}]*border: 1px solid var\(--gold\)[^}]*margin: 32px 0/);
+  const sch = view.schedule(SAMPLE), days = (sch.match(/<section class="day"><h2 class="day-title">/g) || []).length;
+  assert.ok(days >= 1);
+  assert.match(css, /--gold-tint: #FBF6E9/);
+  assert.doesNotMatch(sch, /<image|<img|day-frame/); // the frame is a picture the stylesheet adds (test/frame.test.mjs), never in the page or in Git
+  assert.match(css, /\.day \.day-title \{[^}]*padding-top: 52px/); // the date starts below the frame's corner branches
 });
 
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {

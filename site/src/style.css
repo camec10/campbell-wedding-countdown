@@ -12,6 +12,7 @@
   --ink: #3E3E3E;
   --error: #A3283C;
   --ok: #2E7D5B;
+  --gold-tint: #FBF6E9; /* the very light gold fill inside each Schedule day (WS-PG-3) */
   --gold: #B09043; /* the cursive page titles (WS-LK-1); one place to change the gold */
   --script: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive;
   --sans: "Cinzel", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -186,8 +187,9 @@ fieldset.choice label { display: block; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
 .day-title { font-weight: 400; margin-bottom: 0; }
 .day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
-.day { border: 1px solid var(--gold); padding: 0 16px 8px; margin: 32px 0; } /* a thin gold frame around each day and its events (WS-PG-3) */
-.day .day-title { margin-top: 0; padding-top: 24px; }
+.day { position: relative; background: var(--gold-tint); padding: 0 40px 40px; margin: 32px 0; } /* a very light gold box around each day and its events; until the frame picture is uploaded a thin gold line is its border (WS-PG-3) */
+.day::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--gold); border-image: url("/api/frame") 37% 42% / 161px 136px stretch; pointer-events: none; } /* the Schedule frame picture (flowered corners, thin lines) laid over the box: its four corners keep their shape and the thin lines between them stretch (WS-PG-3, WS-PH-7); with none uploaded the plain thin gold line shows */
+.day .day-title { margin-top: 0; padding-top: 52px; }
 .day-rule + .event .event-icon { margin-top: 12px; }
 .story { max-width: 700px; margin: 32px auto 0; }
 .subtitle { font-style: italic; }
