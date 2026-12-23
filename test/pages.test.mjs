@@ -184,6 +184,12 @@ test("WS-PG-3: each day and its events sit inside a thin gold frame, with space 
   assert.match(view.schedule(SAMPLE), /<section class="day"><h2 class="day-title">/);
   assert.match(css, /\.day \{[^}]*border: 1px solid var\(--gold-line\)[^}]*margin: 32px 0/);
   assert.match(css, /--gold-line: #D5C291/);
+  assert.match(css, /\.day \{[^}]*padding: 0 22px 14px/); // room inside the frame: the flourishes and vine never touch the text
+  assert.match(css, /inset 0 0 0 11px var\(--gold-line\)/); // the inner line, 11 px in
+  const sch = view.schedule(SAMPLE);
+  assert.equal((sch.match(/M0 0H30V11H11V30H0Z/g) || []).length, 4 * (sch.match(/<section class="day">/g) || []).length); // each corner's fill is only the edge band (L shape), never a square over the text
+  assert.doesNotMatch(sch, /<rect width="30" height="30"/);
+  assert.equal((sch.match(/<pattern id="vine/g) || []).length, 2 * (sch.match(/<section class="day">/g) || []).length); // a vine pattern for the long and the tall edges
   assert.equal((view.schedule(SAMPLE).match(/<svg class="day-frame" aria-hidden="true"/g) || []).length, (view.schedule(SAMPLE).match(/<section class="day">/g) || []).length); // one decorative leafy frame per day
   assert.match(css, /\.day-frame \{[^}]*pointer-events: none/);
   assert.match(css, /--gold-tint: #FBF6E9/);
