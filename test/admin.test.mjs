@@ -129,7 +129,7 @@ test("WS-AD-2: tapping a party filters the Guests table (script), and the page i
   assert.match(html, /<ul class="party-guests">/, "a phone shows a party's guests inside its card");
   assert.match(html, /<details class="manage"><summary>Manage<\/summary>[\s\S]*data-confirm="Delete this party and everything saved for it\?"/, "Reopen and Delete sit behind Manage, and Delete still asks first");
   assert.match(html, /id="guest-filter" role="status" hidden>/, "the Showing line is announced and hidden until a party is picked");
-  assert.match(html, /<button type="button" class="manage-button guests-toggle" id="guests-toggle" aria-expanded="false" aria-controls="guest-list" hidden>Show all guests<\/button>/, "the phone's fold button exists but stays hidden without the script");
+  assert.match(html, /<button type="button" class="guests-toggle" id="guests-toggle" aria-expanded="false" aria-controls="guest-list" hidden>Show all guests<\/button>/, "the phone's fold button exists but stays hidden without the script");
   assert.match(html, /<div class="guest-list" id="guest-list">/, "the full Guests list is in the page, not folded, without the script");
   const js = await (await s.call("/api/admin/admin.js")).text();
   assert.match(js, /Hide guests/);
