@@ -30,8 +30,8 @@ ${paragraphs(story.paragraphs)}</section>` : ""}`;
 // Inline SVG, decorative; the gold gradient is defined once, in the first one. The ornament is drawn upright in a 0-200 box (bud tip at the top, neck at the bottom) and turned to lie along the line.
 const DAY_RULE_OPEN = `<svg class="day-rule" viewBox="0 0 330 32" width="330" height="32" aria-hidden="true" focusable="false">`;
 const DAY_RULE_DEFS = `<defs><linearGradient id="day-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9BF63"/><stop offset=".55" stop-color="#BD963A"/><stop offset="1" stop-color="#D9BF63"/></linearGradient></defs>`;
-const DAY_RULE_HALF = "M0 0C8 14 20 30 17 58C48 36 98 34 114 66C122 76 118 94 103 93C91 92 88 79 97 75C86 62 62 64 46 86C32 106 24 150 11 200L0 200Z";
-const DAY_RULE_END = `<g transform="translate(1.5 16) rotate(-90) scale(0.078)" fill="url(#day-gold)"><path d="${DAY_RULE_HALF}"/><path d="${DAY_RULE_HALF}" transform="scale(-1 1)"/></g>`;
+const DAY_RULE_HALF = "M0 0C10.1 14 31.1 34 31.1 60C50.4 56 84 50 105 70C120.1 78 119.3 108 100.8 110C87.4 111 82.3 96 90.7 90C75.6 88 55.4 90 43.7 114C33.6 136 25.2 184 9.2 228L0 228Z";
+const DAY_RULE_END = `<g transform="translate(1.5 16) rotate(-90) scale(0.065)" fill="url(#day-gold)"><path d="${DAY_RULE_HALF}"/><path d="${DAY_RULE_HALF}" transform="scale(-1 1)"/></g>`;
 const DAY_RULE_BODY = `<rect x="15" y="15.3" width="300" height="1.4" fill="#C9A646"/>${DAY_RULE_END}<g transform="translate(330 0) scale(-1 1)">${DAY_RULE_END}</g></svg>`;
 const DAY_RULE_FIRST = DAY_RULE_OPEN + DAY_RULE_DEFS + DAY_RULE_BODY;
 const DAY_RULE = DAY_RULE_OPEN + DAY_RULE_BODY;
