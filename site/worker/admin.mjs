@@ -12,7 +12,7 @@ import { detailsPage, promptPage, previewPage } from "./details-views.mjs";
 import { buildPrompt, parsePayload, diffSections, SECTION_TITLES } from "./mass-update.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 import { handlePhotosAdmin } from "./photos-admin.mjs";
-import { loadWording, cleanEmailSettings, saveEmailSettings, confirmationEmail, emailContext, deliver, SUBJECTS } from "./email.mjs";
+import { loadWording, cleanEmailSettings, saveEmailSettings, confirmationEmail, emailContext, deliver, SUBJECTS, WORDING_KEYS, DEFAULT_WORDING } from "./email.mjs";
 import { emailsPage } from "./email-views.mjs";
 import { loadParty } from "./rsvp.mjs";
 
@@ -102,6 +102,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     return res.error ? partiesScreen(env, { error: res.error, status: 400 }) : redirect(`/api/admin/parties?done=${days ? "reopened" : "closed"}`);
   }
   if (path === "/api/admin/emails") {
+    if (WORDING_KEYS.includes(body.reset)) return emailsScreen(env, url.origin, { notice: "Standard wording put back in the box. Press Save emails to keep it.", typed: { ...body, [body.reset]: DEFAULT_WORDING[body.reset] } });
     const res = cleanEmailSettings(body);
     if (res.error) return emailsScreen(env, url.origin, { error: res.error, typed: body, status: 400 });
     await saveEmailSettings(env.DB, res.rows);
