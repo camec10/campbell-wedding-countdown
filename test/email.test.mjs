@@ -66,7 +66,8 @@ test("WS-RS-10: the couple get a notice with names and what changed, no dietary 
   await s.register("ana@example.com", ANA);
   const first = s.sent.filter(x => x.to.startsWith("couple"));
   assert.equal(first.length, 2, "one notice to each notice address");
-  assert.equal(first[0].subject, SUBJECTS.couple_new);
+  assert.equal(first[0].subject, "RSVP: Ana Test and Ben Test accepted");
+  assert.match(first[0].text, /^Ana Test and Ben Test accepted\./);
   assert.match(first[0].text, /A party of 2 signed up/);
   assert.match(first[0].text, /Ana Test/);
   assert.match(first[0].text, /https:\/\/wedding\.test\/api\/admin\/parties/);
@@ -79,7 +80,7 @@ test("WS-RS-10: the couple get a notice with names and what changed, no dietary 
   await edit("rare", NOW + 700);           // later: a notice that says what changed
   const later = s.sent.filter(x => x.to.startsWith("couple")).slice(2);
   assert.equal(later.length, 2);
-  assert.equal(later[0].subject, SUBJECTS.couple_changed);
+  assert.equal(later[0].subject, "RSVP changed: Ana Test and Ben Test accepted");
   assert.match(later[0].text, /Ana Test: steak Medium → Rare/);
   for (const m of s.sent.filter(x => x.to.startsWith("couple"))) for (const part of [m.text, m.html]) {
     assert.ok(!/SECRET-NUT-ALLERGY|NEW-NOTE/.test(part), "no dietary text");
@@ -244,4 +245,29 @@ test("WS-RS-15: the 30-day and the daily test-email caps stop sending", async ()
   const { deliver } = await import("../site/worker/email.mjs");
   assert.equal(await deliver(t.env, t.deps, { kind: "test", to: "me@example.com", subject: "S", text: "T", html: "T", now: NOW }), "skipped_limit");
   assert.equal(t.sent.length, 0);
+});
+
+test("WS-RS-13/WS-RS-10: a not-attending party gets decline wording and the couple's notice says declined", async () => {
+  const { confirmationEmail, coupleEmail, DEFAULT_WORDING } = await import("../site/worker/email.mjs");
+  const ctx = { deadline: "March 15, 2027", link: "https://wedding.test/rsvp", contactLines: [] };
+  const guests = [{ name: "Ana Test", steak: "rare" }, { name: "Ben Test", steak: "" }];
+  const no = confirmationEmail({ guests, attending: "no", wording: DEFAULT_WORDING, ctx, isNew: true });
+  for (const part of [no.text, no.html]) {
+    assert.match(part, /Not Attending/);
+    assert.ok(!/not attending/.test(part), "no lowercase 'not attending'");
+    assert.ok(!/so happy you are coming/.test(part));
+    assert.ok(!/Thank you for registering/.test(part));
+    assert.match(part, /Thank you for responding/);
+  }
+  const yes = confirmationEmail({ guests, attending: "yes", wording: DEFAULT_WORDING, ctx, isNew: true });
+  assert.match(yes.text, /Thank you for registering/);
+  assert.match(yes.text, /so happy you are coming/);
+  const custom = confirmationEmail({ guests, attending: "no", ctx, isNew: true, wording: { intro: "Thank you for registering, friends.", closing: "Edit at {{link}}. We are so happy you are coming.", signoff: "Love" } });
+  assert.match(custom.text, /Thank you for responding, friends\./);
+  assert.ok(!/so happy/.test(custom.text));
+  const note = coupleEmail({ guests, changes: [], isNew: true, adminUrl: "https://wedding.test/a", attending: "no" });
+  assert.equal(note.subject, "RSVP: Ana Test and Ben Test declined");
+  assert.match(note.text, /^Ana Test and Ben Test declined\./);
+  const many = coupleEmail({ guests: [{ name: "A\nBcc: x@y.z" }], changes: [], isNew: true, adminUrl: "u", attending: "yes" });
+  assert.ok(!/[\r\n]/.test(many.subject), "no line breaks in the subject");
 });
