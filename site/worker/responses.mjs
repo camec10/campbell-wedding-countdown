@@ -30,6 +30,7 @@ export async function loadOverview(db) {
     attendingParties: yes.length, notAttendingParties: signed.length - yes.length,
     attending: yes.flatMap(p => p.guests).length, notAttending: signed.filter(p => p.attending === "no").flatMap(p => p.guests).length,
     shuttleYes: yes.filter(p => p.shuttle === "yes").flatMap(p => p.guests).length,
+    shuttleNo: yes.filter(p => p.shuttle === "no").flatMap(p => p.guests).length, // no answer (an older RSVP) is not "no"
     steak: STEAK_OPTIONS.map(([k, label]) => ({ key: k, label, count: yes.flatMap(p => p.guests).filter(g => g.steak === k).length })).filter(s => s.key !== "none" || s.count > 0), // "I won't be having steak" shows only while an older RSVP still holds it
     withDietary: guests.filter(g => g.dietary).length } };
 }
