@@ -2,7 +2,7 @@
 // Bindings (see wrangler.toml): DB (D1) and the secret VISITOR_SALT (also keys the party cookie). Nothing is written to logs.
 import { lookup, MAX_QUERY_LENGTH } from "./lookup.mjs";
 import { layout } from "./layout.mjs";
-import { SECURITY_HEADERS, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
+import { SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
 import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, createParty, saveParty, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
 import { notifySave } from "./email.mjs";
@@ -15,15 +15,14 @@ import { HOME } from "../content/site.mjs";
 import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
-const jsonHeaders = { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" };
 // A JSON response with the security headers.
-const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...jsonHeaders, ...extra } });
+const json = jsonResponse;
 // An HTML page in the site's layout, with the security headers.
 const page = (body, status = 200, extra = {}, title = "RSVP") => new Response(
   layout({ title, body, current: "/rsvp" }),
   { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
 // A 303 redirect with the security headers.
-const redirect = (to, extra = {}) => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to, ...extra } });
+const redirect = redirectTo;
 // Header object that sets one cookie.
 const setCookie = value => ({ "set-cookie": value });
 
