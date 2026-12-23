@@ -161,25 +161,35 @@ test("WS-LK-4: the open menu shows the crest at its top right when one is upload
   assert.match(css, /\.menu-button, \.menu-close, \.menu-head, \.menu-crest \{ display: none; \}/, "hidden on desktop and without scripts");
 });
 
-test("WS-PH-11: every page links the crest as its tab, bookmark and home-screen icon, also the sign-in page", async () => {
+test("WS-PH-11: every page links /api/crest-icon as its tab, bookmark and home-screen icon, also the sign-in page", async () => {
   const { layout } = await import("../site/worker/layout.mjs");
   const html = layout({ title: "Schedule", body: "" });
   assert.match(html, /<link rel="icon" href="\/api\/crest-icon">/);
   assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest-icon\?solid=1">/);
 });
 
-test("WS-PH-11: /api/crest-icon is open, read only, resized when the Images binding exists, the crest itself otherwise, 404 with none", async () => {
+test("WS-PH-11: /api/crest-icon is open and read only; it is the monogram resized, else the crest; the full monogram never leaves the passcode", async () => {
   const s = await setup();
   assert.equal((await s.call("/api/crest-icon")).status, 404);
-  await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "c", now: NOW });
-  const plain = await s.call("/api/crest-icon");
-  assert.equal(plain.status, 200); assert.equal(plain.headers.get("content-type"), "image/png");
   assert.equal((await s.call("/api/crest-icon", { method: "POST", data: { a: "b" } })).status, 405);
-  let opts;
-  s.env.IMAGES = { input: () => ({ transform: o => (opts = o, { output: async () => ({ response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }) }) }) };
-  const small = await s.call("/api/crest-icon");
-  assert.equal(await small.text(), "tiny"); assert.deepEqual([opts.width, opts.height, opts.fit, opts.background], [180, 180, "pad", "#00000000"]);
-  await s.call("/api/crest-icon?solid=1"); assert.equal(opts.background, "#ffffff", "the home-screen icon is on white");
-  s.env.IMAGES = { input: () => { throw new Error("boom"); } };
-  assert.equal((await s.call("/api/crest-icon")).status, 200, "falls back to the crest");
+  const crest = await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "c", now: NOW });
+  const plain = await s.call("/api/crest-icon");
+  assert.equal(plain.status, 200, "no binding: the crest itself");
+  let seen = null;
+  const binding = fail => ({ input: stream => ({ transform: o => ({ output: async () => { if (fail) throw new Error("boom"); seen = { ...o, stream }; return { response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }; } }) }) });
+  s.env.IMAGES = binding(false);
+  assert.equal(await (await s.call("/api/crest-icon")).text(), "tiny", "the crest, resized");
+  assert.deepEqual([seen.width, seen.height, seen.fit, seen.background], [180, 180, "pad", "#00000000"]);
+  await s.call("/api/crest-icon?solid=1"); assert.equal(seen.background, "#ffffff", "the home-screen icon is on white");
+  const mono = await addPhoto(s.env, { bytes: jpeg(), slot: "monogram", alt: "JC", now: NOW });
+  const r = await s.call("/api/crest-icon");
+  assert.equal(await r.text(), "tiny", "the monogram, resized");
+  assert.equal((await s.call(`/api/photos/${mono.name}`)).status, 401, "its own file is still behind the passcode");
+  s.env.IMAGES = binding(true);
+  const fallback = await s.call("/api/crest-icon");
+  assert.equal(fallback.status, 200);
+  assert.equal(fallback.headers.get("content-type"), "image/png", "resizing failed: the crest (a PNG), never the full monogram (a JPEG)");
+  assert.notEqual(await fallback.text(), "tiny");
+  delete s.env.IMAGES;
+  assert.equal((await s.call("/api/crest-icon")).headers.get("content-type"), "image/png", "no binding: the crest");
 });
