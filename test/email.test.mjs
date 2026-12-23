@@ -220,8 +220,8 @@ test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addres
   assert.equal(s.sent.filter(x => x.to === "couple@example.com").length, 1, "duplicate addresses are saved once");
 
   const { DEFAULT_WORDING } = await import("../site/worker/email.mjs");
-  await call("/api/admin/emails", { notify: "", reply_to: "", intro: DEFAULT_WORDING.intro.replace("\n", "\r\n"), closing: "", signoff: "" });
-  assert.equal(s.db.sql.prepare("SELECT value FROM settings WHERE key = 'email_intro'").get().value, "", "standard text saved unchanged stays the standard");
+  await call("/api/admin/emails", { notify: "", reply_to: "", intro: DEFAULT_WORDING.intro, closing: "", signoff: DEFAULT_WORDING.signoff.replaceAll("\n", "\r\n") });
+  assert.equal(s.db.sql.prepare("SELECT value FROM settings WHERE key = 'email_signoff'").get().value, "", "standard text saved unchanged (with browser line breaks) stays the standard");
 
   s.sent.length = 0;
   const t = await call("/api/admin/emails/test", {});
