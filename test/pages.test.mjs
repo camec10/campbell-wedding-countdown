@@ -150,7 +150,7 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
 });
 
 test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weight dates, both in the text color, no lines between events", () => {
-  const h = view.schedule(SAMPLE);
+  const h = view.schedule(SAMPLE).replace(/<svg class="day-frame".*?<\/svg><\/svg>(?=\n?<\/section>)/gs, ""); // the line is judged without the leafy day frame (WS-PG-3), which has its own test
   const days = (h.match(/<h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
   assert.equal((h.match(/<svg class="day-rule"[^>]*aria-hidden="true"/g) || []).length, days);
@@ -182,7 +182,10 @@ test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weig
 test("WS-PG-3: each day and its events sit inside a thin gold frame, with space between days", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(view.schedule(SAMPLE), /<section class="day"><h2 class="day-title">/);
-  assert.match(css, /\.day \{[^}]*border: 1px solid var\(--gold\)[^}]*margin: 32px 0/);
+  assert.match(css, /\.day \{[^}]*border: 1px solid var\(--gold-line\)[^}]*margin: 32px 0/);
+  assert.match(css, /--gold-line: #D5C291/);
+  assert.equal((view.schedule(SAMPLE).match(/<svg class="day-frame" aria-hidden="true"/g) || []).length, (view.schedule(SAMPLE).match(/<section class="day">/g) || []).length); // one decorative leafy frame per day
+  assert.match(css, /\.day-frame \{[^}]*pointer-events: none/);
   assert.match(css, /--gold-tint: #FBF6E9/);
   assert.match(css, /\.day \{[^}]*background: var\(--gold-tint\)/);
 });

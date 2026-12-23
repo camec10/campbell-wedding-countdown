@@ -1,7 +1,7 @@
-# Schedule: very light gold fill in each day box
+# Schedule: light gold floral frame and fill for each day
 
 - **Date:** Dec 23, 2026
 - **Widget version:** No widget change
 - **Validator result:** See the pull request
 
-The gold box around each Schedule day is now filled with a very light shade of gold, much lighter than the outline. The text stays dark gray and easy to read.
+Each Schedule day box now has a lighter gold outline, a very light gold fill, and a more intricate border drawn from the crest: a double line, a vine of small leaves along every edge and a curled flourish at each corner. The text stays dark gray and easy to read.
