@@ -73,3 +73,8 @@ test("builder renders every real entry file (CHANGELOG.md itself is rebuilt afte
     assert.ok(out.includes(title), `${f} missing from the built log`);
   }
 });
+
+test("the PR format test and the skills folder count as validator-side", () => {
+  const r = decide([".github/scripts/pr-format.mjs", "test/pr-format.test.mjs", ".claude/skills/write-pr-description/SKILL.md", "CLAUDE.md"], reader(A, A));
+  assert.equal(r.run, false);
+});

@@ -1,0 +1,39 @@
+name: PR format
+# Checks the title and description (form only, no AI). Re-runs when the description is edited or new commits arrive.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  pr-format:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Count passing tests on this head
+        id: tests
+        run: |
+          set +e
+          npm test > /tmp/test.out 2>&1
+          echo "count=$(grep -E '^# pass ' /tmp/test.out | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+      - name: Check the title and description
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          TESTS: ${{ steps.tests.outputs.count }}
+        run: |
+          export WIDGET_FOLDERS=$(awk -F'|' '/^\| Widget \| Files in the repository/{f=1;next} f&&/^\|/{gsub(/ |\/$/,"",$3); if($3!~/^-+$/ && $3!="") printf "%s,",$3; next} {f=0}' docs/capability-spec.md)
+          files=$(git diff --name-only "$(git merge-base "$BASE" "$HEAD")..$HEAD")
+          args=()
+          [ -n "$TESTS" ] && args=(--tests "$TESTS")
+          # shellcheck disable=SC2086
+          node .github/scripts/pr-format.mjs "${args[@]}" $files
