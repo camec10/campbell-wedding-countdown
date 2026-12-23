@@ -68,7 +68,7 @@ test("WS-LK-1, WS-LK-5: white ground, #3E3E3E text, contrast at least 4.5:1", ()
   assert.ok(ratio("#B09043", "#FFFFFF") >= 3, "the gold is only used for large text (headings of at least 32 px), so 3:1 is enough");
   assert.ok(ratio("#3E3E3E", "#FBF6E9") >= 4.5, "the dark gray text on the very light gold fill of a Schedule day (WS-PG-3)");
   const hexes = new Set(css.match(/#[0-9A-Fa-f]{6}\b/g).map(h => h.toUpperCase()));
-  assert.deepEqual([...hexes].sort(), ["#2E7D5B", "#3E3E3E", "#A3283C", "#B09043", "#D5C291", "#FBF6E9", "#FFFFFF"]);
+  assert.deepEqual([...hexes].sort(), ["#2E7D5B", "#3E3E3E", "#A3283C", "#B09043", "#FBF6E9", "#FFFFFF"]);
 });
 
 test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no animation", () => {

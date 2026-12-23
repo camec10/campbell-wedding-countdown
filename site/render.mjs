@@ -34,30 +34,21 @@ const DAY_RULE_END = `<g transform="translate(1.5 16) rotate(-90) scale(0.065)" 
 const DAY_RULE_BODY = `<rect x="15" y="15.3" width="300" height="1.4" fill="currentColor"/>${DAY_RULE_END}<g transform="translate(330 0) scale(-1 1)">${DAY_RULE_END}</g></svg>`;
 const DAY_RULE = DAY_RULE_OPEN + DAY_RULE_BODY;
 
-// WS-PG-3: the frame around each day, inspired by the leafy sprigs and curled flourishes of the crest. Inline SVG, decorative, one flat color (the light gold, via currentColor):
-// a vine of small leaves along every edge and a curled corner flourish that closes the inner rule (its fill covers only the 11 px edge band, never the text). The vine tiles never stretch (an SVG pattern), so the frame fits any width.
-// A sprig as on the crest: a thin stem with pairs of narrow pointed leaflets sweeping forward, drawn from numbers so the tile and the corners share one leaflet.
-const leaflet = (x, y, deg, len = 4.6) => `<path transform="translate(${x} ${y}) rotate(${deg})" d="M0 0C${len * .3} -1.35 ${len * .7} -1.35 ${len} 0C${len * .7} 1.35 ${len * .3} 1.35 0 0Z" fill="currentColor"/>`;
-const pair = (x, y, deg, len) => leaflet(x, y, deg - 38, len) + leaflet(x, y, deg + 38, len);
-const VINE_TILE = `<path d="M0 5C4 4 8 6 12 5S20 4 24 5" fill="none" stroke="currentColor" stroke-width=".8"/>` + pair(2, 5, 0, 4.4) + pair(8, 5.3, 0, 3.6) + pair(14, 5, 0, 4.4) + pair(20, 4.7, 0, 3.6) + `<circle cx="11.2" cy="5" r=".8" fill="currentColor"/><circle cx="23.2" cy="5" r=".8" fill="currentColor"/>`;
-// The corner sprig: a stem curling round the corner (from the top edge down the side) with leaflet pairs along it, ending in two small buds; a rounded inner rule joins the inner lines.
-const sprig = (() => { const P = [[26, 6.2], [15, 6.2], [6.2, 14], [6.2, 26]]; let out = "";
-  for (const t of [.12, .3, .48, .66, .84]) { const u = 1 - t, x = u ** 3 * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t ** 3 * P[3][0], y = u ** 3 * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t ** 3 * P[3][1];
-    const dx = 3 * u * u * (P[1][0] - P[0][0]) + 6 * u * t * (P[2][0] - P[1][0]) + 3 * t * t * (P[3][0] - P[2][0]), dy = 3 * u * u * (P[1][1] - P[0][1]) + 6 * u * t * (P[2][1] - P[1][1]) + 3 * t * t * (P[3][1] - P[2][1]);
-    out += pair(+x.toFixed(1), +y.toFixed(1), +(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0), 4.2); }
-  return out; })();
-const FRAME_CORNER = `<path d="M0 0H30V11H11V30H0Z" fill="var(--gold-tint)"/><path d="M30 10.5H20C14 10.5 10.5 14 10.5 20V30" fill="none" stroke="currentColor" stroke-width="1"/><path d="M26 6.2C15 6.2 6.2 14 6.2 26" fill="none" stroke="currentColor" stroke-width=".9"/>${sprig}<circle cx="3.6" cy="3.6" r="1.7" fill="currentColor"/><circle cx="27.6" cy="6.2" r="1" fill="currentColor"/><circle cx="6.2" cy="27.6" r="1" fill="currentColor"/>`;
-function dayFrame(i) {
-  const id = `vine${i}`, idv = `vinev${i}`;
-  const corner = (x, y, sx, sy) => `<svg x="${x}" y="${y}" width="30" height="30" overflow="visible"><g transform="scale(${sx} ${sy})">${FRAME_CORNER}</g></svg>`;
-  return `<svg class="day-frame" aria-hidden="true" focusable="false"><defs>`
-    + `<pattern id="${id}" width="24" height="10" patternUnits="userSpaceOnUse">${VINE_TILE}</pattern>`
-    + `<pattern id="${idv}" width="24" height="10" patternUnits="userSpaceOnUse" patternTransform="translate(10 0) rotate(90)">${VINE_TILE}</pattern></defs>`
-    + `<rect x="24" y="0" width="100%" height="10" fill="url(#${id})"/><rect x="0" y="24" width="10" height="100%" fill="url(#${idv})"/>`
-    + `<svg x="0" y="100%" overflow="visible"><rect x="24" y="-10" width="100%" height="10" fill="url(#${id})"/></svg>`
-    + `<svg x="100%" y="0" overflow="visible"><rect x="-10" y="24" width="10" height="100%" fill="url(#${idv})"/></svg>`
-    + `<svg x="0" y="0" overflow="visible">${corner(0, 0, 1, 1)}</svg><svg x="100%" y="0" overflow="visible">${corner(0, 0, -1, 1)}</svg>`
-    + `<svg x="0" y="100%" overflow="visible">${corner(0, 0, 1, -1)}</svg><svg x="100%" y="100%" overflow="visible">${corner(0, 0, -1, -1)}</svg></svg>`;
+// WS-PG-3: the frame around each day, drawn to match Jenna's flowered-corner design (Dec 23): thin gold lines along the edges and, at each corner, a branch of
+// outlined leaves and small five-petal flowers that runs a little way along the top and the side. Inline SVG, decorative, thin lines in one flat color (currentColor);
+// the artwork is drawn here, so no image file is needed. The corner is drawn once in the top-left and mirrored for the other three.
+const leafO = (x, y, deg, len) => { const w = len * .3, f = n => +n.toFixed(2); return `<g transform="translate(${f(x)} ${f(y)}) rotate(${deg})"><path d="M0 0C${f(len * .25)} ${f(-w)} ${f(len * .75)} ${f(-w)} ${len} 0C${f(len * .75)} ${f(w)} ${f(len * .25)} ${f(w)} 0 0Z"/><path d="M0 0H${f(len * .85)}" stroke-width=".4"/></g>`; };
+const flowerO = (x, y, r = 1) => `<g transform="translate(${x} ${y}) scale(${r})">${[0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-3.1" rx="1.8" ry="2.7" transform="rotate(${a})"/>`).join("")}<circle r=".8"/></g>`;
+const sprigCorner = (() => { let o = `<path d="M22 24C40 20 70 21 100 19S130 17 146 16"/><path d="M20 26C14 40 20 62 22 84S19 104 17 114"/><path d="M26 26C14 26 10 14 18 10C24 8 28 14 22 17"/>`;
+  for (let k = 0; k < 5; k++) { const x = 50 + 22 * k, y = 22 - (x - 22) * .045, len = 16 - k * 1.2; o += leafO(x, y, k % 2 ? 32 : -32, len); }
+  for (let k = 0; k < 3; k++) { const y = 56 + 20 * k, len = 15 - k * 1.5; o += leafO(20, y, 90 + (k % 2 ? 32 : -32), len); }
+  o += leafO(146, 16, 0, 11) + leafO(17, 114, 90, 10) + leafO(36, 22, -40, 9) + leafO(22, 40, 130, 9);
+  o += flowerO(46, 31) + flowerO(30, 50) + flowerO(88, 30, .85) + flowerO(30, 82, .85);
+  return `<g class="sprig">${o}</g>`; })();
+function dayFrame() {
+  const at = (x, y, sx, sy) => `<svg x="${x}" y="${y}" overflow="visible"><g transform="scale(${sx} ${sy})">${sprigCorner}</g></svg>`;
+  return `<svg class="day-frame" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width=".6" stroke-linecap="round" stroke-linejoin="round">`
+    + at(0, 0, 1, 1) + at("100%", 0, -1, 1) + at(0, "100%", 1, -1) + at("100%", "100%", -1, -1) + `</svg>`;
 }
 
 // Schedule (WS-PG-3): each event has a thin black-and-white icon above its name (WS-PG-13).
@@ -69,7 +60,7 @@ ${d.items.map(e => `<article class="event">
 <h3>${iconSvg(iconFor(e))}${esc(e.name)}</h3>
 <p class="time">${esc(e.time)}</p>${e.venue ? `\n<p class="venue">${esc(e.venue)}</p>` : ""}${e.address ? `\n<p class="address">${esc(e.address)}</p>` : ""}${e.attire ? `\n<p class="attire">Attire: ${esc(e.attire)}</p>` : ""}${e.notes ? `\n<p>${rich(e.notes)}</p>` : ""}
 </article>`).join("\n")}
-${dayFrame(i)}</section>`).join("\n");
+${dayFrame()}</section>`).join("\n");
   return `<h1 class="page-title">Schedule</h1>\n${days}`;
 }
 

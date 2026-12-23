@@ -13,7 +13,6 @@
   --error: #A3283C;
   --ok: #2E7D5B;
   --gold-tint: #FBF6E9; /* the very light gold fill inside each Schedule day (WS-PG-3) */
-  --gold-line: #D5C291; /* the lighter outline of each Schedule day (WS-PG-3) */
   --gold: #B09043; /* the cursive page titles (WS-LK-1); one place to change the gold */
   --script: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive;
   --sans: "Cinzel", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -183,9 +182,9 @@ fieldset.guest label { margin-right: 0; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
 .day-title { font-weight: 400; margin-bottom: 0; }
 .day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
-.day { position: relative; border: 1px solid var(--gold-line); background: var(--gold-tint); box-shadow: inset 0 0 0 10px var(--gold-tint), inset 0 0 0 11px var(--gold-line); padding: 0 22px 14px; margin: 32px 0; } /* a light gold frame with a double rule, a leafy vine and curled corners drawn from the crest, around each day and its events (WS-PG-3) */
-.day-frame { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--gold-line); pointer-events: none; }
-.day .day-title { margin-top: 0; padding-top: 24px; }
+.day { position: relative; background: var(--gold-tint); padding: 0 36px 36px; margin: 32px 0; background-image: linear-gradient(var(--gold), var(--gold)), linear-gradient(var(--gold), var(--gold)), linear-gradient(var(--gold), var(--gold)), linear-gradient(var(--gold), var(--gold)); background-repeat: no-repeat; background-size: calc(100% - 300px) 1px, calc(100% - 300px) 1px, 1px calc(100% - 230px), 1px calc(100% - 230px); background-position: 150px 10px, 150px calc(100% - 10px), 10px 115px, calc(100% - 10px) 115px; } /* a very light gold box with thin gold lines along the edges and a flowered corner branch drawn from Jenna's design, around each day and its events (WS-PG-3) */
+.day-frame { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--gold); pointer-events: none; }
+.day .day-title { margin-top: 0; padding-top: 40px; }
 .day-rule + .event .event-icon { margin-top: 12px; }
 .story { max-width: 700px; margin: 32px auto 0; }
 .subtitle { font-style: italic; }

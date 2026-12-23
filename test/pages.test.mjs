@@ -179,21 +179,18 @@ test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weig
   assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
 });
 
-test("WS-PG-3: each day and its events sit inside a thin gold frame, with space between days", () => {
+test("WS-PG-3: each day sits in a light gold box with thin gold lines and a drawn, flowered corner branch, and space between days", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(view.schedule(SAMPLE), /<section class="day"><h2 class="day-title">/);
-  assert.match(css, /\.day \{[^}]*border: 1px solid var\(--gold-line\)[^}]*margin: 32px 0/);
-  assert.match(css, /--gold-line: #D5C291/);
-  assert.match(css, /\.day \{[^}]*padding: 0 22px 14px/); // room inside the frame: the flourishes and vine never touch the text
-  assert.match(css, /inset 0 0 0 11px var\(--gold-line\)/); // the inner line, 11 px in
-  const sch = view.schedule(SAMPLE);
-  assert.equal((sch.match(/M0 0H30V11H11V30H0Z/g) || []).length, 4 * (sch.match(/<section class="day">/g) || []).length); // each corner's fill is only the edge band (L shape), never a square over the text
-  assert.doesNotMatch(sch, /<rect width="30" height="30"/);
-  assert.equal((sch.match(/<pattern id="vine/g) || []).length, 2 * (sch.match(/<section class="day">/g) || []).length); // a vine pattern for the long and the tall edges
-  assert.equal((view.schedule(SAMPLE).match(/<svg class="day-frame" aria-hidden="true"/g) || []).length, (view.schedule(SAMPLE).match(/<section class="day">/g) || []).length); // one decorative leafy frame per day
-  assert.match(css, /\.day-frame \{[^}]*pointer-events: none/);
+  const sch = view.schedule(SAMPLE), days = (sch.match(/<section class="day"><h2 class="day-title">/g) || []).length;
+  assert.ok(days >= 1);
   assert.match(css, /--gold-tint: #FBF6E9/);
-  assert.match(css, /\.day \{[^}]*background: var\(--gold-tint\)/);
+  assert.match(css, /\.day \{[^}]*background: var\(--gold-tint\)[^}]*padding: 0 36px 36px; margin: 32px 0/); // room inside: the corner branches never touch the text
+  assert.match(css, /\.day \{[^}]*linear-gradient\(var\(--gold\), var\(--gold\)\)/); // the thin gold lines along the edges
+  assert.match(css, /\.day-frame \{[^}]*pointer-events: none/);
+  assert.equal((sch.match(/<svg class="day-frame" aria-hidden="true"/g) || []).length, days); // one decorative drawing per day
+  assert.equal((sch.match(/<g class="sprig">/g) || []).length, 4 * days); // a corner branch at each of the four corners
+  assert.ok((sch.match(/<ellipse/g) || []).length >= 4 * 4 * 5 * days); // each corner has small five-petal flowers
+  assert.doesNotMatch(sch, /<image|url\(|<img/); // drawn, never a picture file
 });
 
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
