@@ -70,13 +70,13 @@ export async function serveCrest(env, headers) {
   const out = new Response(res.body, res); out.headers.set("cache-control", "public, max-age=300"); return out;
 }
 
-// GET /api/crest-icon (WS-PH-11): the crest as a small square PNG (180 px, centred on white) for the browser tab, bookmark and home-screen icon, so every
+// GET /api/crest-icon (WS-PH-11): the crest as a small square PNG (180 px; clear background for the tab and bookmark, on white with `?solid=1` for the iPhone home screen) for the browser tab, bookmark and home-screen icon, so every
 // page does not load the full-size crest. It uses the Cloudflare Images binding when there is one; without it, or if resizing fails, it streams the crest itself.
-export async function serveCrestIcon(env, headers) {
+export async function serveCrestIcon(env, headers, solid = false) {
   const full = await serveCrest(env, headers);
   if (full.status !== 200 || !env.IMAGES) return full;
   try {
-    const out = await env.IMAGES.input(full.body).transform({ width: 180, height: 180, fit: "pad", background: "#ffffff" }).output({ format: "image/png" });
+    const out = await env.IMAGES.input(full.body).transform({ width: 180, height: 180, fit: "pad", background: solid ? "#ffffff" : "#00000000" }).output({ format: "image/png" });
     const res = out.response();
     return new Response(res.body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
   } catch { return serveCrest(env, headers); }

@@ -25,7 +25,7 @@ ${indexable ? `<meta name="robots" content="${esc(INDEXABLE_ROBOTS)}">
 <title>${title === "Home" || indexable ? esc(SITE_TITLE) : `${esc(title)} · ${esc(SITE_TITLE)}`}</title>
 <link rel="preload" href="/fonts/pinyon-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="/api/crest-icon">
-<link rel="apple-touch-icon" href="/api/crest-icon">
+<link rel="apple-touch-icon" href="/api/crest-icon?solid=1">
 <link rel="stylesheet" href="/style.css">
 <script src="/js-flag.js"></script>
 </head>

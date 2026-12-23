@@ -165,7 +165,7 @@ test("WS-PH-11: every page links the crest as its tab, bookmark and home-screen 
   const { layout } = await import("../site/worker/layout.mjs");
   const html = layout({ title: "Schedule", body: "" });
   assert.match(html, /<link rel="icon" href="\/api\/crest-icon">/);
-  assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest-icon">/);
+  assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest-icon\?solid=1">/);
 });
 
 test("WS-PH-11: /api/crest-icon is open, read only, resized when the Images binding exists, the crest itself otherwise, 404 with none", async () => {
@@ -178,7 +178,8 @@ test("WS-PH-11: /api/crest-icon is open, read only, resized when the Images bind
   let opts;
   s.env.IMAGES = { input: () => ({ transform: o => (opts = o, { output: async () => ({ response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }) }) }) };
   const small = await s.call("/api/crest-icon");
-  assert.equal(await small.text(), "tiny"); assert.deepEqual([opts.width, opts.height, opts.fit], [180, 180, "pad"]);
+  assert.equal(await small.text(), "tiny"); assert.deepEqual([opts.width, opts.height, opts.fit, opts.background], [180, 180, "pad", "#00000000"]);
+  await s.call("/api/crest-icon?solid=1"); assert.equal(opts.background, "#ffffff", "the home-screen icon is on white");
   s.env.IMAGES = { input: () => { throw new Error("boom"); } };
   assert.equal((await s.call("/api/crest-icon")).status, 200, "falls back to the crest");
 });
