@@ -191,6 +191,7 @@ fieldset.choice label { display: block; }
 .day::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--gold); border-image: url("/api/frame") 37% 42% / 161px 136px stretch; pointer-events: none; } /* the Schedule frame picture (flowered corners, thin lines) laid over the box: its four corners keep their shape and the thin lines between them stretch (WS-PG-3, WS-PH-7); with none uploaded the plain thin gold line shows */
 .day .day-title { margin-top: 0; padding-top: 52px; }
 .day-title + .event .event-icon { margin-top: 12px; }
+.event + .event .event-icon { margin-top: 2px; } /* later events in a day sit half as far below the one above: 20 + 8 + 2 = 30 px instead of 60 (WS-PG-3, Jenna Dec 23) */
 .story { max-width: 700px; margin: 32px auto 0; }
 .subtitle { font-style: italic; }
 .strong { font-weight: 700; }

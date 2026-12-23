@@ -167,6 +167,7 @@ test("WS-PG-3, WS-LK-1: nothing drawn under each day heading, regular-weight dat
   assert.doesNotMatch(css, /\.day-dot|\.day-rule/);
   assert.match(css, /\.day-title \+ \.event \.event-icon \{ margin-top: 12px/);
   assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
+  assert.match(css, /\.event \+ \.event \.event-icon \{ margin-top: 2px; \}/); // later events in a day: 30 px apart, half the old 60
 });
 
 test("WS-PG-3: each day sits in a box whose very light gold fill stays inside the frame's lines, with space between days", () => {
