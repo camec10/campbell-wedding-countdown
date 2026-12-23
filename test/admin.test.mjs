@@ -237,6 +237,31 @@ test("WS-AD-5: the admin script only asks before a delete, and is served as scri
   assert.doesNotMatch(body, /csv-file|FileReader/);
 });
 
+test("WS-AD-12: the admin screens share one look: dark buttons, pale gold panels, soft dividers, palette colors only", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  const block = css.slice(css.indexOf("The shared admin look (WS-AD-12)"));
+  assert.ok(block.length > 500, "the shared block exists");
+  // one dark button for every admin button, including the wide Save and Upload ones
+  assert.match(block, /\.admin-page \.button \{[^}]*padding: 8px 18px/);
+  assert.match(block, /\.admin-page \.button:disabled \{[^}]*opacity/);
+  // gold panels and cards, soft dividers instead of heavy dark borders
+  for (const sel of [".admin-page .card", ".admin-page details.item > summary", ".admin-page main > .admin-form"]) assert.ok(block.includes(sel), sel);
+  assert.doesNotMatch(block, /border(-top|-bottom)?: [2-9]px solid var\(--ink\)/, "no heavy dark borders");
+  // only palette colors (WS-LK-1): ink, gold, gold tint, the error red and their transparent forms
+  const colors = [...block.matchAll(/#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)/g)].map(m => m[0].replace(/\s/g, "").toLowerCase());
+  const allowed = new Set(["rgba(62,62,62,.15)", "rgba(62,62,62,.6)", "rgba(176,144,67,.22)", "rgba(163,40,60,.07)"]);
+  for (const c of colors) assert.ok(allowed.has(c), "palette only: " + c);
+  assert.doesNotMatch(block, /--ok|#2E7D5B/i, "the green is only for Will Attend");
+  // every admin screen is wrapped in the shared look
+  const { layout } = await import("../site/worker/layout.mjs");
+  assert.match(layout({ title: "Photos", body: "", admin: true }), /<body class="admin-page">/);
+  // the admin bar never leaves one item alone on a row on a phone
+  assert.match(css, /\.admin-bar:has\(a:nth-child\(7\)\) \{ grid-template-columns: repeat\(4, auto\)/);
+  // a failed-email message sits on its own lines inside the table cell, never over its neighbours
+  assert.match(block, /\.admin-table td \.form-error \{[^}]*display: block/);
+});
+
 test("WS-AD-2: total tiles never leave a row of one tile, at phone, tablet and desktop widths", async () => {
   const { rowLengths } = await import("../site/worker/admin-views.mjs");
   const rows = list => { const out = []; for (let i = 0; i < list.length; i += list[i]) out.push(list[i]); return out; };

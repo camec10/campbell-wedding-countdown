@@ -336,7 +336,7 @@ main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --ser
 .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
 details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Parties screen look (WS-AD-2): soft dividers, tags and tiles with the site's 3 px corners, outlined buttons, pale-gold hover and selected rows. */
+/* Parties screen look (WS-AD-2): soft dividers, tags and tiles with the site's 3 px corners, pale-gold hover and selected rows. The same look is shared by every admin screen in the block at the end of this file (WS-AD-12). */
 .totals.tiles { display: grid; grid-template-columns: repeat(420, minmax(0, 1fr)); gap: 8px 0; max-width: 1000px; margin: 0 auto 16px; } /* 420 columns divide into rows of 1 to 7 tiles; each tile's row length comes from its ph/tb/dk class so every row fills the same width and none holds one tile */
 .totals.tiles div { margin: 0 4px; background: var(--gold-tint); border-radius: 3px; padding: 8px 6px 6px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; overflow-wrap: anywhere; }
 .totals.tiles .ph1 { grid-column: span 420; } .totals.tiles .ph2 { grid-column: span 210; } .totals.tiles .ph3 { grid-column: span 140; }
@@ -406,3 +406,73 @@ details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; 
   .guests-table td[data-label="Dietary note"]::before { content: "Dietary: "; }
   .admin-table td[data-label]:empty { display: none; }
 }
+
+/* The shared admin look (WS-AD-12): every admin screen (Site details, Photos, Emails, Settings, Passcode) is painted like Parties: pale gold panels, soft dividers in place of heavy dark borders, 3 px corners, even spacing, small tags for status, and one dark button. Style only. */
+.admin-page { --soft: rgba(62, 62, 62, .15); --field: rgba(62, 62, 62, .6); --wash: rgba(176, 144, 67, .22); }
+/* Boxes you type in: white, a thinner and softer line, 3 px corners. */
+.admin-page .admin-form textarea, .admin-page .admin-form input[type="text"], .admin-page .admin-form input[type="email"], .admin-page .admin-form input[type="number"], .admin-page .admin-form input[type="date"], .admin-page .admin-form select, .admin-page .admin-party textarea, .admin-page .admin-party input[type="text"], .admin-page .reopen-form input[type="number"] { border: 1px solid var(--field); border-radius: 3px; background: var(--ground); color: var(--ink); }
+.admin-page .admin-form textarea:focus-visible, .admin-page .admin-form input:focus-visible, .admin-page .admin-form select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.admin-page .admin-form input[type="number"], .admin-page .admin-form input[type="date"], .admin-page .admin-form select { font: inherit; padding: 6px 8px; }
+.admin-page .admin-form select { max-width: 100%; }
+.admin-page .admin-form p { margin: 0 0 14px; }
+.admin-page .admin-form label { font-size: .95rem; }
+/* The first form on Settings, Emails and Passcode is a pale gold panel. */
+.admin-page main > .admin-form { background: var(--gold-tint); border-radius: 3px; padding: 18px 20px 6px; margin-bottom: 20px; }
+.admin-page main > .admin-form + h2, .admin-page main > h2 { font: 700 1.2rem/1.4 var(--serif); margin: 28px auto 8px; max-width: 760px; text-align: left; }
+.admin-page main > .admin-form h2 { font: 700 1.1rem/1.4 var(--serif); margin: 20px 0 6px; }
+/* One button everywhere: the site's small dark button (Cameron, Dec 23). The wide Save and Upload buttons match it. */
+.admin-page .button { padding: 8px 18px; font-size: .75rem; border: 0; cursor: pointer; min-height: 36px; }
+.admin-page .button:disabled { opacity: .4; cursor: not-allowed; }
+.admin-page .button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.admin-page .link-button { font-size: .9rem; padding: 8px 4px; }
+.admin-page .link-button.danger { font-weight: 700; }
+.admin-page .admin-form .button + .button, .admin-page .admin-form .button + .link-button { margin-left: 6px; }
+/* Messages: a gold panel for good news, the red edge only for a problem. */
+.admin-page .notice { background: var(--gold-tint); border: 0; border-left: 3px solid var(--gold); border-radius: 3px; padding: 10px 14px; max-width: 760px; margin: 0 auto 16px; }
+.admin-page .form-error { border: 0; border-left: 3px solid var(--error); background: rgba(163, 40, 60, .07); border-radius: 3px; padding: 10px 14px; }
+.admin-page .admin-bar ~ .form-error, .admin-page .admin-bar ~ .notice, .admin-page main > .notice, .admin-page main > .form-error { max-width: 760px; margin-left: auto; margin-right: auto; }
+.admin-page details.item .notice, .admin-page .photo-slot-body .notice { max-width: none; margin: 8px 0 12px; }
+/* Galleries: pale gold cards with a soft edge, a slightly deeper gold on hover. */
+.admin-page .card { background: var(--gold-tint); border: 1px solid var(--soft); border-radius: 3px; }
+.admin-page .card:hover, .admin-page .card:focus-visible { background: var(--wash); }
+.admin-page .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.admin-page .card-quiet { background: var(--ground); border-style: dashed; border-color: var(--field); }
+.admin-page .card-thumb { background: var(--wash); border-radius: 3px 3px 0 0; }
+.admin-page .card-meta.missing { display: inline-block; align-self: center; padding: 2px 10px; border-radius: 3px; font-size: .8rem; line-height: 1.5; box-shadow: inset 0 0 0 1px var(--ink); }
+/* Folded items and photo places: a gold panel whose header is the same pale gold, divided from its content by a soft line. */
+.admin-page details.item, .admin-page .photo-slot-admin { border: 1px solid var(--soft); border-radius: 3px; background: var(--ground); }
+.admin-page details.item > summary, .admin-page .photo-slot-title { background: var(--gold-tint); font-size: 1rem; }
+.admin-page details.item > summary:hover, .admin-page .photo-slot-title:hover { background: var(--wash); }
+.admin-page details.item > summary:focus-visible, .admin-page .photo-slot-title:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.admin-page details.item[open] > summary, .admin-page details.photo-slot-admin[open] > .photo-slot-title { border-bottom: 1px solid var(--soft); }
+.admin-page .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
+.admin-page .photo-slot-admin { margin-bottom: 10px; }
+.admin-page details.item > fieldset, .admin-page .photo-slot-body { padding: 12px 16px 14px; }
+.admin-page .items > li.admin-party { padding: 0 0 8px; }
+/* The count on a folded line is a small tag; "No photo yet" is the outlined one. */
+.admin-page .item-count { padding: 2px 10px; border-radius: 3px; font-size: .8rem; font-weight: 700; line-height: 1.5; background: var(--wash); }
+.admin-page .item-count.missing { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+/* Photo pages: a gold rule under the page name in place of the heavy black bar, and soft dividers between photos. */
+.admin-page .photo-page-title { border-top: 0; border-bottom: 2px solid var(--gold); padding: 6px 0 8px; font-size: 1.15rem; letter-spacing: .06em; }
+.admin-page .photo-item { border-top: 1px solid var(--soft); padding: 16px 0; }
+.admin-page .photo-slot-body .photo-item:first-child { border-top: 0; }
+.admin-page .photo-item img { border-radius: 3px; }
+.admin-page .admin-party { border-top: 1px solid var(--soft); }
+.admin-page .crumbs a { font-size: .95rem; }
+.admin-page .hint { font-size: .9rem; }
+.admin-page .admin-add > h2 { font: 700 1.2rem/1.4 var(--serif); margin: 8px 0; }
+.admin-page .email-preview { background: var(--gold-tint); border: 0; border-radius: 3px; padding: 14px 16px; }
+.admin-page .admin-form textarea[readonly] { background: var(--gold-tint); }
+.admin-page details.hint { background: var(--gold-tint); border-radius: 3px; padding: 8px 14px; }
+.admin-page details.hint summary { cursor: pointer; font-weight: 700; padding: 4px 0; min-height: 28px; }
+@media (max-width: 600px) {
+  .admin-page main > .admin-form { padding: 14px 14px 4px; }
+  .admin-page .admin-form .button, .admin-page .photo-item .button { min-height: 44px; }
+  .admin-page .link-button { min-height: 44px; }
+}
+.admin-page .photo-item .admin-form { margin-left: 0; max-width: none; }
+.admin-page .email-preview { max-width: 760px; margin: 0 auto 20px; text-align: left; box-sizing: border-box; }
+.admin-page main > p { max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
+.admin-page .admin-table td .form-error { display: block; margin: 6px 0; padding: 6px 10px; font-size: .9rem; }
+/* The admin bar keeps its items in even rows on a phone, never one left alone on a row (Jenna): three to a row for six items, four then three for seven. */
+@media (max-width: 480px) { .admin-bar { display: grid; grid-template-columns: repeat(3, auto); justify-content: center; gap: 4px 16px; font-size: .9rem; } .admin-bar:has(a:nth-child(7)) { grid-template-columns: repeat(4, auto); gap: 4px 12px; font-size: .85rem; } .admin-bar a { padding: 10px 2px; text-align: center; } }
