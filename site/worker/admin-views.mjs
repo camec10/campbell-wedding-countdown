@@ -30,7 +30,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
   const rows = parties.map(p => {
     const open = p.reopenedUntil ? `<br><span class="hint">Reopened until ${esc(whenLabel(p.reopenedUntil))}</span>` : "";
     const who = p.registered
-      ? (p.attending === "no" ? `<strong>Not attending</strong><br>` : "") + p.guests.map(g => `${esc(g.name)}: ${p.attending === "no" ? "" : esc(steakLabel(g.steak) || "no steak choice")}${g.dietary ? ` · ${esc(g.dietary)}` : ""}`).join("<br>") + (p.shuttle ? `<br><span class="hint">Group shuttle: ${esc(shuttleLabel(p.shuttle).toLowerCase())}</span>` : "")
+      ? (p.attending === "no" ? `<strong>Not attending</strong><br>` : "") + p.guests.map(g => `${esc(g.name)}: ${p.attending === "no" ? "" : esc(steakLabel(g.steak) || "no steak choice")}${g.dietary ? ` · ${esc(g.dietary)}` : ""}`).join("<br>") + (p.shuttle ? `<br>Group shuttle: ${esc(shuttleLabel(p.shuttle).toLowerCase())}` : "")
       : `${p.guests.map(g => esc(g.name)).join("<br>")}<br><span class="hint">Has not signed up (from the earlier guest list)</span>`;
     return `<tr>
 <td>${who}${open}</td>
