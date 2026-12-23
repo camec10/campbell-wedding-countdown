@@ -11,9 +11,9 @@ Only the widgets on the spec's approved list may exist; today they are:
 
 ## Wedding website
 
-A guest site at `thecampbellwedding2027.com` behind one shared guest passcode: home (with the love story), schedule, guest accommodation, wedding party, attire, RSVP, things to do, vendors and FAQs. It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code lives under `site/`.
+A guest site at `thecampbellwedding2027.com` behind one shared guest passcode: home (with the love story), schedule, guest accommodation, attire, RSVP, things to do and FAQs. A Wedding Party page is built but switched off for now (WS-PG-12), and a Vendors page appears in the menu once a vendor is saved in the admin (WS-PG-15). It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code lives under `site/`.
 
-One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the static pages built from `site/`, the RSVP, the photos and the admin. Guests find their party by typing their name as printed on the invitation, and the couple manage content, photos and emails from an admin that needs a sign-in. Guest data, contact lines and all secrets live in Cloudflare and never go in this public repository.
+One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the static pages built from `site/`, the RSVP, the photos and the admin. Guests register their own party on the RSVP page and can find it again by typing any guest's name or the party's email, and the couple manage content, photos and emails from an admin that needs a sign-in. Guest data, contact lines and all secrets live in Cloudflare and never go in this public repository.
 
 ## Architecture
 
@@ -21,7 +21,7 @@ Three small diagrams, because one big one would be unreadable on a phone. Each i
 
 ### How a request is served
 
-Every request goes through the Worker first, even one for a plain page, so nothing is served before the passcode check.
+Every request goes through the Worker first, even one for a plain page. Without the passcode a visitor gets only the passcode page, its styles and fonts, and the crest picture: no guest page and no guest data.
 
 ```mermaid
 flowchart TD
@@ -93,7 +93,7 @@ npm test   # Node 20 or later, no dependencies
 
 They also run on every push and pull request (`.github/workflows/spec.yml`), together with the `separation` job and the private-data guard `.github/scripts/site-guard.mjs` (WS-INV-3).
 
-Other automatic checks: CodeQL and a weekly dependency audit (`codeql.yml`, `audit.yml`), Dependabot updates, and `pr-format.yml`, which checks a pull request's title and description layout.
+Other automatic checks: CodeQL and a weekly dependency audit (`codeql.yml`, `audit.yml`), Dependabot updates, and `pr-format.yml`, which checks a pull request's title and description layout (it is not a required check; the format and wording live in `.claude/skills/write-pr-description/SKILL.md`).
 
 Covered automatically: the website's WS-* rows (`test/site.test.mjs` and the other website tests); INV-1, 2 (widget files only in folders on the approved list, under their listed names), 3, 4, 5, 6; SM, MD, LG, XL, IP, LS, MS; TM-1 to TM-8; LK-1 to 4; AX-1, 2.
 Wedding Tasks (`test/tasks.test.mjs`): every TK ID except TK-INV-5 (the widget skill’s own `check.mjs`).
@@ -104,16 +104,16 @@ Not covered here: INV-2's artifact side (no third artifact, checked when publish
 Work on a branch and open a pull request to `main`. A website change deploys by itself after it merges: `.github/workflows/deploy-worker.yml` runs the tests, builds `site/dist`, applies any new D1 migrations and deploys the Worker, only from `main`.
 
 - **Spec checks** (`.github/workflows/spec.yml`) run the deterministic tests in GitHub Actions on every push and pull request. No key or secret is needed.
-- **Spec validator** (`.github/workflows/spec-validator.yml`) runs the independent validator agent in `.claude/agents/spec-validator.md` on Cameron's Claude plan (repository secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`). It sees only the spec, the candidate files, the tests and the diff, never the builder's notes. It renders every size of each widget on every test date, checks the website against its WS-* rows, and checks each spec ID, the items the tests can't (INV-2, INV-7, contrast), wording and layout, tests that were weakened or deleted, and new behavior with no spec row. It posts its report, starting `VERDICT: PASS` or `VERDICT: FAIL`, as a PR comment, and the check fails on FAIL.
+- **Spec validator** (`.github/workflows/spec-validator.yml`) runs the independent validator agent in `.claude/agents/spec-validator.md` on Cameron's Claude plan (repository secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`). It sees only the spec, the candidate files, the tests and the diff, never the builder's notes. It renders every size of each widget on every test date, checks the website against its WS-* rows, and checks each spec ID, the items the tests can't (INV-2, INV-7, contrast), wording and layout, tests that were weakened or deleted, and new behavior with no spec row. Before it runs, a script fixes its scope: one row for every invariant and every spec ID the diff touches (`node .github/scripts/validator-report.mjs scope`). Its report must be in a fixed shape with a row for each scoped ID (`validator-report.mjs check`). It posts the report, starting `VERDICT: PASS` or `VERDICT: FAIL`, as a PR comment, and the check fails on FAIL. A report in the wrong shape is posted as `VERDICT: REJECTED` and is not a verdict; a skipped run (a validator PR) says `VERDICT: SKIPPED`.
   - It runs only on `pull_request` to `main` (never `pull_request_target`), only for branches in this repository (forks are skipped and never get the secret), only for PRs opened by the repository owner, and not on drafts. It refuses a PR that commits its own `spec-validation.md`, and posts a verdict only when the validator itself finished. A new push cancels the older run.
-  - The same agent can also run from the Claude project that maintains this widget, as a backup, and posts its report the same way.
+  - If the Actions run can't happen, the same agent is run by hand in a fresh session and its report posted the same way, following `.claude/skills/run-spec-validator/SKILL.md`.
 
 There are two kinds of pull request, and they are never mixed:
 
 - **Feature PR:** widget or website code (`site/`, and the folders on the spec's approved widget list, today `widgets/countdown/` and `widgets/tasks/`, plus `assets/` and any `widget.js` or `widget.json`) together with the spec rows and tests the change deliberately alters. The validator checks it against the spec and also looks for loosened tests. It merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`, and Cameron merges it.
 - **Validator PR:** only the judge: the validator agent (`.claude/agents/` and `.claude/skills/`), everything in `.github/` (workflows, CODEOWNERS, the separation script), `package.json` (which defines `npm test`) and the spec's approved widget list, since adding a widget needs Cameron's deliberate yes. Nothing else goes in it. Cameron reviews it personally; a validator verdict on it is only a second opinion. It merges when Spec checks are green and Cameron has approved it.
 
-The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes feature files (widgets, `site/`, `assets/`) together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so with branch protection on, those changes need Cameron's own approval.
+The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes feature files (widgets, `site/`, `assets/`) together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so Cameron is the reviewer for those changes.
 
 To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks: `TZ=America/New_York node test/render-tasks.mjs large 2026-12-20`, with an optional third argument `none`, `waiting`, `failed` or `many` for its other states).
 
