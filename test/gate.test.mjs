@@ -281,3 +281,17 @@ test("WS-GT-9: the admin bar ends with a Sign out link to the sign-out page", as
   const html = await (await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).text();
   assert.match(html, /<a href="\/sign-out">Sign out<\/a><\/nav>/);
 });
+
+test("WS-GT-9: the sign-out page has the normal header and menu for a signed-in guest, and no menu for anyone else", async () => {
+  const s = await setup();
+  const guest = s.cookieOf(await s.unlock());
+  const inHtml = await (await s.call("/sign-out", { cookie: guest })).text();
+  assert.match(inHtml, /id="site-nav"/, "the menu");
+  assert.match(inHtml, /class="menu-button"/);
+  assert.match(inHtml, /href="\/api\/admin\/parties"/, "back to the admin");
+  assert.match(inHtml, /action="\/api\/sign-out"/);
+  const outHtml = await (await s.call("/sign-out")).text();
+  assert.doesNotMatch(outHtml, /id="site-nav"/, "no menu when signed out");
+  assert.match(outHtml, /href="\/api\/admin\/parties"/);
+  assert.match(outHtml, /action="\/api\/sign-out"/);
+});
