@@ -44,7 +44,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
 <td data-label="Shuttle">${shuttle}</td>
 <td data-label="Email">${esc(p.email)}${mailLine(p)}</td>
 <td data-label="Last change">${p.registered ? esc(whenLabel(p.updatedAt)) : ""}</td>
-<td data-label="Actions"><details class="manage"><summary>Manage</summary><form method="post" action="/api/admin/parties/reopen" class="reopen-form">
+<td data-label="Actions"><details class="manage"><summary>Manage</summary><p class="hint">Reopen lets this party sign up or edit after the deadline for that many days; 0 closes it again.</p><form method="post" action="/api/admin/parties/reopen" class="reopen-form">
 <input type="hidden" name="id" value="${esc(p.id)}">
 <label>Days <input name="days" type="number" min="0" max="${MAX_REOPEN_DAYS}" value="7" required></label>
 <button class="button small" type="submit">Reopen</button></form>
@@ -68,9 +68,8 @@ ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `
 ${t.steak.map(s => `<div><dt>${esc(s.label)}</dt><dd>${s.count}</dd></div>`).join("")}
 <div><dt>With dietary notes</dt><dd>${t.withDietary}</dd></div>
 </dl>
-<p class="hint">Reopen lets one party sign up or edit after the deadline for that many days; 0 closes it again.${t.notSignedUp ? ` ${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.` : ""}</p>
-<p class="admin-links"><a href="/api/admin/parties.csv">Download CSV</a></p>
-<h2 class="admin-subtitle">Parties</h2>
+${t.notSignedUp ? `<p class="hint small-note">${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.</p>` : ""}
+<div class="section-head"><h2 class="admin-subtitle">Parties</h2><a class="manage-button" href="/api/admin/parties.csv">Download CSV</a></div>
 <table class="admin-table parties-table"><thead><tr><th>Party</th><th>Guests</th><th>Attending</th><th>Shuttle</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
 ${rows || '<tr><td colspan="7">Nobody has signed up yet.</td></tr>'}
 </tbody></table>
