@@ -175,7 +175,7 @@ test("WS-PG-3: each day sits in a box whose very light gold fill stays inside th
   assert.ok(days >= 1);
   assert.match(css, /--gold-tint: #FBF6E9/);
   assert.doesNotMatch(sch, /<image|<img|day-frame/); // the frame is a picture the stylesheet adds (test/frame.test.mjs), never in the page or in Git
-  assert.match(css, /\.day \.day-title \{[^}]*padding-top: 52px/); // the date starts below the frame's corner branches
+  assert.match(css, /\.day \.day-title, \.story \.section-title \{[^}]*padding-top: 52px/); // the Love Story title too (WS-PG-2) // the date starts below the frame's corner branches
 });
 
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {

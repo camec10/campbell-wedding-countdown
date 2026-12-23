@@ -19,7 +19,7 @@ export async function knownSlots(db, showParty = SHOW_WEDDING_PARTY) {
     ...(showParty ? d.party : []).map(p => ({ id: `party:${p.id}`, label: `Wedding Party: ${p.name} (${p.role})`, limit: 1 })),
     ...d.vendors.map(v => ({ id: `vendor:${v.id}`, label: `Vendors: ${v.name} (${v.type})`, limit: 1 })),
     ...d.attire.map(a => ({ id: `attire:${a.id}`, label: `Wedding Attire: ${a.event}${a.date ? ` (${a.date})` : ""}`, limit: slotLimit("attire:x") })),
-    { id: "frame", label: "Schedule frame (the border drawn around each day of the Schedule: a picture of thin lines with flowered corners, on a clear background)", limit: slotLimit("frame") },
+    { id: "frame", label: "Gold frame (the border drawn around each day of the Schedule and around the Love Story on Home: a picture of thin lines with flowered corners, on a clear background)", limit: slotLimit("frame") },
     { id: "map", label: "Things To Do: map of the places", limit: slotLimit("map") },
   ];
 }
