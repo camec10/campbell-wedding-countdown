@@ -68,7 +68,7 @@ test("WS-RS-10: the couple get a notice with names and what changed, no dietary 
   assert.equal(first.length, 2, "one notice to each notice address");
   assert.equal(first[0].subject, "RSVP: Ana Test and Ben Test accepted");
   assert.match(first[0].text, /^Ana Test and Ben Test accepted\./);
-  assert.match(first[0].text, /A party of 2 signed up/);
+  assert.doesNotMatch(first[0].text, /A party of|signed up/, "no party-count line in the notice");
   assert.match(first[0].text, /Ana Test/);
   assert.match(first[0].text, /https:\/\/wedding\.test\/api\/admin\/parties/);
   const party = s.db.sql.prepare("SELECT id FROM parties").get().id;
