@@ -167,6 +167,7 @@ fieldset.guest label { margin-right: 0; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
 .day-title { color: #946D14; font-weight: 400; margin-bottom: 0; }
+.villa-title { color: #946D14; } /* the accommodation heading, same deep gold as the day headings (WS-LK-1) */
 .day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
 .day-rule + .event .event-icon { margin-top: 12px; }
 .story { max-width: 700px; margin: 32px auto 0; }
