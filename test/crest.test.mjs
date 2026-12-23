@@ -176,15 +176,20 @@ test("WS-PH-11: /api/crest-icon is open and read only; it is the monogram resize
   const plain = await s.call("/api/crest-icon");
   assert.equal(plain.status, 200, "no binding: the crest itself");
   let seen = null;
-  const binding = fail => ({ input: stream => ({ transform: o => ({ output: async () => { if (fail) throw new Error("boom"); seen = { ...o, stream }; return { response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }; } }) }) });
+  const binding = fail => ({ input: stream => ({ transform: o => ({ output: async () => { if (fail) throw new Error("boom"); if (!/^(#[0-9a-f]{6}|rgba?\([0-9, .]+\))$/i.test(o.background)) throw new Error("bad background " + o.background); seen = { ...o, stream }; return { response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }; } }) }) });
   s.env.IMAGES = binding(false);
   assert.equal(await (await s.call("/api/crest-icon")).text(), "tiny", "the crest, resized");
-  assert.deepEqual([seen.width, seen.height, seen.fit, seen.background], [180, 180, "pad", "#00000000"]);
+  assert.deepEqual([seen.width, seen.height, seen.fit, seen.background], [180, 180, "pad", "rgba(0,0,0,0)"]);
   await s.call("/api/crest-icon?solid=1"); assert.equal(seen.background, "#ffffff", "the home-screen icon is on white");
   const mono = await addPhoto(s.env, { bytes: jpeg(), slot: "monogram", alt: "JC", now: NOW });
   const r = await s.call("/api/crest-icon");
   assert.equal(await r.text(), "tiny", "the monogram, resized");
   assert.equal((await s.call(`/api/photos/${mono.name}`)).status, 401, "its own file is still behind the passcode");
+  // a service that refuses the clear background still gets the monogram, on white, never the full-size picture
+  s.env.IMAGES = { input: stream => binding(false).input(stream), };
+  const refusesClear = { input: stream => ({ transform: o => ({ output: async () => { if (o.background !== "#ffffff") throw new Error("refused"); return { response: () => new Response("white", { headers: { "content-type": "image/png" } }) }; } }) }) };
+  s.env.IMAGES = refusesClear;
+  assert.equal(await (await s.call("/api/crest-icon")).text(), "white", "clear refused: the monogram on white");
   s.env.IMAGES = binding(true);
   const fallback = await s.call("/api/crest-icon");
   assert.equal(fallback.status, 200);
