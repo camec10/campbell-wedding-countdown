@@ -20,7 +20,7 @@ Do not read the pull request description, commit messages, review comments, chat
 
 ## Scope
 
-Read `spec-validation-scope.md` in the repository root first. It lists the spec IDs you must report on, made by a script from the diff, not by you. If it is missing, run `node .github/scripts/validator-report.mjs scope origin/main HEAD > spec-validation-scope.md` yourself. Give exactly one row per listed ID (you may add rows for other IDs you find failing). Do not choose a smaller list, and do not group IDs. Checks listed in the Steps below still apply to everything in scope; an ID in scope that the diff cannot affect still gets a row, checked against the files as they are.
+The order of steps for running you is in `.claude/skills/run-spec-validator/SKILL.md`; the rules below are yours. Read `spec-validation-scope.md` in the repository root first. It lists the spec IDs you must report on, made by a script from the diff, not by you. If it is missing, run `node .github/scripts/validator-report.mjs scope origin/main HEAD > spec-validation-scope.md` yourself. Give exactly one row per listed ID (you may add rows for other IDs you find failing). Do not choose a smaller list, and do not group IDs. Checks listed in the Steps below still apply to everything in scope; an ID in scope that the diff cannot affect still gets a row, checked against the files as they are.
 
 ## Steps
 

@@ -4,6 +4,7 @@
 /changelog/                @camec10
 /test/                     @camec10
 /.claude/agents/           @camec10
+/.claude/skills/           @camec10
 /.github/                  @camec10
 /CLAUDE.md                 @camec10
 /package.json              @camec10
