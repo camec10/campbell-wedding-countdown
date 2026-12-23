@@ -27,7 +27,7 @@ ${list.map((p, i) => `<li class="slide" role="group" aria-roledescription="slide
 // One wedding-party person's photo, or the plain round slot when there is none (WS-LK-6).
 export const partyPhoto = list => list.length ? img(list[0], "party-photo", true) : '<span class="photo-slot" aria-hidden="true"></span>';
 
-// A vendor's one picture, or nothing (WS-PG-15).
+// A vendor's one picture in a circle, or nothing (WS-PG-15).
 export const vendorPhoto = list => list.length ? img(list[0], "vendor-photo", true) : "";
 
 // The photos of one attire event.

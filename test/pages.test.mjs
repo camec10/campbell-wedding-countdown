@@ -372,3 +372,10 @@ test("WS-LK-2/WS-PG-2: the dates and place under the crest are in Cinzel, each o
   assert.match(rule, /white-space: nowrap/);
   assert.match(css, /--serif: "Cinzel"/);
 });
+
+test("WS-PG-15 / WS-LK-1: a thin black line sits between vendors, not above the first or below the last", () => {
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.vendor \+ \.vendor \{[^}]*border-top: 1px solid #000/);
+  assert.doesNotMatch(css, /(^|\n)\.vendor(:first-child|:last-child)?\s*\{[^}]*border-(top|bottom)/);
+  assert.match(css, /\.vendor-photo[^{]*\{[^}]*border-radius: 50%/);
+});
