@@ -28,7 +28,7 @@ main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0
 .site-title { display: inline-block; font: 400 clamp(2.6rem, 9vw, 4rem)/1.1 var(--script); text-decoration: none; }
 .site-title.crest-link { display: block; line-height: 0; }
 .header-crest { width: auto; height: clamp(96px, 28vw, 150px); max-width: 100%; margin: 0 auto; mix-blend-mode: multiply; } /* the crest in the header of every page but Home (WS-LK-3) */
-.menu-button, .menu-close, .menu-head { display: none; }
+.menu-button, .menu-close, .menu-head, .menu-crest { display: none; }
 #site-nav { border-bottom: 1px solid var(--ink); margin-top: 20px; }
 #site-nav ul { list-style: none; margin: 0; padding: 0 0 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; }
 #site-nav a { font-family: var(--serif); text-decoration: none; text-transform: uppercase; letter-spacing: .06em; font-size: .78rem; padding: 4px 0; }
@@ -59,6 +59,8 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
   .js #site-nav.open { transform: none; visibility: visible; transition: transform .25s ease; }
   .js .menu-close { display: block; position: absolute; top: 20px; right: 16px; width: 48px; height: 48px; padding: 0; background: transparent; border: 0; color: var(--ink); font: 300 2.6rem/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
   .js .menu-close:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .js .menu-crest { display: block; position: absolute; top: 76px; right: 32px; width: auto; height: 84px; max-width: 90px; mix-blend-mode: multiply; } /* the crest at the top right of the open menu, under the close button (WS-LK-4) */
+  .js .menu-crest + .menu-head p { padding-right: 100px; } /* the text wraps clear of the crest */
   .js .menu-head { display: block; margin: 0 0 8px; padding: 0 0 28px; border-bottom: 1px solid rgba(62, 62, 62, .2); }
   .menu-head p { margin: 0; font: 400 1.05rem/1.5 var(--sans); color: rgba(62, 62, 62, .75); }
   .menu-head .menu-name { font-weight: 600; color: var(--ink); }
