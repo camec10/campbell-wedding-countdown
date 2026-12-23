@@ -337,7 +337,7 @@ main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --ser
 details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Parties screen look (WS-AD-2): soft dividers, tags and tiles with the site's 3 px corners, pale-gold hover and selected rows. The same look is shared by every admin screen in the block at the end of this file (WS-AD-12). */
-.totals.tiles { display: grid; grid-template-columns: repeat(420, minmax(0, 1fr)); gap: 8px 0; max-width: 1000px; margin: 0 auto 16px; } /* 420 columns divide into rows of 1 to 7 tiles; each tile's row length comes from its ph/tb/dk class so every row fills the same width and none holds one tile */
+.totals.tiles { display: grid; grid-template-columns: repeat(420, minmax(0, 1fr)); gap: 8px 0; grid-auto-rows: 1fr; max-width: 1000px; margin: 0 auto 16px; } /* 420 columns divide into rows of 1 to 7 tiles; each tile's row length comes from its ph/tb/dk class so every row fills the same width and none holds one tile */
 .totals.tiles div { margin: 0 4px; background: var(--gold-tint); border-radius: 3px; padding: 8px 6px 6px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; overflow-wrap: anywhere; }
 .totals.tiles .ph1 { grid-column: span 420; } .totals.tiles .ph2 { grid-column: span 210; } .totals.tiles .ph3 { grid-column: span 140; }
 @media (min-width: 600px) { .totals.tiles .tb1 { grid-column: span 420; } .totals.tiles .tb2 { grid-column: span 210; } .totals.tiles .tb3 { grid-column: span 140; } .totals.tiles .tb4 { grid-column: span 105; } .totals.tiles .tb5 { grid-column: span 84; } }
