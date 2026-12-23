@@ -5,6 +5,14 @@ import { DEFAULT_DEADLINE, validDate, rsvpOpen, deadlineLabel } from "./deadline
 export const MAX_GUESTS = 10;
 export const MAX_EMAIL = 200;
 export const DIETARY_MAX = 300;
+// A whole answer that only says "no restrictions" ("None", "n/a", "No.", "Nope", "nothing") is not a note. Only the whole answer is matched,
+// so "No shellfish" or "No nuts" always stay. Applied when notes are read, so rows saved before the Yes/No question are never rewritten.
+const NO_NOTE = /^(?:none|no|nope|nil|nothing|n\/?a|not applicable|no restrictions?|no dietary restrictions?|no allergies|nothing to report|nope none)$/u;
+export function isNoNote(text) {
+  const s = String(text ?? "").normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}/ ]+/gu, " ").replace(/\s+/gu, " ").trim();
+  return s === "" || NO_NOTE.test(s);
+}
+export const realNote = text => isNoNote(text) ? "" : String(text).trim();
 // The temperatures a guest can choose today. "none" was offered until Dec 23, 2026; RSVPs already saved with it still show its label, but it can no longer be chosen.
 export const STEAK_CHOICES = [["rare", "Rare"], ["medium-rare", "Medium rare"], ["medium", "Medium"], ["medium-well", "Medium well"], ["well-done", "Well done"]];
 export const STEAK_OPTIONS = [...STEAK_CHOICES, ["none", "I won't be having steak"]];
@@ -27,7 +35,8 @@ const oneLine = s => String(s ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").repl
 export async function loadParty(db, partyId) {
   const { results: p } = await db.prepare("SELECT id, email, registered_at, reopened_until, shuttle, CASE attending WHEN 0 THEN 'no' ELSE 'yes' END AS attending FROM parties WHERE id = ?1").bind(partyId).all();
   if (!p.length) return null;
-  const { results: guests } = await db.prepare("SELECT id, name, dietary, steak_temp AS steak FROM guests WHERE party_id = ?1 ORDER BY position, id").bind(partyId).all();
+  const { results: rows } = await db.prepare("SELECT id, name, dietary, steak_temp AS steak FROM guests WHERE party_id = ?1 ORDER BY position, id").bind(partyId).all();
+  const guests = rows.map(g => ({ ...g, dietary: realNote(g.dietary) }));
   return { id: p[0].id, email: p[0].email, registered: p[0].registered_at > 0, reopenedUntil: p[0].reopened_until, shuttle: p[0].shuttle, attending: p[0].attending, guests };
 }
 
@@ -55,10 +64,10 @@ export async function openStatus(db, party, now) {
 export function readSubmission(body, kind) {
   if (kind === "json") {
     const list = Array.isArray(body.guests) ? body.guests.slice(0, MAX_GUESTS + 1) : [];
-    return { email: body.email, attending: body.attending, shuttle: body.shuttle, action: "", guests: list.map(g => ({ id: g?.id, name: g?.name, dietary: g?.dietary, steak: g?.steak })) };
+    return { email: body.email, attending: body.attending, shuttle: body.shuttle, action: "", guests: list.map(g => ({ id: g?.id, name: g?.name, dietary: g?.dietary, restrict: g?.restrictions, steak: g?.steak })) };
   }
   const count = Math.min(MAX_GUESTS + 1, Math.max(0, parseInt(body.count, 10) || 0));
-  let guests = Array.from({ length: count }, (_, i) => ({ id: body[`i${i}`], name: body[`n${i}`], dietary: body[`d${i}`], steak: body[`s${i}`] }));
+  let guests = Array.from({ length: count }, (_, i) => ({ id: body[`i${i}`], name: body[`n${i}`], dietary: body[`d${i}`], restrict: body[`x${i}`] ?? "", steak: body[`s${i}`] }));
   let action = "";
   if (body.remove !== undefined && /^\d+$/.test(body.remove)) { guests = guests.filter((_, i) => i !== Number(body.remove)); action = "remove"; }
   else if (body.add !== undefined) { guests.push({ id: "", name: "", dietary: "", steak: "" }); action = "add"; }
@@ -91,7 +100,12 @@ export function checkSubmission(sub, party) {
     if (g.steak === undefined || g.steak === null || g.steak === "") return { error: `Please choose a steak temperature for ${name}. Every attending guest needs one; use the dietary restrictions box for anything we should know.` };
     if (!STEAK_CHOICES.some(([k]) => k === g.steak)) return { error: "Please choose one of the steak temperatures listed." };
     if (g.dietary !== undefined && g.dietary !== null && typeof g.dietary !== "string") return { error: "That dietary note could not be read." };
-    const dietary = String(g.dietary ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+    let dietary = String(g.dietary ?? "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim();
+    // The yes/no answer. A JSON post may leave it out: then a note means yes and no note means no.
+    const restrict = g.restrict === undefined || g.restrict === null ? (dietary ? "yes" : "no") : g.restrict;
+    if (restrict !== "yes" && restrict !== "no") return { error: `Please say whether ${name} has any dietary restrictions. Choose Yes or No; this answer is required.` };
+    if (restrict === "no") dietary = "";
+    else if (isNoNote(dietary)) return { error: `You chose Yes for ${name}’s dietary restrictions. Please say what they are, or choose No if there are none.` };
     if ([...dietary].length > DIETARY_MAX) return { error: `Please keep each dietary note to ${DIETARY_MAX} characters.` };
     guests.push({ id: id === null ? null : Number(id), name, dietary, steak: g.steak });
   }

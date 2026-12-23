@@ -2,7 +2,7 @@
 // Every guest-supplied value goes through esc(): it is text, never HTML (WS-SC-3).
 import { esc } from "./layout.mjs";
 import { CELEBRATION } from "../content/site.mjs";
-import { STEAK_CHOICES, steakLabel, shuttleLabel, maskEmail, DIETARY_MAX, MAX_GUESTS, SHUTTLE_DATE } from "./rsvp.mjs";
+import { realNote, STEAK_CHOICES, steakLabel, shuttleLabel, maskEmail, DIETARY_MAX, MAX_GUESTS, SHUTTLE_DATE } from "./rsvp.mjs";
 
 const NOT_FOUND = "We could not find exactly one party for that. Try the party’s email address, or a different guest’s full name. If you have not signed up yet, register your party instead.";
 
@@ -11,7 +11,7 @@ export function lookupStep({ error = "", message = "" } = {}) {
   return `<h1 class="page-title">RSVP</h1>
 ${message ? `<p class="notice">${esc(message)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}<section class="rsvp-form" aria-labelledby="register-title">
 <h2 id="register-title" class="step-title">New here?</h2>
-<p class="lead">Register your party: list everyone in your party, say whether the party is attending and, if it is, whether you would like the group shuttle and each guest’s steak temperature and dietary needs. Give one email address for the party.</p>
+<p class="lead">Register your party: list everyone in your party, say whether the party is attending and, if it is, whether you would like the group shuttle and each guest’s steak temperature and whether they have dietary restrictions. Give one email address for the party.</p>
 <p><a class="button" href="/api/rsvp/new">Register your party</a></p>
 </section>
 <form class="rsvp-form" method="post" action="/api/lookup" aria-labelledby="find-title">
@@ -57,7 +57,10 @@ const forgetForm = `<form method="post" action="/api/rsvp/forget"><button class=
 // The sign-up form. action: where it posts; email: the address on file (shown masked, never filled in);
 // guests: [{ id, name, dietary, steak }]; typedEmail: what was typed before an error; error shown above the form.
 export function partyForm({ action, email = "", typedEmail = "", attending = "", shuttle = "", guests, error = "", days = [] }) {
-  const rows = guests.map((g, i) => `<fieldset class="guest">
+  const rows = guests.map((g, i) => {
+  // A saved guest starts on Yes only with a real note; a posted form keeps what was chosen.
+  const note = realNote(g.dietary), yes = g.restrict === "yes" || (!g.restrict && note !== ""), no = g.restrict === "no" || (!g.restrict && g.id !== "" && g.id !== undefined && note === "");
+  return `<fieldset class="guest">
 <legend>Guest ${i + 1}</legend>
 <input type="hidden" name="i${i}" value="${esc(g.id ?? "")}">
 <p><label for="n${i}">Name <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
@@ -65,11 +68,15 @@ export function partyForm({ action, email = "", typedEmail = "", attending = "",
 <div class="attend-extra">
 <p><label for="s${i}">Preferred Steak Temperature <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
 <select id="s${i}" name="s${i}"><option value=""${STEAK_CHOICES.some(([k]) => k === g.steak) ? "" : " selected"}>Choose…</option>${STEAK_CHOICES.map(([k, t]) => `<option value="${k}"${g.steak === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></p>
-<p><label for="d${i}">Dietary restrictions (optional)</label><br>
+<fieldset class="choice diet-choice${error.includes(`dietary restrictions`) && !g.restrict && !realNote(g.dietary) ? " needs-answer" : ""}"><legend>Any dietary restrictions? <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></legend>
+<label><input type="radio" name="x${i}" value="yes"${yes ? " checked" : ""}> Yes</label>
+<label><input type="radio" name="x${i}" value="no"${no ? " checked" : ""}> No</label></fieldset>
+<p class="diet-note"><label for="d${i}">What are they? <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required when you choose Yes)</span></label><br>
 <input id="d${i}" name="d${i}" type="text" maxlength="${DIETARY_MAX}" value="${esc(g.dietary ?? "")}"></p>
 </div>
 ${guests.length > 1 ? `<p><button class="link-button" type="submit" name="remove" value="${i}" formnovalidate>Remove ${esc(g.name || `guest ${i + 1}`)}</button></p>` : ""}
-</fieldset>`).join("\n");
+</fieldset>`;
+}).join("\n");
   return `<h1 class="page-title">${action === "/api/rsvp/new" ? "Register your party" : "Edit your RSVP"}</h1>
 ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}${celebrationCard(days)}
 <form class="rsvp-form" method="post" action="${esc(action)}">

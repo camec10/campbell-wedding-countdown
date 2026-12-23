@@ -1,6 +1,6 @@
 // Party overview and settings data for the admin page (WS-AD-3, WS-AD-4). `db` is a D1 binding; every statement is bound.
 import { DEFAULT_DEADLINE, validDate } from "./deadline.mjs";
-import { STEAK_OPTIONS, steakLabel, shuttleLabel } from "./rsvp.mjs";
+import { STEAK_OPTIONS, steakLabel, shuttleLabel, realNote } from "./rsvp.mjs";
 import { lastConfirmations } from "./email.mjs";
 import { buildXlsx } from "./xlsx.mjs";
 
@@ -21,7 +21,7 @@ export async function loadOverview(db) {
     db.prepare("SELECT id, party_id, name, dietary, steak_temp FROM guests ORDER BY position, id").all(),
   ]);
   const byParty = new Map();
-  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: g.dietary, steak: g.steak_temp });
+  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: realNote(g.dietary), steak: g.steak_temp });
   const parties = ps.map(p => ({ id: p.id, email: p.email, shuttle: p.shuttle, attending: p.attending ? "yes" : "no", note: p.note, registered: p.registered_at > 0, registeredAt: p.registered_at, updatedAt: p.updated_at, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [], mail: mail.get(p.id) ?? null }));
   const signed = parties.filter(p => p.registered);
   const guests = signed.flatMap(p => p.guests);
