@@ -256,8 +256,9 @@ test("WS-AD-12: the admin screens share one look: dark buttons, pale gold panels
   // every admin screen is wrapped in the shared look
   const { layout } = await import("../site/worker/layout.mjs");
   assert.match(layout({ title: "Photos", body: "", admin: true }), /<body class="admin-page">/);
-  // the admin bar never leaves one item alone on a row on a phone
-  assert.match(css, /\.admin-bar:has\(a:nth-child\(7\)\) \{ grid-template-columns: repeat\(4, auto\)/);
+  // the admin bar never leaves one item alone on a row: a grid only where the plain wrapped row would (narrowest phones, tablets)
+  assert.match(css, /@media \(max-width: 369px\) \{ \.admin-bar \{ display: grid; grid-template-columns: repeat\(4, auto\)/);
+  assert.match(css, /@media \(min-width: 481px\) and \(max-width: 719px\) \{ \.admin-bar \{ display: grid; grid-template-columns: repeat\(4, auto\)/);
   // a failed-email message sits on its own lines inside the table cell, never over its neighbours
   assert.match(block, /\.admin-table td \.form-error \{[^}]*display: block/);
 });
@@ -277,4 +278,10 @@ test("WS-AD-2: total tiles never leave a row of one tile, at phone, tablet and d
   }
   assert.deepEqual(rows(rowLengths(13, true)), [2, 2, 2, 2, 2, 3], "phone: an odd count ends with one row of three");
   assert.deepEqual(rows(rowLengths(13, 7)), [7, 6], "desktop: 13 tiles are 7 and 6");
+});
+
+test("WS-AD-12: the admin tab bar does not shift between a short screen and a long one (the scrollbar room is always kept)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /html:has\(body\.admin-page\) \{ scrollbar-gutter: stable; \}/);
 });
