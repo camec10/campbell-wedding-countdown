@@ -89,6 +89,8 @@ jobs:
             exit 1
           fi
           rm -f spec-validation.md
+      - name: List the spec IDs the report must cover
+        run: node .github/scripts/validator-report.mjs scope "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" > spec-validation-scope.md
       - name: Run spec validator
         id: validator
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
@@ -97,13 +99,35 @@ jobs:
           prompt: |
             You are running as the spec-validator agent. Read .claude/agents/spec-validator.md and follow it exactly.
             The candidate is head ${{ github.event.pull_request.head.sha }}. The base for the diff is origin/${{ github.base_ref }}.
+            The spec IDs to cover are in spec-validation-scope.md.
             No check.mjs report is provided.
           claude_args: >-
             --model claude-sonnet-5-5
             --max-turns 60
-            --allowedTools "Read,Grep,Glob,Write(spec-validation.md),Bash(npm test),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)"
-      - name: Post verdict on the pull request
+            --allowedTools "Read,Grep,Glob,Write(spec-validation.md),Bash(npm test),Bash(node .github/scripts/validator-report.mjs:*),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)"
+      - name: Check the report has the required shape
+        id: shape
         if: steps.validator.outcome == 'success'
+        run: |
+          if [ ! -f spec-validation.md ]; then echo "::error::Validator wrote no report."; exit 1; fi
+          if node .github/scripts/validator-report.mjs check spec-validation.md spec-validation-scope.md 2> shape-problems.txt; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Post "report rejected" when the shape is wrong
+        if: steps.shape.outputs.ok == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          { echo "VERDICT: REJECTED"; echo; echo "The validator's report on head \`${SHA:0:7}\` was not in the required shape, so it is not a verdict. Re-run the job (the log has the report). Problems:"; echo; sed 's/^/- /' shape-problems.txt; echo; } > rejected.md
+          gh api "repos/${{ github.repository }}/issues/$PR/comments" -F body=@rejected.md > /dev/null
+          cat shape-problems.txt >&2
+          exit 1
+      - name: Post verdict on the pull request
+        if: steps.validator.outcome == 'success' && steps.shape.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
