@@ -66,7 +66,7 @@ export function cleanEmailSettings(body) {
   for (const k of WORDING_KEYS) {
     const v = paragraphs(body[k]);
     if ([...v].length > WORDING_MAX) return { error: `Keep each piece of wording to ${WORDING_MAX} characters.` };
-    rows[`email_${k}`] = v;
+    rows[`email_${k}`] = v === DEFAULT_WORDING[k] ? "" : v; // wording left as the standard text is saved as empty, so it stays the standard
   }
   const lines = String(body.notify ?? "").split(/\r\n|\r|\n/).map(s => s.trim()).filter(Boolean);
   if (lines.length > NOTIFY_MAX) return { error: `Use at most ${NOTIFY_MAX} addresses for the couple’s notices.` };

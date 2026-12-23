@@ -197,6 +197,11 @@ test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addres
   assert.match(page, /Sending is switched on/);
   assert.match(page, /Alex Sample/);
   assert.ok(!page.includes("re_test"), "the key is never shown");
+  assert.match(page, /<textarea id="intro"[^>]*>Thank you for registering your party/, "each wording box starts filled with the standard wording");
+  assert.match(page, /name="reset" value="signoff"/, "each box has a Reset to standard button");
+  const edited = await (await call("/api/admin/emails", { notify: "", reply_to: "", intro: "My own", closing: "", signoff: "", reset: "intro" })).text();
+  assert.match(edited, /<textarea id="intro"[^>]*>Thank you for registering/, "Reset puts the standard wording back in the box");
+  assert.equal(s.db.sql.prepare("SELECT COUNT(*) n FROM settings WHERE key LIKE 'email_%'").get().n, 0, "Reset alone saves nothing");
 
   assert.equal((await call("/api/admin/emails", { notify: "not-an-address", reply_to: "", intro: "", closing: "", signoff: "" })).status, 400);
   assert.equal((await call("/api/admin/emails", { notify: "a@example.com\nb@example.com\nc@example.com\nd@example.com\ne@example.com", reply_to: "", intro: "", closing: "", signoff: "" })).status, 400);
@@ -213,6 +218,10 @@ test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addres
   assert.match(m.text, /Change it by March 15, 2027 at https:\/\/wedding\.test\/rsvp/);
   assert.equal(m.replyTo, "reply@example.com");
   assert.equal(s.sent.filter(x => x.to === "couple@example.com").length, 1, "duplicate addresses are saved once");
+
+  const { DEFAULT_WORDING } = await import("../site/worker/email.mjs");
+  await call("/api/admin/emails", { notify: "", reply_to: "", intro: DEFAULT_WORDING.intro, closing: "", signoff: DEFAULT_WORDING.signoff.replaceAll("\n", "\r\n") });
+  assert.equal(s.db.sql.prepare("SELECT value FROM settings WHERE key = 'email_signoff'").get().value, "", "standard text saved unchanged (with browser line breaks) stays the standard");
 
   s.sent.length = 0;
   const t = await call("/api/admin/emails/test", {});
