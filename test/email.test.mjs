@@ -33,7 +33,7 @@ test("WS-RS-13: a new sign-up emails the party a confirmation with the guests an
   assert.equal(SUBJECTS.new, "Your RSVP for The Campbell Wedding");
   assert.ok(FROM.startsWith("The Campbell Wedding <"), "sent as The Campbell Wedding");
   assert.match(m.html, />The Campbell Wedding</);
-  assert.match(m.text, /Ana Test: Rare \(dietary note saved\)/);
+  assert.match(m.text, /Ana Test: Rare \(Dietary note saved\)/);
   assert.match(m.text, /Ben Test: Medium/);
   assert.match(m.text, /ignore this email/);
   assert.match(m.text, /https:\/\/wedding\.test\/rsvp/);
@@ -261,7 +261,9 @@ test("WS-RS-13/WS-RS-10: a not-attending party gets decline wording and the coup
   }
   const yes = confirmationEmail({ guests, attending: "yes", wording: DEFAULT_WORDING, ctx, isNew: true });
   assert.match(yes.text, /Thank you for registering/);
-  assert.match(yes.text, /so happy you are coming/);
+  assert.match(yes.text, /so happy you are coming!/);
+  const bang = confirmationEmail({ guests, attending: "no", ctx, isNew: true, wording: { intro: "Hi.", closing: "Edit at {{link}}. We are so happy you are coming!", signoff: "Love" } });
+  assert.ok(!/so happy|!/.test(bang.text), "no stray exclamation mark in the decline email");
   const custom = confirmationEmail({ guests, attending: "no", ctx, isNew: true, wording: { intro: "Thank you for registering, friends.", closing: "Edit at {{link}}. We are so happy you are coming.", signoff: "Love" } });
   assert.match(custom.text, /Thank you for responding, friends\./);
   assert.ok(!/so happy/.test(custom.text));
