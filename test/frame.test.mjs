@@ -66,5 +66,6 @@ test("WS-PG-2 / WS-PG-4 / WS-PG-6 / WS-PG-15: on a desktop the Love Story box an
   assert.match(desk, /\.attire-photo:only-child \{[^}]*flex-basis: 100%/);
   assert.match(desk, /\.vendor-list \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(desk, /\.vendor:last-child:nth-child\(odd\) \{ grid-column: 1 \/ -1; \}/);
+  assert.match(desk, /\.vendor-photo \{[^}]*width: 240px; height: 240px/);
   assert.doesNotMatch(css.slice(0, css.indexOf("@media (min-width: 900px) {\n  .story")), /\.story \{[^}]*max-width: none/); // phones keep their layout
 });
