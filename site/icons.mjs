@@ -2,7 +2,7 @@
 // Each is the inside of a 24x24 SVG drawn with a thin round stroke in the text colour, shown large and centred above the event name. Pure, no file access.
 export const ICONS = {
   calendar: ["Calendar with a heart", '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M12 18.5s-3.5-2-3.5-4.2a1.8 1.8 0 0 1 3.5-.6 1.8 1.8 0 0 1 3.5.6c0 2.2-3.5 4.2-3.5 4.2z"/>'],
-  plate: ["Plate with fork and knife", '<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="4"/><path d="M3 3v5a1.5 1.5 0 0 0 3 0V3M4.5 9v12M21 21V3c-1.7 1.2-2.5 3.5-2.5 6.5H21"/>'],
+  plate: ["Plate with fork and knife", '<circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="3.3"/><path d="M2 3v5.5M3.33 3v5.5M4.67 3v5.5M6 3v5.5M2 8.5c0 1.8 1 2.7 2 3M6 8.5c0 1.8-1 2.7-2 3M3.4 11.8c0 3.2-.3 5.6-.3 7.4a.9.9 0 0 0 1.8 0c0-1.8-.3-4.2-.3-7.4M21 21V3c-1.7 1.2-2.5 3.5-2.5 6.5H21"/>'],
   key: ["Key (check in)", '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2.5 2.5M14.5 8.5L17 11"/>'],
   pizza: ["Pizza", '<path d="M3.5 6.5c5.5-3 11.5-3 17 0L12 21.5z"/><circle cx="10" cy="9.5" r="1.2"/><circle cx="14" cy="11" r="1.2"/><circle cx="12" cy="15" r="1"/>'],
   cooking: ["Chef hat (cooking)", '<path d="M7 14a4 4 0 0 1-1-7.8 4 4 0 0 1 6-2.2 4 4 0 0 1 6 2.2 4 4 0 0 1-1 7.8M7 14v6h10v-6M7 17h10"/>'],
