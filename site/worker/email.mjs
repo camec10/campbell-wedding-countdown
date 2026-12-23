@@ -111,12 +111,12 @@ export function describeChange(before, after) {
     else {
       if (o.name !== g.name) out.push(`Renamed ${emailName(o.name)} to ${emailName(g.name)}`);
       if ((o.attending ?? "yes") !== (g.attending ?? "yes")) out.push(`${emailName(g.name)}: ${g.attending === "no" ? "now not attending" : "now attending"}`);
-      if ((g.attending ?? "yes") === "yes" && (o.shuttle ?? "") !== (g.shuttle ?? "")) out.push(`${emailName(g.name)}: shuttle ${g.shuttle}`);
       if ((g.attending ?? "yes") === "yes" && o.steak !== g.steak) out.push(`${emailName(g.name)}: steak ${steakLabel(o.steak) || "none"} → ${steakLabel(g.steak)}`);
       if ((o.dietary ?? "") !== g.dietary) out.push(`${emailName(g.name)}: dietary note changed`);
     }
   }
   for (const g of before.guests) if (!kept.has(Number(g.id))) out.push(`Removed ${emailName(g.name)}`);
+  if ((before.shuttle ?? "") !== (after.shuttle ?? "")) out.push(`Group shuttle: ${after.shuttle || "not asked"}`);
   if (normalizeEmail(before.email) !== normalizeEmail(after.email)) out.push("Party email changed");
   return out;
 }

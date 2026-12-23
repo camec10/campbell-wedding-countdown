@@ -56,7 +56,7 @@ const forgetForm = `<form method="post" action="/api/rsvp/forget"><button class=
 
 // The sign-up form. action: where it posts; email: the address on file (shown masked, never filled in);
 // guests: [{ id, name, dietary, steak }]; typedEmail: what was typed before an error; error shown above the form.
-export function partyForm({ action, email = "", typedEmail = "", guests, error = "", days = [] }) {
+export function partyForm({ action, email = "", typedEmail = "", shuttle = "", guests, error = "", days = [] }) {
   const rows = guests.map((g, i) => `<fieldset class="guest">
 <legend>Guest ${i + 1}</legend>
 <input type="hidden" name="i${i}" value="${esc(g.id ?? "")}">
@@ -66,9 +66,6 @@ export function partyForm({ action, email = "", typedEmail = "", guests, error =
 <label><input type="radio" name="a${i}" value="yes" required${g.attending === "yes" ? " checked" : ""}> Attending</label>
 <label><input type="radio" name="a${i}" value="no"${g.attending === "no" ? " checked" : ""}> Not attending</label></fieldset>
 <div class="attend-extra">
-<fieldset class="choice"><legend>Would you be interested in a group shuttle to the villa on ${SHUTTLE_DATE}?</legend>
-<label><input type="radio" name="h${i}" value="yes"${g.shuttle === "yes" ? " checked" : ""}> Yes</label>
-<label><input type="radio" name="h${i}" value="no"${g.shuttle === "no" ? " checked" : ""}> No</label></fieldset>
 <p><label for="s${i}">Preferred Steak Temperature <span class="req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label><br>
 <select id="s${i}" name="s${i}"><option value=""${g.steak ? "" : " selected"}>Choose…</option>${STEAK_OPTIONS.map(([k, t]) => `<option value="${k}"${g.steak === k ? " selected" : ""}>${esc(t)}</option>`).join("")}</select></p>
 <p><label for="d${i}">Dietary restrictions (optional)</label><br>
@@ -84,6 +81,9 @@ ${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}${celebrat
 <input id="email" name="email" type="email" maxlength="200" autocomplete="email" ${email ? `placeholder="${esc(maskEmail(email))} (leave blank to keep it)"` : "required"} value="${esc(typedEmail)}"></p>
 <p class="hint">One address for the whole party. We will use it to send updates about the celebration, and you can use it to find your party again.</p>
 ${rows}
+<fieldset class="choice shuttle-party"><legend>Would your party be interested in a group shuttle to the villa on ${SHUTTLE_DATE}?</legend>
+<label><input type="radio" name="shuttle" value="yes"${shuttle === "yes" ? " checked" : ""}> Yes</label>
+<label><input type="radio" name="shuttle" value="no"${shuttle === "no" ? " checked" : ""}> No</label></fieldset>
 ${guests.length < MAX_GUESTS ? `<p><button class="button small" type="submit" name="add" value="1" formnovalidate>Add another guest</button></p>` : ""}
 <p><button class="button" type="submit">Submit</button></p>
 </form>
@@ -91,8 +91,8 @@ ${action === "/api/rsvp/new" ? `<p><a href="/rsvp">Back</a></p>` : forgetForm}`;
 }
 
 // "Your RSVP Response" (WS-RS-4). canEdit: false after the deadline (WS-RS-5).
-export function summary({ email, guests, canEdit, closedOn = "", contactLines = [], justSaved = false, days = [], emailing = false }) {
-  const rows = guests.map(g => `<li class="answer"><span class="name">${esc(g.name)}</span> <span class="status ${g.attending === "no" ? "no" : "yes"}">${g.attending === "no" ? "Not attending" : esc(steakLabel(g.steak) || "No steak choice yet")}</span>${g.attending !== "no" && g.shuttle ? `<br><span class="shuttle">Group shuttle on ${SHUTTLE_DATE}: ${shuttleLabel(g.shuttle)}</span>` : ""}${g.dietary ? `<br><span class="dietary">Dietary restrictions: ${esc(g.dietary)}</span>` : ""}</li>`).join("\n");
+export function summary({ email, shuttle = "", guests, canEdit, closedOn = "", contactLines = [], justSaved = false, days = [], emailing = false }) {
+  const rows = guests.map(g => `<li class="answer"><span class="name">${esc(g.name)}</span> <span class="status ${g.attending === "no" ? "no" : "yes"}">${g.attending === "no" ? "Not attending" : esc(steakLabel(g.steak) || "No steak choice yet")}</span>${g.dietary ? `<br><span class="dietary">Dietary restrictions: ${esc(g.dietary)}</span>` : ""}</li>`).join("\n");
   const action = canEdit
     ? `<p><a class="button" href="/api/rsvp/edit">Edit RSVP</a></p>`
     : closedNotice(closedOn, contactLines);
@@ -102,6 +102,7 @@ ${justSaved ? `<p class="notice" role="status">Thank you! Your party is register
 <ul class="answers">
 ${rows}
 </ul>
+${shuttle ? `<p class="shuttle">Group shuttle to the villa on ${SHUTTLE_DATE}: ${shuttleLabel(shuttle)}</p>` : ""}
 ${action}
 ${forgetForm}`;
 }

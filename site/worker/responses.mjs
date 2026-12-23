@@ -16,18 +16,18 @@ export const whenLabel = t => t ? `${ET.format(new Date(t * 1000))} ET` : "";
 export async function loadOverview(db) {
   const mail = await lastConfirmations(db);
   const [{ results: ps }, { results: gs }] = await Promise.all([
-    db.prepare("SELECT id, email, registered_at, updated_at, reopened_until, note FROM parties ORDER BY registered_at = 0, registered_at, position, created_at, id").all(),
-    db.prepare("SELECT id, party_id, name, dietary, steak_temp, attending, shuttle FROM guests ORDER BY position, id").all(),
+    db.prepare("SELECT id, email, registered_at, updated_at, reopened_until, note, shuttle FROM parties ORDER BY registered_at = 0, registered_at, position, created_at, id").all(),
+    db.prepare("SELECT id, party_id, name, dietary, steak_temp, attending FROM guests ORDER BY position, id").all(),
   ]);
   const byParty = new Map();
-  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: g.dietary, steak: g.steak_temp, attending: g.attending ? "yes" : "no", shuttle: g.shuttle });
-  const parties = ps.map(p => ({ id: p.id, email: p.email, note: p.note, registered: p.registered_at > 0, registeredAt: p.registered_at, updatedAt: p.updated_at, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [], mail: mail.get(p.id) ?? null }));
+  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: g.dietary, steak: g.steak_temp, attending: g.attending ? "yes" : "no" });
+  const parties = ps.map(p => ({ id: p.id, email: p.email, shuttle: p.shuttle, note: p.note, registered: p.registered_at > 0, registeredAt: p.registered_at, updatedAt: p.updated_at, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [], mail: mail.get(p.id) ?? null }));
   const signed = parties.filter(p => p.registered);
   const guests = signed.flatMap(p => p.guests);
   return { parties, totals: {
     parties: signed.length, guests: guests.length, notSignedUp: parties.length - signed.length,
     attending: guests.filter(g => g.attending === "yes").length, notAttending: guests.filter(g => g.attending === "no").length,
-    shuttleYes: guests.filter(g => g.attending === "yes" && g.shuttle === "yes").length,
+    shuttleYes: signed.filter(p => p.shuttle === "yes").flatMap(p => p.guests).filter(g => g.attending === "yes").length,
     steak: STEAK_OPTIONS.map(([k, label]) => ({ key: k, label, count: guests.filter(g => g.attending === "yes" && g.steak === k).length })),
     withDietary: guests.filter(g => g.dietary).length } };
 }
@@ -36,7 +36,7 @@ export async function loadOverview(db) {
 export function partiesCsv(parties) {
   const head = csvLine(["Party", "Guest", "Attending", "Group shuttle July 12", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"]);
   const iso = t => t ? new Date(t * 1000).toISOString() : "";
-  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name, g.attending === "no" ? "No" : "Yes", g.attending === "no" ? "" : shuttleLabel(g.shuttle), steakLabel(g.steak), g.dietary, p.email,
+  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name, g.attending === "no" ? "No" : "Yes", p.guests.some(x => x.attending === "yes") ? shuttleLabel(p.shuttle) : "", steakLabel(g.steak), g.dietary, p.email,
     iso(p.registeredAt), iso(p.updatedAt), iso(p.reopenedUntil)])));
   return [head, ...rows].join("\r\n") + "\r\n";
 }
