@@ -183,6 +183,8 @@ test("WS-PG-3: each day and its events sit inside a thin gold frame, with space 
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(view.schedule(SAMPLE), /<section class="day"><h2 class="day-title">/);
   assert.match(css, /\.day \{[^}]*border: 1px solid var\(--gold\)[^}]*margin: 32px 0/);
+  assert.match(css, /--gold-tint: #FBF6E9/);
+  assert.match(css, /\.day \{[^}]*background: var\(--gold-tint\)/);
 });
 
 test("WS-PG-13: each event gets an inline black-and-white icon: the chosen one, none, or a guess from its name", () => {
