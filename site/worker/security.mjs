@@ -78,3 +78,10 @@ export async function partyFromCookie(request, salt, now) {
     return ok ? new TextDecoder().decode(unb64(id)) : null;
   } catch { return null; }
 }
+
+// Responses every route builds the same way, with the security headers (WS-SC-2): a JSON body and a 303 redirect.
+export const jsonResponse = (body, status = 200, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", ...extra } });
+export const redirectTo = (to, extra = {}) => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to, ...extra } });
+
+// Escapes text so it shows literally in HTML, including inside attributes.
+export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");

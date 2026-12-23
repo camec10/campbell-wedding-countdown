@@ -1,15 +1,15 @@
 // The admin Photos screen (WS-AD-6, WS-PH-3, WS-PH-8, WS-PH-10). Called by admin.mjs after the Access sign-in has been checked,
 // so nothing here runs for anyone who is not signed in. Plain pages and forms; no script is needed.
 import { layout } from "./layout.mjs";
-import { SECURITY_HEADERS, fromSite, bodyKind, readBody } from "./security.mjs";
+import { SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody } from "./security.mjs";
 import { addPhoto, replacePhoto, updatePhoto, movePhoto, deletePhoto, listAll, usage, servePhoto, MAX_PHOTO_BYTES } from "./photos.mjs";
 import { knownSlots } from "./photo-slots.mjs";
 import { photosPage, PHOTO_NOTICES } from "./photos-views.mjs";
 
 const html = (body, status = 200) => new Response(layout({ title: "Photos", body, current: null, scripts: ["/api/admin/admin.js"] }),
   { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8" } });
-const redirect = to => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to } });
-const fail = (status, error) => new Response(JSON.stringify({ error }), { status, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8" } });
+const redirect = redirectTo;
+const fail = (status, error) => jsonResponse({ error }, status);
 
 // The Photos screen; `error` shows a plain message above the page.
 async function screen(env, { notice = "", error = "", status = 200 } = {}) {

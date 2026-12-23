@@ -1,7 +1,7 @@
 // The admin service under /api/admin (WS-AD-1 to WS-AD-5, WS-SC-1, WS-SC-3, WS-SC-4). Every request is checked for a valid
 // Cloudflare Access token first; nothing is read or changed without one.
 import { layout } from "./layout.mjs";
-import { SECURITY_HEADERS, fromSite, bodyKind, readBody } from "./security.mjs";
+import { SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody } from "./security.mjs";
 import { verifyAccess, accessConfigured } from "./access.mjs";
 import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveSettings } from "./responses.mjs";
 import * as views from "./admin-views.mjs";
@@ -26,9 +26,9 @@ const page = (body, status = 200, title = "Admin") => new Response(
 // A plain-text or file response with the security headers.
 const file = (text, type, extra = {}) => new Response(text, { status: 200, headers: { ...SECURITY_HEADERS, "content-type": type, ...extra } });
 // A JSON error with the security headers.
-const fail = (status, error, extra = {}) => new Response(JSON.stringify({ error }), { status, headers: { ...SECURITY_HEADERS, "content-type": "application/json; charset=utf-8", ...extra } });
+const fail = (status, error, extra = {}) => jsonResponse({ error }, status, extra);
 // A 303 redirect with the security headers.
-const redirect = to => new Response(null, { status: 303, headers: { ...SECURITY_HEADERS, location: to } });
+const redirect = redirectTo;
 
 // The Parties screen for the current moment.
 async function partiesScreen(env, { notice = "", error = "", status = 200 } = {}) {
