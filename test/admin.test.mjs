@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../site/worker/index.mjs";
 import { deadlineEnd } from "../site/worker/deadline.mjs";
-import { cleanContact, partiesCsv, loadOverview, csvCell } from "../site/worker/responses.mjs";
+import { cleanContact, partiesRows, loadOverview } from "../site/worker/responses.mjs";
 import { makeDb, makeAccess, seedParty } from "./helpers.mjs";
 
 const ORIGIN = "https://wedding.test";
@@ -29,7 +29,7 @@ async function setup(at = NOW) {
 
 test("WS-AD-1/WS-SC-1: every admin request needs a valid Access token, even one sent straight to the Worker", async () => {
   const s = await setup();
-  for (const path of ["/api/admin", "/api/admin/parties", "/api/admin/parties.csv", "/api/admin/settings", "/api/admin/admin.js"]) {
+  for (const path of ["/api/admin", "/api/admin/parties", "/api/admin/parties.xlsx", "/api/admin/settings", "/api/admin/admin.js"]) {
     assert.equal((await s.call(path, { jwt: null })).status, 401, path);
   }
   for (const path of ["/api/admin/parties/delete", "/api/admin/parties/reopen", "/api/admin/settings"]) {
@@ -138,20 +138,24 @@ test("WS-AD-2: tapping a party filters the Guests table (script), and the page i
   assert.match(js, /Showing /);
 });
 
-test("WS-AD-3/WS-SC-3: CSV download has a row per guest and guards formulas", async () => {
+test("WS-AD-3/WS-SC-3: Excel download has a row per guest and keeps every guest text as text", async () => {
   const s = await setup();
-  const res = await s.call("/api/admin/parties.csv");
+  const res = await s.call("/api/admin/parties.xlsx");
   assert.equal(res.status, 200);
-  assert.match(res.headers.get("content-type"), /text\/csv/);
-  assert.match(res.headers.get("content-disposition"), /attachment/);
-  const lines = (await res.text()).trim().split("\r\n");
-  assert.equal(lines[0], "Party,Guest,Attending,Group shuttle July 12,Steak temperature,Dietary restrictions,Party email,Signed up (UTC),Last change (UTC),Reopened until (UTC)");
-  assert.equal(lines.length, 4, "header and three guests; the earlier guest-list row is left out");
-  assert.match(lines[1], /^1,Ana Test,Yes,,Rare,"'=HYPERLINK\(""x""\) no nuts",ana@example\.com,/);
-  assert.equal(csvCell("@x"), "'@x");
-  assert.equal(csvCell("-1"), "'-1");
-  assert.equal(csvCell('a,"b"'), '"a,""b"""');
-  assert.equal(partiesCsv([]).trim().split("\r\n").length, 1);
+  assert.match(res.headers.get("content-type"), /spreadsheetml\.sheet/);
+  assert.match(res.headers.get("content-disposition"), /attachment; filename="parties\.xlsx"/);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  assert.deepEqual([...bytes.slice(0, 4)], [0x50, 0x4B, 3, 4], "a zip file");
+  const xml = new TextDecoder().decode(bytes);
+  assert.match(xml, /xl\/worksheets\/sheet1\.xml/);
+  assert.doesNotMatch(xml, /<f>/, "no formula cells");
+  assert.match(xml, /<t xml:space="preserve">=HYPERLINK\(&quot;x&quot;\) no nuts<\/t>/, "a guest note starting with = is a text cell");
+  const rows = partiesRows((await loadOverview(s.db)).parties);
+  assert.deepEqual(rows[0], ["Party", "Guest", "Attending", "Group shuttle July 12", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"]);
+  assert.equal(rows.length, 4, "header and three guests; the earlier guest-list row is left out");
+  assert.deepEqual(rows[1].slice(0, 7), [1, "Ana Test", "Yes", "", "Rare", "=HYPERLINK(\"x\") no nuts", "ana@example.com"]);
+  assert.equal(partiesRows([]).length, 1);
+  assert.equal((await s.call("/api/admin/parties.csv")).status, 404, "the CSV download is gone");
 });
 
 test("WS-AD-3/WS-RS-5: reopen one party for some days and close it again; only that party", async () => {

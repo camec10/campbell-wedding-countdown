@@ -144,7 +144,8 @@ export function coupleEmail({ guests, changes, isNew, adminUrl, attending = "yes
   const names = guests.map(g => emailName(g.name));
   const answer = attending === "no" ? "declined" : "accepted";
   const who = nameList(names);
-  const text = [`${who} ${answer}.`, isNew ? `A party of ${names.length} signed up:` : "A party changed its answers:", ...names.map(n => `• ${n}`),
+  const lead = isNew ? ["A Party has responded. Please see the guests below:", ...names.map(n => `• ${n}: ${answer}`)] : [`${who} ${answer}.`, "A party changed its answers:", ...names.map(n => `• ${n}`)];
+  const text = [...lead,
     ...(isNew ? [] : ["", "What changed:", ...changes.map(c => `• ${c}`)]), "", `See every response: ${adminUrl}`].join("\n");
   const html = `<!doctype html><html lang="en"><body style="font-family:Georgia,serif;font-size:16px;line-height:1.6;color:#3E3E3E;max-width:560px;margin:0 auto;padding:24px 20px;overflow-wrap:anywhere">${text.split("\n\n").map(b => `<p>${esc(b).replace(/\n/g, "<br>")}</p>`).join("")}</body></html>`.replace(esc(adminUrl), `<a href="${esc(adminUrl)}">open the Parties page</a>`);
   const subject = oneLine(`${isNew ? "RSVP" : "RSVP changed"}: ${who} ${answer}`, 150);

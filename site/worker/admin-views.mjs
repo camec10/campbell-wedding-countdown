@@ -69,7 +69,7 @@ ${t.steak.map(s => `<div><dt>${esc(s.key === "none" ? s.label : "Steak: " + s.la
 <div><dt>With dietary notes</dt><dd>${t.withDietary}</dd></div>
 </dl>
 ${t.notSignedUp ? `<p class="hint small-note">${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.</p>` : ""}
-<div class="section-head"><h2 class="admin-subtitle">Parties</h2><a class="manage-button" href="/api/admin/parties.csv">Download CSV</a></div>
+<div class="section-head"><h2 class="admin-subtitle">Parties</h2><a class="manage-button" href="/api/admin/parties.xlsx">Download to Excel</a></div>
 <table class="admin-table parties-table"><thead><tr><th>Party</th><th>Guests</th><th>Attending</th><th>Shuttle</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
 ${rows || '<tr><td colspan="7">Nobody has signed up yet.</td></tr>'}
 </tbody></table>
