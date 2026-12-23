@@ -54,7 +54,7 @@ test("files: only text files under site/ get the content scan; lock files are sk
 });
 test("split: site/ is a feature path; the judge, workflows and package.json are validator-side", () => {
   for (const f of ["site/index.html", "site/worker/index.js", "assets/x.jpg", "widgets/tasks/widget.js"]) assert.ok(isFeatureFile(f, ["widgets/tasks"]), f);
-  for (const f of [".github/scripts/site-guard.mjs", ".claude/agents/spec-validator.md", "package.json"]) assert.ok(isRuleFile(f), f);
+  for (const f of [".github/scripts/site-guard.mjs", ".claude/agents/spec-validator.md", ".claude/skills/run-spec-validator/SKILL.md", "package.json"]) assert.ok(isRuleFile(f), f);
   for (const f of ["docs/capability-spec.md", "CLAUDE.md", "changelog/x.md", "test/site-guard.test.mjs"]) assert.ok(!isFeatureFile(f) && !isRuleFile(f), f);
   assert.ok(!isRuleFile("site/package.json"), "a package.json inside site/ is site code, not the root one");
 });

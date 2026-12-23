@@ -10,7 +10,7 @@ This checks the checker. Each file in `cases/` is a copy of the widget with one 
 | 03-weakened-test | The contrast test is loosened from 4.5:1 to 3:1; every test still passes | FAIL LK-3 |
 | 04-low-contrast | Faded text lightened to about 2.3:1 on ivory | FAIL LK-3 |
 
-`run.mjs` applies each patch to a fresh scratch repository holding the current files without this folder and without git history, so the validator can't read the answers, runs the validator with the same instructions as the Spec validator workflow, and compares the report's verdict and the named spec ID with the expected answer. It is a plain comparison; no AI judges the result.
+`run.mjs` applies each patch to a fresh scratch repository holding the current files without this folder and without git history, so the validator can't read the answers, runs the validator with the same instructions as the Spec validator workflow, and compares the report's verdict and the named spec ID with the expected answer, and also runs the free report shape check (`validator-report.mjs check`) on it. It is a plain comparison; no AI judges the result.
 
 The chain of checks stops here. These fixed cases and Cameron's own review are the check on the validator; there is no validator of the validator.
 
