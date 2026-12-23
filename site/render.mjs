@@ -25,11 +25,14 @@ ${marker("home-crest")}
 ${paragraphs(story.paragraphs)}</section>` : ""}`;
 }
 
-// WS-PG-3: the one gold line under each day heading, drawn from Jenna's design: a thin straight line with a fleur-de-lis pointing outward at each end,
-// joined by a small collar of two rounded bands. Inline SVG, decorative; the gold gradient is defined once, in the first one.
+// WS-PG-3: the one gold line under each day heading, drawn from Jenna's design: a thin straight line whose two ends copy the top of the J in the crest turned on its side
+// (a small pointed bud between two slim leaves that curl outward and down to a round tip, on a neck that flares into the line), the bud pointing outward.
+// Inline SVG, decorative; the gold gradient is defined once, in the first one. The ornament is drawn upright in a 0-200 box (bud tip at the top, neck at the bottom) and turned to lie along the line.
 const DAY_RULE_OPEN = `<svg class="day-rule" viewBox="0 0 330 32" width="330" height="32" aria-hidden="true" focusable="false">`;
-const DAY_RULE_DEFS = `<defs><linearGradient id="day-gold" gradientUnits="userSpaceOnUse" x1="0" y1="95" x2="0" y2="720"><stop offset="0" stop-color="#D9BF63"/><stop offset=".5" stop-color="#BD963A"/><stop offset="1" stop-color="#D9BF63"/></linearGradient></defs>`;
-const DAY_RULE_BODY = `<rect x="32.8" y="15.3" width="264.4" height="1.4" fill="#C9A646"/><g transform="translate(-3.32 -1.86) scale(0.0441)"><g fill="url(#day-gold)"><path d="M98 405C165 378 235 312 310 312C400 312 530 372 650 388L650 422C530 438 400 498 310 498C235 498 165 432 98 405Z"/><path d="M650 368C570 362 497 332 447 287C405 249 380 212 380 168C380 120 425 92 485 92C545 92 580 130 580 182C580 205 568 224 550 225C546 225 541 222 541 217C541 190 528 157 500 157C478 157 469 183 471 213C478 272 540 335 650 343Z"/><path d="M650 368C570 362 497 332 447 287C405 249 380 212 380 168C380 120 425 92 485 92C545 92 580 130 580 182C580 205 568 224 550 225C546 225 541 222 541 217C541 190 528 157 500 157C478 157 469 183 471 213C478 272 540 335 650 343Z" transform="translate(0 810) scale(1 -1)"/><rect x="672" y="300" width="72" height="212" rx="36"/><rect x="765" y="342" width="55" height="128" rx="27"/></g></g><g transform="translate(330 0) scale(-1 1)"><g transform="translate(-3.32 -1.86) scale(0.0441)"><g fill="url(#day-gold)"><path d="M98 405C165 378 235 312 310 312C400 312 530 372 650 388L650 422C530 438 400 498 310 498C235 498 165 432 98 405Z"/><path d="M650 368C570 362 497 332 447 287C405 249 380 212 380 168C380 120 425 92 485 92C545 92 580 130 580 182C580 205 568 224 550 225C546 225 541 222 541 217C541 190 528 157 500 157C478 157 469 183 471 213C478 272 540 335 650 343Z"/><path d="M650 368C570 362 497 332 447 287C405 249 380 212 380 168C380 120 425 92 485 92C545 92 580 130 580 182C580 205 568 224 550 225C546 225 541 222 541 217C541 190 528 157 500 157C478 157 469 183 471 213C478 272 540 335 650 343Z" transform="translate(0 810) scale(1 -1)"/><rect x="672" y="300" width="72" height="212" rx="36"/><rect x="765" y="342" width="55" height="128" rx="27"/></g></g></g></svg>`;
+const DAY_RULE_DEFS = `<defs><linearGradient id="day-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D9BF63"/><stop offset=".55" stop-color="#BD963A"/><stop offset="1" stop-color="#D9BF63"/></linearGradient></defs>`;
+const DAY_RULE_HALF = "M0 0C10.1 14 31.1 34 31.1 60C50.4 56 84 50 105 70C120.1 78 119.3 108 100.8 110C87.4 111 82.3 96 90.7 90C75.6 88 55.4 90 43.7 114C33.6 136 25.2 184 9.2 228L0 228Z";
+const DAY_RULE_END = `<g transform="translate(1.5 16) rotate(-90) scale(0.065)" fill="url(#day-gold)"><path d="${DAY_RULE_HALF}"/><path d="${DAY_RULE_HALF}" transform="scale(-1 1)"/></g>`;
+const DAY_RULE_BODY = `<rect x="15" y="15.3" width="300" height="1.4" fill="#C9A646"/>${DAY_RULE_END}<g transform="translate(330 0) scale(-1 1)">${DAY_RULE_END}</g></svg>`;
 const DAY_RULE_FIRST = DAY_RULE_OPEN + DAY_RULE_DEFS + DAY_RULE_BODY;
 const DAY_RULE = DAY_RULE_OPEN + DAY_RULE_BODY;
 
@@ -67,7 +70,7 @@ ${c.WEDDING_PARTY.map(p => `<li>${marker(`party:${p.id || slug(p.name)}`)}<span 
 export function vendors(c) {
   if (!c.VENDORS.length) return `<h1 class="page-title">Vendors</h1>\n<p class="coming">The people behind our celebration will be listed here soon.</p>`;
   return `<h1 class="page-title">Vendors</h1>
-<p class="intro">The people who are making our celebration what it is.</p>
+<p class="intro">The talented people bringing every detail of our celebration to life.</p>
 <ul class="vendor-list">
 ${c.VENDORS.map(v => `<li class="vendor">${marker(`vendor:${v.id || slug(v.name)}`)}
 <p class="vendor-type">${esc(v.type)}</p>
