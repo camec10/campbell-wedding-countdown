@@ -7,7 +7,7 @@ import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveS
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
-import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, isBlankRow, SECTIONS } from "./details.mjs";
+import { loadDetails, saveSection, cleanSection, rowsFromForm, importDetails, isBlankRow, findRow, SECTIONS } from "./details.mjs";
 import { detailsPage, promptPage, previewPage } from "./details-views.mjs";
 import { buildPrompt, parsePayload, diffSections, SECTION_TITLES } from "./mass-update.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
@@ -76,7 +76,10 @@ export async function handleAdmin(request, env, now, deps = {}) {
     if (path === "/api/admin/parties.csv") return file(partiesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="parties.csv"' });
     if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/details/prompt") return page(promptPage({ prompt: buildPrompt(await loadDetails(env.DB), SECTIONS) }), 200, "Mass update prompt");
-    if (path === "/api/admin/details") return detailsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/details") {
+      const item = /^\d{1,3}$/.test(url.searchParams.get("item") ?? "") ? Number(url.searchParams.get("item")) : null;
+      return detailsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "", section: url.searchParams.get("section"), open: item });
+    }
     if (path === "/api/admin/passcode") return passcodeScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/emails") return emailsScreen(env, url.origin, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin") return redirect("/api/admin/parties");
@@ -127,12 +130,12 @@ export async function handleAdmin(request, env, now, deps = {}) {
   if (path === "/api/admin/details/import/preview") {
     const text = String(body.json ?? "");
     const saved = await loadDetails(env.DB), parsed = parsePayload(text, SECTIONS, saved);
-    if (parsed.error) return detailsScreen(env, { error: parsed.error, importText: text, status: 400 });
+    if (parsed.error) return detailsScreen(env, { error: parsed.error, importText: text, section: "mass", status: 400 });
     return page(previewPage({ diffs: diffSections(saved, parsed.sections), json: JSON.stringify(parsed.sections), titles: SECTION_TITLES }), 200, "Check the changes");
   }
   if (path === "/api/admin/details/import") {
     const res = await importDetails(env.DB, String(body.json ?? ""));
-    return res.error ? detailsScreen(env, { error: res.error, importText: String(body.json ?? ""), status: 400 }) : redirect("/api/admin/details?done=imported_details");
+    return res.error ? detailsScreen(env, { error: res.error, importText: String(body.json ?? ""), section: "mass", status: 400 }) : redirect("/api/admin/details?done=imported_details");
   }
   const section = /^\/api\/admin\/details\/([a-z]+)$/.exec(path)?.[1];
   if (section && SECTIONS.includes(section)) {
@@ -140,11 +143,13 @@ export async function handleAdmin(request, env, now, deps = {}) {
     const typedRows = rows.filter(r => !isBlankRow(section, r));
     const extra = /^\d{1,2}$/.test(String(body.extra ?? "")) ? Number(body.extra) : 0;
     // "Add row" saves nothing: it shows the typed rows again with one more blank row.
-    if (body.add) return detailsScreen(env, { typed: { section, rows: typedRows, extra: extra + 1 } });
+    if (body.add) return detailsScreen(env, { section, typed: { section, rows: typedRows, extra: extra + 1 } });
     const res = cleanSection(section, rows);
-    if (res.error) return detailsScreen(env, { error: res.error, typed: { section, rows: typedRows, extra }, status: 400 });
+    if (res.error) return detailsScreen(env, { error: res.error, section, typed: { section, rows: typedRows, extra }, status: 400 });
     await saveSection(env.DB, section, res.list);
-    return redirect("/api/admin/details?done=details");
+    // Back to the same section, with the item she saved from open and in view.
+    const at = /^\d{1,3}$/.test(String(body.focus ?? "")) ? findRow(section, body, Number(body.focus), res.list) : -1;
+    return redirect(`/api/admin/details?section=${section}&done=details${at >= 0 ? `&item=${at}#item-${section}-${at}` : `#d-${section}`}`);
   }
   if (path === "/api/admin/passcode") {
     const res = await savePasscode(env.DB, body.passcode, now);

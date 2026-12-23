@@ -8,11 +8,21 @@ export const PHOTO_NOTICES = { added: "Photo uploaded. Location and camera detai
 const mb = n => (n / (1024 * 1024)).toFixed(1);
 
 // The Photos screen: usage, then one section per slot with its photos and an upload form.
-export function photosPage({ slots, photos, usage, notice = "", error = "" }) {
+// Places are grouped under the page they appear on, in the order of the site's menu.
+export const groupOf = id => id === "home" || id === "crest" || id === "monogram" ? "Welcome" : id === "map" ? "Things To Do" : id.startsWith("accommodation:") ? "Guest Accommodation" : id.startsWith("vendor:") ? "Vendors" : id.startsWith("attire:") ? "Wedding Attire" : id.startsWith("party:") ? "Wedding Party" : "Other";
+export const GROUPS = ["Welcome", "Guest Accommodation", "Vendors", "Wedding Attire", "Wedding Party", "Things To Do", "Other"];
+export const groupSlug = g => g.toLowerCase().replace(/[^a-z]+/g, "-");
+export const slotAnchor = id => `slot-${id.replace(/[^a-z0-9]+/gi, "-")}`;
+// The Site details section that holds the words for each page's photos, for the link across.
+const TEXT_LINK = { "Welcome": ["story", "Love Story text"], "Guest Accommodation": ["accommodation", "Villa text"], "Vendors": ["vendors", "Vendor text"], "Wedding Attire": ["attire", "Wedding Attire text"], "Wedding Party": ["party", "Wedding Party text"], "Things To Do": ["things", "Things To Do text"] };
+
+// The Photos screen: a gallery of pages; one page opens to its places (each folded to one line), each with its photos and an upload form.
+// `page` is a group's slug and `open` the place to show open (with the notice inside it).
+export function photosPage({ slots, photos, usage, notice = "", error = "", page = null, open = null }) {
   const by = new Map(slots.map(s => [s.id, []]));
   for (const p of photos) (by.get(p.slot) ?? by.set(p.slot, []).get(p.slot)).push(p);
   const label = id => slots.find(s => s.id === id)?.label ?? `${id} (no longer on a page)`;
-  const section = id => {
+  const section = (id, solo) => {
     const list = by.get(id) ?? [], slot = slots.find(s => s.id === id), full = slot && list.length >= slot.limit;
     const items = list.map((p, i) => `<li class="photo-item">
 <img src="/api/admin/photos/file/${esc(p.name)}" alt="${esc(p.alt)}" width="160" loading="lazy">
@@ -38,15 +48,34 @@ ${p.width && p.width < minWidth(p.slot) ? `<p class="form-error" role="alert">Th
 <p><label>Alt text (what the photo shows, for screen readers)<br><input type="text" name="alt" maxlength="300" required></label></p>
 <p><button class="button" type="submit">Upload</button></p></form>`;
     const warn = id === "crest" ? '<p class="hint"><strong>Anyone who opens the website can see this crest, even without the passcode</strong>, because the sign-in page shows it. Every other photo stays behind the passcode.</p>' : "";
-    return `<section class="photo-slot-admin"><h3 class="photo-slot-title">${esc(label(id))}</h3><div class="photo-slot-body">${warn}<ul class="photo-list">${items}</ul>${add}</div></section>`;
+    const mine = id === open && notice ? `<p class="notice" role="status">${esc(notice)}</p>` : "";
+    const count = list.length ? `${list.length} photo${list.length === 1 ? "" : "s"}` : "No photo yet";
+    return `<details class="photo-slot-admin" id="${slotAnchor(id)}"${solo || id === open ? " open" : ""}><summary class="photo-slot-title"><span class="item-line">${esc(label(id))}</span><span class="item-count${list.length ? "" : " missing"}">${count}</span></summary><div class="photo-slot-body">${mine}${warn}<ul class="photo-list">${items}</ul>${add}</div></details>`;
   };
-  // Places are grouped under the page they appear on, in the order of the site's menu.
-  const groupOf = id => id === "home" || id === "crest" || id === "monogram" ? "Welcome" : id === "map" ? "Things To Do" : id.startsWith("accommodation:") ? "Guest Accommodation" : id.startsWith("vendor:") ? "Vendors" : id.startsWith("attire:") ? "Wedding Attire" : id.startsWith("party:") ? "Wedding Party" : "Other";
-  const order = ["Welcome", "Guest Accommodation", "Vendors", "Wedding Attire", "Wedding Party", "Things To Do", "Other"];
   const ids = [...slots.map(s => s.id), ...[...by.keys()].filter(k => !slots.some(s => s.id === k))];
-  return `<h1 class="page-title">Photos</h1>
+  const groups = GROUPS.map(g => ({ g, slug: groupSlug(g), mine: ids.filter(id => groupOf(id) === g) })).filter(x => x.mine.length);
+  const shown = groups.find(x => x.slug === page);
+  const inSlot = shown && open && notice && shown.mine.includes(open);
+  const head = `<h1 class="page-title">Photos</h1>
 ${bar("photos")}
-${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
-<p class="hint">${usage.photos} photo${usage.photos === 1 ? "" : "s"}, ${mb(usage.bytes)} MB of the free 10,000 MB.${usage.warn ? " <strong>Getting full: free some space before adding more.</strong>" : ""} Photos are stored exactly as uploaded, with location and camera details removed and nothing resized or compressed.</p>
-${order.map(g => { const mine = ids.filter(id => groupOf(id) === g); return mine.length ? `<section class="photo-page" aria-labelledby="pp-${esc(g.toLowerCase().replace(/[^a-z]+/g, "-"))}"><h2 class="photo-page-title" id="pp-${esc(g.toLowerCase().replace(/[^a-z]+/g, "-"))}">${esc(g)} page</h2>\n${mine.map(section).join("\n")}</section>` : ""; }).join("\n")}`;
+${notice && !inSlot ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}`;
+  if (shown) {
+    const text = TEXT_LINK[shown.g];
+    return `${head}
+<p class="crumbs"><a href="/api/admin/photos">← All photo pages</a></p>
+<section class="photo-page" aria-labelledby="pp-${shown.slug}"><h2 class="photo-page-title" id="pp-${shown.slug}">${esc(shown.g)} page</h2>
+${text ? `<p class="crumbs"><a href="/api/admin/details?section=${text[0]}">${text[1]} →</a></p>\n` : ""}${shown.mine.map(id => section(id, shown.mine.length === 1)).join("\n")}
+</section>
+<p class="crumbs"><a href="/api/admin/photos">← All photo pages</a></p>`;
+  }
+  const cards = groups.map(({ g, slug, mine }) => {
+    const filled = mine.filter(id => (by.get(id) ?? []).length), first = mine.map(id => (by.get(id) ?? [])[0]).find(Boolean);
+    const missing = mine.length - filled.length;
+    return `<li><a class="card" href="/api/admin/photos?page=${slug}"><span class="card-thumb">${first ? `<img src="/api/admin/photos/file/${esc(first.name)}" alt="" loading="lazy">` : ""}</span><span class="card-title">${esc(g)}</span><span class="card-meta">${filled.length} of ${mine.length} place${mine.length === 1 ? "" : "s"} filled</span>${missing ? `<span class="card-meta missing">${missing} still missing</span>` : ""}</a></li>`;
+  }).join("\n");
+  return `${head}
+<p class="hint">${usage.photos} photo${usage.photos === 1 ? "" : "s"}, ${mb(usage.bytes)} MB of the free 10,000 MB.${usage.warn ? " <strong>Getting full: free some space before adding more.</strong>" : ""} Photos are stored exactly as uploaded, with location and camera details removed and nothing resized or compressed. Pick a page to add or change its photos.</p>
+<ul class="cards">
+${cards}
+</ul>`;
 }

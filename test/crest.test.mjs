@@ -118,7 +118,9 @@ test("WS-PH-11: the admin offers a crest place and a monogram place (one photo e
 test("WS-PH-11: the admin Photos screen warns that the crest is visible to anyone", async () => {
   const { photosPage } = await import("../site/worker/photos-views.mjs");
   const s = await setup();
-  const html = photosPage({ slots: await knownSlots(s.db), photos: [], usage: { photos: 0, bytes: 0, warn: false } });
+  const slots = await knownSlots(s.db);
+  const { GROUPS, groupSlug } = await import("../site/worker/photos-views.mjs");
+  const html = GROUPS.map(g => photosPage({ slots, photos: [], usage: { photos: 0, bytes: 0, warn: false }, page: groupSlug(g) })).join("\n");
   assert.equal((html.match(/even without the passcode/g) || []).length, 1, "once, on the crest only");
   assert.ok(html.indexOf("even without the passcode") > html.indexOf("Wedding crest"));
   assert.ok(html.indexOf("even without the passcode") < html.indexOf("Things To Do page"), "inside the Sign-in page group");
