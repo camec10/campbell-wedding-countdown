@@ -19,7 +19,7 @@ ${bar("sign-out")}
 <p><a class="button small" href="/cdn-cgi/access/logout">Sign out of the admin</a></p>
 <h2>Guest passcode on this device</h2>
 <p class="hint">This is separate. It only signs this browser out of the guest website, so you can see the passcode page again. You stay signed in to the admin.</p>
-<form method="post" action="/api/sign-out" class="admin-form"><p><button class="button small" type="submit">Sign out of the guest website</button></p></form>`;
+<form method="post" action="/api/sign-out"><p><button class="button small" type="submit">Sign out of the guest website</button></p></form>`;
 
 // A bare message page (not signed in, not set up, not found).
 export const messagePage = (title, text) => `<h1 class="page-title">${esc(title)}</h1><p>${esc(text)}</p>`;
