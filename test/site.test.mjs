@@ -163,3 +163,14 @@ test("WS-LK-2: the Villa name and address, attire event titles (bold) and RSVP s
   assert.match(r, /class="section-title attire-title"/);
   assert.match(readFileSync(new URL("../site/worker/rsvp-views.mjs", import.meta.url), "utf8"), /id="register-title" class="step-title"[\s\S]*id="find-title" class="step-title"/);
 });
+
+test("WS-LK-3: the Home title is one line, the Love Story size, and clear of the menu button", () => {
+  const css = read("style.css");
+  const rule = sel => css.match(new RegExp("^\\s*" + sel.replace(/[.]/g, "\\.") + " \\{([^}]*)\\}", "m"))?.[1] || "";
+  const size = /clamp\(2rem, 6vw, 2\.8rem\)/;
+  assert.match(rule(".site-title"), /white-space: nowrap/);
+  assert.match(rule(".site-title"), size);
+  assert.match(rule(".section-title, .day-title"), size, "the same size as the Love Story heading");
+  assert.match(css, /\.site-title \{ font-size: min\(clamp\(2rem, 6vw, 2\.8rem\), calc\(\(100vw - 116px\) \/ 8\.5\)\); \}/, "shrinks on a narrow phone to end before the menu button");
+  assert.match(rule(".hero"), /margin-top: -32px/, "the photos sit close under the title");
+});
