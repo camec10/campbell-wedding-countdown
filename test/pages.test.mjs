@@ -149,19 +149,21 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, regular-weight gold dates, no lines between events", () => {
+test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weight dates, both in the text color, no lines between events", () => {
   const h = view.schedule(SAMPLE);
   const days = (h.match(/<h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
   assert.equal((h.match(/<svg class="day-rule"[^>]*aria-hidden="true"/g) || []).length, days);
   assert.match(h, /<\/h2>\n<svg class="day-rule"/);
-  // Jenna's design: a line whose two mirrored ends copy the top of the J in the crest turned on its side (bud, two curled leaves, flaring neck); the gradient is defined once.
+  // Jenna's design: a line whose two mirrored ends copy the top of the J in the crest turned on its side (bud, two curled leaves, flaring neck); one flat color, no gradient.
   assert.equal((h.match(/<g transform="translate\(1\.5 16\) rotate\(-90\) scale\(0\.065\)"/g) || []).length, 2 * days);
   assert.equal((h.match(/<g transform="translate\(330 0\) scale\(-1 1\)"/g) || []).length, days);
-  assert.equal((h.match(/id="day-gold"/g) || []).length, 1);
+  assert.doesNotMatch(h, /<defs|Gradient|url\(#/);
+  assert.equal((h.match(/fill="currentColor"/g) || []).length, 3 * days);
   assert.doesNotMatch(h, /<image|href=/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.day-title \{[^}]*color: var\(--gold\)[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  assert.match(css, /\.day-title \{[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  assert.doesNotMatch(css, /\.day-title \{[^}]*color:/); // the date headings take the site's text color
   // WS-LK-1: guest page titles are gold and bold (a light stroke); admin titles stay dark gray.
   assert.match(css, /--gold: #B09043/);
   assert.match(css, /\.page-title \{[^}]*color: var\(--gold\)[^}]*-webkit-text-stroke: \.018em currentColor/);
@@ -198,7 +200,7 @@ test("WS-PG-4: Guest Accommodation shows the villa block with a View button", ()
   const h = view.accommodation(SAMPLE);
   assert.match(h, /<h2 class="section-title villa-title">Villa Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong cinzel-line">The Test Villa<\/p>/);
   assert.match(h, /<!--photos:accommodation:the-test-villa-->/);
-  assert.match(read("style.css"), /\.villa-title \{ color: var\(--gold\); \}/);
+  assert.doesNotMatch(read("style.css"), /\.villa-title/); // Villa Rental takes the text color, like the other section titles
   assert.match(fillPhotos(h, { "accommodation:the-test-villa": [{ src: "/api/photos/v.jpg", alt: "The villa", focus: { x: 50, y: 50 } }] }), /<img class="villa-photo fx-50 fy-50" src="\/api\/photos\/v\.jpg" alt="The villa" loading="lazy">/);
   assert.doesNotMatch(fillPhotos(h, {}), /<img|<!--photos/);
   const three = [1, 2, 3].map(n => ({ src: `/api/photos/v${n}.jpg`, alt: `Villa ${n}`, focus: { x: 50, y: 50 } }));
