@@ -149,37 +149,27 @@ test("WS-PG-3: Schedule groups events under day headings with no map link and an
   assert.doesNotMatch(h, /Add to calendar|\.ics/);
 });
 
-test("WS-PG-3, WS-LK-1: one curled-end line under each day heading, regular-weight dates, both in the text color, no lines between events", () => {
+test("WS-PG-3, WS-LK-1: nothing drawn under each day heading, regular-weight dates, both in the text color, no lines between events", () => {
   const h = view.schedule(SAMPLE);
   const days = (h.match(/<h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
-  assert.equal((h.match(/<svg class="day-rule"[^>]*aria-hidden="true"/g) || []).length, days);
-  assert.match(h, /<\/h2>\n<svg class="day-rule"/);
-  // Jenna's design: a line whose two mirrored ends copy the top of the J in the crest turned on its side (bud, two curled leaves, flaring neck); one flat color, no gradient.
-  assert.equal((h.match(/<g transform="translate\(1\.5 16\) rotate\(-90\) scale\(0\.065\)"/g) || []).length, 2 * days);
-  assert.equal((h.match(/<g transform="translate\(330 0\) scale\(-1 1\)"/g) || []).length, days);
-  assert.doesNotMatch(h, /<defs|Gradient|url\(#/);
-  assert.equal((h.match(/fill="currentColor"/g) || []).length, 3 * days);
-  assert.doesNotMatch(h, /<image|href=/);
+  assert.doesNotMatch(h, /day-dot|day-rule|<svg class="day|<image|href=/); // nothing under the date: no line, no dot (Cameron, Dec 23)
+  assert.match(h, /<\/h2>\n<article class="event">/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.day-title \{[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  assert.match(css, /\.day-title \{[^}]*font-weight: 400[^}]*margin-bottom: 32px/);
   assert.doesNotMatch(css, /\.day-title \{[^}]*color:/); // the date headings take the site's text color
   // WS-LK-1: guest page titles are gold and bold (a light stroke); admin titles stay dark gray.
   assert.match(css, /--gold: #B09043/);
   assert.match(css, /\.page-title \{[^}]*color: var\(--gold\)[^}]*-webkit-text-stroke: \.018em currentColor/);
   assert.match(css, /\.admin-page \.page-title \{[^}]*color: var\(--ink\)[^}]*-webkit-text-stroke: 0/);
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
-  // The line sits snug under the date, with more room below it than above (the first event's icon sits about 20 px under the line's box: 8 px of event padding plus the 12 px icon margin).
-  assert.match(css, /\.day-rule \{[^}]*margin: 0 auto;/);
-  // Nearly the full text width on a phone (330 px on a 390 px screen), never wider than 340 px.
-  assert.match(css, /\.day-rule \{[^}]*width: 100%; max-width: 340px/);
-  assert.match(h, /<svg class="day-rule" viewBox="0 0 330 32"/);
-  assert.match(h, /<rect x="15" y="15\.3" width="300" height="1\.4"/); // the thin line is 1.4 px, never under 1 px
-  assert.match(css, /\.day-rule \+ \.event \.event-icon \{ margin-top: 12px/);
+  // Nothing under the date; 32 px of room under the date, then the first event's icon about 20 px lower (8 px of event padding plus the 12 px icon margin).
+  assert.doesNotMatch(css, /\.day-dot|\.day-rule/);
+  assert.match(css, /\.day-title \+ \.event \.event-icon \{ margin-top: 12px/);
   assert.match(css, /\.event \{ padding: 8px 0 20px; \}/);
 });
 
-test("WS-PG-3: each day sits in a very light gold box, with space between days and the line drawn clear of the frame", () => {
+test("WS-PG-3: each day sits in a box whose very light gold fill stays inside the frame's lines, with space between days", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   const sch = view.schedule(SAMPLE), days = (sch.match(/<section class="day"><h2 class="day-title">/g) || []).length;
   assert.ok(days >= 1);
