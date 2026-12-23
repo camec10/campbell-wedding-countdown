@@ -361,6 +361,8 @@ details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; 
 .manage form { margin-top: 8px; }
 .admin-table td { vertical-align: middle; }
 @media (min-width: 761px) { .parties-table td[data-label="Party"], .parties-table td[data-label="Last change"] { white-space: nowrap; } }
+.manage-button.guests-toggle { display: none; font: inherit; font-size: .85rem; background: none; }
+.guest-row.is-filtered-out { display: none; }
 .filter-note { max-width: 1000px; margin: 0 auto 8px; background: var(--gold-tint); border-radius: 999px; padding: 6px 16px; text-align: center; font-size: .95rem; }
 .guests-table { max-width: 1000px; table-layout: fixed; }
 .guests-table th:nth-child(1) { width: 22%; }
@@ -385,7 +387,10 @@ details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; 
   .parties-table td[data-label]:not([data-label="Party"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
   .parties-table td[data-label="Actions"] { padding-top: 6px; }
   .guests-table tr { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; }
-  .guests-table tr[hidden] { display: none; }
+  .guests-table tr.guest-row.is-filtered-out { display: grid; }
+  .filter-note { display: none !important; }
+  .manage-button.guests-toggle { display: inline-block; }
+  .guest-list.is-folded { display: none; }
   .guests-table td { width: auto; }
   .guests-table td[data-label="Party"] { grid-row: 2; font-size: .85em; }
   .guests-table td[data-label="Steak"] { grid-row: 1; grid-column: 2; text-align: right; }

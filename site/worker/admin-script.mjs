@@ -12,9 +12,9 @@ export const ADMIN_JS = `// Admin helper. Everything works without this file; it
       r.classList.toggle("is-selected", on);
       var b = r.querySelector("button.party-pick"); if (b) b.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    Array.prototype.forEach.call(grow, function (r) { r.hidden = !!id && r.getAttribute("data-party") !== id; });
+    Array.prototype.forEach.call(grow, function (r) { r.classList.toggle("is-filtered-out", !!id && r.getAttribute("data-party") !== id); });
     if (note) {
-      note.hidden = !id;
+      note.hidden = !id; // shown on wide screens only (the style sheet); on a phone the party card opens instead
       if (id) { var n = document.querySelector('tr.party-row[data-party="' + id + '"] .party-pick'); noteText.textContent = "Showing " + (n ? n.textContent : "one party"); }
     }
   }
@@ -26,6 +26,16 @@ export const ADMIN_JS = `// Admin helper. Everything works without this file; it
     name.textContent = ""; name.appendChild(b);
     b.addEventListener("click", function () { pick(picked === id ? "" : id); });
   });
+  // Phones: the full Guests list starts folded behind a button (the style sheet only folds it on a phone, so a resize never leaves guests hidden).
+  var tog = document.getElementById("guests-toggle"), list = document.getElementById("guest-list");
+  if (tog && list) {
+    tog.hidden = false; list.classList.add("is-folded");
+    tog.addEventListener("click", function () {
+      var open = list.classList.toggle("is-folded") === false;
+      tog.setAttribute("aria-expanded", open ? "true" : "false");
+      tog.textContent = open ? "Hide guests" : "Show all guests";
+    });
+  }
   var clear = document.getElementById("guest-filter-clear");
   if (clear) clear.addEventListener("click", function () { pick(""); });
   document.addEventListener("click", function (e) {

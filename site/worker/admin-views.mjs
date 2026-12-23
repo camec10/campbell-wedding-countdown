@@ -73,11 +73,13 @@ ${t.notSignedUp ? `<p class="hint small-note">${t.notSignedUp} row${t.notSignedU
 <table class="admin-table parties-table"><thead><tr><th>Party</th><th>Guests</th><th>Attending</th><th>Shuttle</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
 ${rows || '<tr><td colspan="7">Nobody has signed up yet.</td></tr>'}
 </tbody></table>
-<h2 class="admin-subtitle" id="guests-title">Guests</h2>
+<div class="section-head"><h2 class="admin-subtitle" id="guests-title">Guests</h2><button type="button" class="manage-button guests-toggle" id="guests-toggle" aria-expanded="false" aria-controls="guest-list" hidden>Show all guests</button></div>
+<div class="guest-list" id="guest-list">
 <div class="filter-note" id="guest-filter" role="status" hidden><span id="guest-filter-text"></span> <button type="button" class="link-button" id="guest-filter-clear">Show all</button></div>
 <table class="admin-table guests-table"><thead><tr><th>Guest</th><th>Party</th><th>Steak</th><th>Dietary note</th></tr></thead><tbody>
 ${guestRows || '<tr><td colspan="4">No guests yet.</td></tr>'}
-</tbody></table>`;
+</tbody></table>
+</div>`;
 }
 
 // The Settings screen (WS-AD-4): the RSVP deadline and the contact lines shown when RSVPs are closed.
