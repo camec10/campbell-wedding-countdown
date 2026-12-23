@@ -75,22 +75,31 @@ export async function serveCrest(env, headers) {
 // home screen) made by the Cloudflare Images binding. The full monogram file never leaves the passcode: only the resized icon does, and where the binding is
 // missing or resizing fails the icon is the crest (which is public anyway), or a 404 with no crest.
 export async function serveCrestIcon(env, headers, solid = false) {
-  const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'monogram' ORDER BY position, created_at LIMIT 1").bind().all();
-  if (results.length && env.IMAGES) {
-    const mono = await servePhoto(env, results[0].name, headers);
-    if (mono.status === 200) {
-      try {
-        const out = await env.IMAGES.input(mono.body).transform({ width: 180, height: 180, fit: "pad", background: solid ? "#ffffff" : "#00000000" }).output({ format: "image/png" });
-        return new Response(out.response().body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
-      } catch { /* fall through to the crest */ }
+  // Cloudflare's `background` takes #RRGGBB, a colour name or rgb()/rgba(); an 8-digit hex is refused. The default is white, so a clear icon asks for rgba(0,0,0,0).
+  const CLEAR = "rgba(0,0,0,0)", WHITE = "#ffffff";
+  const resize = async (res, background) => {
+    try {
+      const out = await env.IMAGES.input(res.body).transform({ width: 180, height: 180, fit: "pad", background }).output({ format: "image/png" });
+      return new Response(out.response().body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
+    } catch (e) { console.error("crest-icon resize failed", background, String(e?.message ?? e).slice(0, 200)); return null; }
+  };
+  // The clear icon is tried first, then the white one, so a refused clear background never sends a full-size picture as the tab icon.
+  const backgrounds = solid ? [WHITE] : [CLEAR, WHITE];
+  if (env.IMAGES) {
+    const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'monogram' ORDER BY position, created_at LIMIT 1").bind().all();
+    for (const bg of backgrounds) {
+      if (!results.length) break;
+      const mono = await servePhoto(env, results[0].name, headers);
+      if (mono.status !== 200) break;
+      const out = await resize(mono, bg); if (out) return out;
+    }
+    for (const bg of backgrounds) {
+      const crest = await serveCrest(env, headers);
+      if (crest.status !== 200) break;
+      const out = await resize(crest, bg); if (out) return out;
     }
   }
-  const full = await serveCrest(env, headers);
-  if (full.status !== 200 || !env.IMAGES) return full;
-  try {
-    const out = await env.IMAGES.input(full.body).transform({ width: 180, height: 180, fit: "pad", background: solid ? "#ffffff" : "#00000000" }).output({ format: "image/png" });
-    return new Response(out.response().body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
-  } catch { return serveCrest(env, headers); }
+  return serveCrest(env, headers);
 }
 
 // GET /api/frame (WS-PG-3): the picture in the `frame` slot, the border of each Schedule day, read by the page's stylesheet. Unlike /api/crest it stays behind the
