@@ -178,10 +178,6 @@ fieldset.choice.needs-answer { border-left: 3px solid var(--error); padding-left
 .js .slides::-webkit-scrollbar { display: none; }
 .js .slide { display: block; flex: none; }
 .js .slides .slide-photo { height: var(--strip-h); width: auto; min-width: calc(var(--strip-h) * .6); max-width: calc(var(--strip-h) * 1.8); max-height: none; aspect-ratio: auto; }
-.carousel-controls { position: absolute; z-index: 2; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; align-items: center; gap: 10px; opacity: 0; transition: opacity .3s ease; }
-.carousel:hover .carousel-controls, .carousel:focus-within .carousel-controls { opacity: 1; } /* hidden until pointer or keyboard focus, as on Zola */
-.carousel-controls button { font: inherit; font-size: 1.4rem; line-height: 1; min-width: 44px; min-height: 44px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .88); color: var(--ink); cursor: pointer; }
-.carousel-controls button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 600px) { .slide-photo { aspect-ratio: 4 / 3; } }
 .couple { font: 400 clamp(3.4rem, 15vw, 110px)/1.05 var(--script); margin: 0 0 16px; display: flex; flex-direction: column; align-items: center; }
 .couple .amp { font-size: .6em; }

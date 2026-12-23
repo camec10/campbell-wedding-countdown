@@ -127,9 +127,10 @@ test("WS-PG-5/WS-PG-6/WS-LK-6: a person's photo or the round white slot; attire 
   assert.deepEqual(slotsIn(page + "<!--photos:home-->"), ["attire:cocktail", "home"]);
   assert.equal(fillPhotos("<!--photos:unknown-->", {}), "");
 });
-test("WS-PG-2: the carousel is a continuous looping strip with previous, next and pause, keys and swipe, still with reduced motion, and held by a mouse pointer or focus", () => {
+test("WS-PG-2: the carousel is a continuous looping strip with no buttons, never held by a mouse pointer, still with reduced motion", () => {
   const js = readFileSync(new URL("../site/src/carousel.js", import.meta.url), "utf8");
-  for (const re of [/Previous photo/, /Next photo/, /Pause slideshow/, /ArrowLeft/, /ArrowRight/, /prefers-reduced-motion/, /focusin/, /pointerenter/, /pointerType === "mouse"/, /requestAnimationFrame/, /cloneNode/, /aria-hidden/, /scrollBy/]) assert.match(js, re);
+  for (const re of [/prefers-reduced-motion/, /requestAnimationFrame/, /cloneNode/, /aria-hidden/]) assert.match(js, re);
+  assert.doesNotMatch(js, /button|pointerenter|pointerleave|focusin|keydown|scrollBy|Previous|Next photo|Pause|Play/);
   assert.doesNotMatch(js, /setInterval|touchend|\.fade|\.active/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.js \.slides \{[^}]*display: flex[^}]*overflow-x: auto[^}]*scrollbar-width: none/);
