@@ -279,7 +279,15 @@ test("WS-GT-9: the sign-out page is open, one POST from the site clears both coo
 test("WS-GT-9: the admin bar ends with a Sign out link to the sign-out page", async () => {
   const s = await setup();
   const html = await (await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).text();
-  assert.match(html, /<a href="\/sign-out">Sign out<\/a><\/nav>/);
+  assert.match(html, /<a href="\/api\/admin\/sign-out">Sign out<\/a><\/nav>/);
+  const so = await s.call("/api/admin/sign-out", { headers: { "cf-access-jwt-assertion": s.token } });
+  assert.equal(so.status, 200);
+  const soHtml = await so.text();
+  assert.match(soHtml, /<a href="\/api\/admin\/sign-out" aria-current="page">Sign out<\/a>/);
+  for (const t of ["Parties", "Site details", "Photos", "Emails", "Settings", "Passcode"]) assert.match(soHtml, new RegExp(`>${t}</a>`), t);
+  assert.match(soHtml, /href="\/cdn-cgi\/access\/logout"/);
+  assert.match(soHtml, /action="\/api\/sign-out"/);
+  assert.equal((await s.call("/api/admin/sign-out")).status, 401, "behind the Access check");
 });
 
 test("WS-GT-9: the sign-out page has the normal header and menu for a signed-in guest, and no menu for anyone else", async () => {

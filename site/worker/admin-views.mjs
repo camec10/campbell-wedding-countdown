@@ -9,8 +9,17 @@ export const NOTICES = { deleted: "Party deleted.",
   reopened: "Party reopened.", closed: "Party closed again.", settings: "Settings saved.", passcode: "Passcode saved.", details: "Saved.", emails: "Emails saved.", test_sent: "Test email sent. Check your inbox.", test_failed: "The test email did not go out. Check that the email key is set and the sending domain is verified.", test_limit: "Test emails are limited for today.", resent: "Confirmation email sent.", resend_failed: "The confirmation email did not go out. Check the Emails screen.", imported_details: "Details imported." };
 
 // Top bar linking the admin screens.
-export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["details", "Site details"], ["photos", "Photos"], ["emails", "Emails"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
-  `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}<a href="/sign-out">Sign out</a></nav>`;
+export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["details", "Site details"], ["photos", "Photos"], ["emails", "Emails"], ["settings", "Settings"], ["passcode", "Passcode"], ["sign-out", "Sign out"]].map(([k, t]) =>
+  `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+
+// The admin Sign out screen (WS-GT-9): the main button ends the admin's Cloudflare Access sign-in; the guest sign-out is offered below, labelled as separate.
+export const signOutAdminPage = () => `<h1 class="page-title">Sign out</h1>
+${bar("sign-out")}
+<p>Sign out of the admin (Cloudflare Access). You will need to sign in again to open any admin screen.</p>
+<p><a class="button small" href="/cdn-cgi/access/logout">Sign out of the admin</a></p>
+<h2>Guest passcode on this device</h2>
+<p class="hint">This is separate. It only signs this browser out of the guest website, so you can see the passcode page again. You stay signed in to the admin.</p>
+<form method="post" action="/api/sign-out" class="admin-form"><p><button class="button small" type="submit">Sign out of the guest website</button></p></form>`;
 
 // A bare message page (not signed in, not set up, not found).
 export const messagePage = (title, text) => `<h1 class="page-title">${esc(title)}</h1><p>${esc(text)}</p>`;
