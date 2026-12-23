@@ -77,31 +77,33 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
 
 /* RSVP pages (WS-RS-1 to WS-RS-8): plain form, shaded box, status marks. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.rsvp-form, .card, .answers, .party-names, .notice, .form-error, .dietary { max-width: 640px; margin-left: auto; margin-right: auto; text-align: left; }
+.rsvp-form, .card, .answers, .party-names, .notice, .form-error, .dietary { max-width: 640px; margin-left: auto; margin-right: auto; text-align: center; } /* the guest RSVP flow is centered like every other page */
+.admin-bar ~ .notice, .admin-bar ~ .form-error { text-align: left; } /* admin pages keep their left-aligned notices */
 .lead { font-size: 1.1rem; }
 .unlock-form, .unlock-error { text-align: center; }
 .step-title { font: 600 1.4rem/1.3 var(--serif); margin: 24px 0 8px; } /* "New here?" and "Already registered?" (WS-LK-2) */
 .hint { font-size: .9rem; }
 .rsvp-form label { display: inline-block; margin: 4px 0; }
-.rsvp-form input[type="text"], .rsvp-form input[type="email"], .rsvp-form select, .rsvp-form textarea { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; }
+.rsvp-form input[type="text"], .rsvp-form input[type="email"], .rsvp-form select, .rsvp-form textarea { width: 100%; text-align: center; text-align-last: center; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 10px 12px; }
 .rsvp-form input:focus-visible, .rsvp-form select:focus-visible, .rsvp-form textarea:focus-visible, .link-button:focus-visible, .rsvp-form input[type="radio"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 button.button { border: 0; cursor: pointer; font-family: var(--serif); }
 .card { border: 1px solid var(--ink); border-radius: 3px; padding: 4px 20px 12px; margin-bottom: 24px; }
 .card h2 { font: 700 1.05rem/1.4 var(--serif); margin: 16px 0 4px; }
 .card h3 { font: 700 .95rem var(--serif); margin: 12px 0 4px; }
-.card ul { margin: 0; padding-left: 20px; }
+.card ul { margin: 0; padding: 0; list-style: none; }
 fieldset.guest { border: 0; border-top: 1px solid var(--ink); margin: 0; padding: 12px 0 8px; }
 fieldset.guest legend { font-weight: 700; padding: 0; }
 fieldset.guest label { margin-right: 24px; }
 .req { color: var(--error); }
 .shaded { background: rgba(62, 62, 62, .07); border-radius: 3px; padding: 4px 20px 12px; margin: 24px 0; }
 .shaded h2 { font: 700 1.05rem/1.4 var(--serif); margin: 16px 0 4px; }
-.counter { margin: 4px 0 0; font-size: .85rem; text-align: right; }
+.counter { margin: 4px 0 0; font-size: .85rem; text-align: center; }
 .form-error { color: var(--error); font-weight: 700; border: 1px solid var(--error); border-radius: 3px; padding: 10px 14px; }
 .notice { border: 1px solid var(--ink); border-radius: 3px; padding: 10px 14px; }
 .party-names, .answers { list-style: none; padding: 0; }
 .party-names li { padding: 8px 0; border-bottom: 1px solid var(--ink); }
-.answers li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--ink); }
+.answers li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--ink); }
+.answers br { display: none; }
 .status.yes { color: var(--ok); font-weight: 700; }
 .status.no { font-weight: 700; }
 .link-button { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .9rem; color: var(--ink); text-decoration: underline; cursor: pointer; }
@@ -111,7 +113,7 @@ fieldset.guest label { margin-right: 24px; }
 .admin-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; margin: 0 0 20px; }
 .admin-bar a { padding: 6px 4px; }
 .admin-bar a[aria-current="page"] { text-decoration-thickness: 2px; text-underline-offset: 5px; }
-.admin-form, .admin-add, .admin-links, .admin-parties, .hint { max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
+.admin-form, .admin-add, .admin-links, .admin-parties, .admin-bar ~ .hint { max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
 .admin-form textarea, .admin-form input[type="text"], .admin-party textarea, .admin-party input[type="text"] { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 1px solid var(--ink); border-radius: 3px; padding: 8px 10px; }
 .admin-parties { list-style: none; padding: 0; }
 .admin-party { border-top: 1px solid var(--ink); padding: 14px 0; }
