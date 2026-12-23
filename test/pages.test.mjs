@@ -161,7 +161,11 @@ test("WS-PG-3, WS-LK-1: one gold curled-end line under each day heading, regular
   assert.equal((h.match(/id="day-gold"/g) || []).length, 1);
   assert.doesNotMatch(h, /<image|href=/);
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
-  assert.match(css, /\.day-title \{[^}]*color: #946D14[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  assert.match(css, /\.day-title \{[^}]*color: var\(--gold\)[^}]*font-weight: 400[^}]*margin-bottom: 0/);
+  // WS-LK-1: guest page titles are gold and bold (a light stroke); admin titles stay dark gray.
+  assert.match(css, /--gold: #B09043/);
+  assert.match(css, /\.page-title \{[^}]*color: var\(--gold\)[^}]*-webkit-text-stroke: \.018em currentColor/);
+  assert.match(css, /\.admin-page \.page-title \{[^}]*color: var\(--ink\)[^}]*-webkit-text-stroke: 0/);
   assert.doesNotMatch(css, /\.event \{[^}]*border/);
   // The line sits snug under the date, with more room below it than above (the first event's icon sits about 20 px under the line's box: 8 px of event padding plus the 12 px icon margin).
   assert.match(css, /\.day-rule \{[^}]*margin: 0 auto;/);
@@ -194,7 +198,7 @@ test("WS-PG-4: Guest Accommodation shows the villa block with a View button", ()
   const h = view.accommodation(SAMPLE);
   assert.match(h, /<h2 class="section-title villa-title">Villa Rental<\/h2>\s*<!--photos:accommodation:the-test-villa-->\s*<p class="strong cinzel-line">The Test Villa<\/p>/);
   assert.match(h, /<!--photos:accommodation:the-test-villa-->/);
-  assert.match(read("style.css"), /\.villa-title \{ color: #946D14; \}/);
+  assert.match(read("style.css"), /\.villa-title \{ color: var\(--gold\); \}/);
   assert.match(fillPhotos(h, { "accommodation:the-test-villa": [{ src: "/api/photos/v.jpg", alt: "The villa", focus: { x: 50, y: 50 } }] }), /<img class="villa-photo fx-50 fy-50" src="\/api\/photos\/v\.jpg" alt="The villa" loading="lazy">/);
   assert.doesNotMatch(fillPhotos(h, {}), /<img|<!--photos/);
   const three = [1, 2, 3].map(n => ({ src: `/api/photos/v${n}.jpg`, alt: `Villa ${n}`, focus: { x: 50, y: 50 } }));

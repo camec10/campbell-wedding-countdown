@@ -6,7 +6,7 @@ import { addPhoto, replacePhoto, updatePhoto, movePhoto, deletePhoto, listAll, u
 import { knownSlots } from "./photo-slots.mjs";
 import { photosPage, PHOTO_NOTICES, groupOf, groupSlug, slotAnchor } from "./photos-views.mjs";
 
-const html = (body, status = 200) => new Response(layout({ title: "Photos", body, current: null, scripts: ["/api/admin/admin.js"] }),
+const html = (body, status = 200) => new Response(layout({ title: "Photos", body, current: null, admin: true, scripts: ["/api/admin/admin.js"] }),
   { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8" } });
 const redirect = redirectTo;
 const fail = (status, error) => jsonResponse({ error }, status);

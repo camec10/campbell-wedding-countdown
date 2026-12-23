@@ -21,7 +21,7 @@ const BODY_MAX = 20000;
 const DETAILS_BODY_MAX = 350000;
 // An HTML page in the site's layout with the security headers (admin pages are never cached).
 const page = (body, status = 200, title = "Admin") => new Response(
-  layout({ title, body, current: null, scripts: ["/api/admin/admin.js"] }),
+  layout({ title, body, current: null, admin: true, scripts: ["/api/admin/admin.js"] }),
   { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8" } });
 // A plain-text or file response with the security headers.
 const file = (text, type, extra = {}) => new Response(text, { status: 200, headers: { ...SECURITY_HEADERS, "content-type": type, ...extra } });
