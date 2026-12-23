@@ -37,4 +37,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/erd/schema.svg docs/erd/schema-dark.svg
           git commit -m "Redraw the database diagram from the migrations"
-          git push origin HEAD:main
+          # Another bot (the change log or the diagram) may have pushed to main since checkout.
+          # Put this commit on top of the newest main and push again, a few times, instead of failing.
+          for attempt in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Push rejected (attempt $attempt); updating to the newest main and trying again"
+            sleep $((attempt * 3))
+            git pull --rebase origin main
+          done
+          echo "::error::Could not push to main after 5 attempts"; exit 1
