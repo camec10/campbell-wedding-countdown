@@ -275,3 +275,9 @@ test("WS-GT-9: the sign-out page is open, one POST from the site clears both coo
   assert.equal((await s.call("/schedule")).status, 303, "without the cookie the gate closes again");
   assert.equal((await s.call("/schedule", { cookie: guest })).status, 200, "the passcode is untouched, so the same passcode still works");
 });
+
+test("WS-GT-9: the admin bar ends with a Sign out link to the sign-out page", async () => {
+  const s = await setup();
+  const html = await (await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).text();
+  assert.match(html, /<a href="\/sign-out">Sign out<\/a><\/nav>/);
+});

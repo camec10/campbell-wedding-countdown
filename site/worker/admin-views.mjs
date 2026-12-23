@@ -10,7 +10,7 @@ export const NOTICES = { deleted: "Party deleted.",
 
 // Top bar linking the admin screens.
 export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["parties", "Parties"], ["details", "Site details"], ["photos", "Photos"], ["emails", "Emails"], ["settings", "Settings"], ["passcode", "Passcode"]].map(([k, t]) =>
-  `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}<a href="/cdn-cgi/access/logout">Sign out</a></nav>`;
+  `<a href="/api/admin/${k}"${current === k ? ' aria-current="page"' : ""}>${t}</a>`).join("")}<a href="/sign-out">Sign out</a></nav>`;
 
 // A bare message page (not signed in, not set up, not found).
 export const messagePage = (title, text) => `<h1 class="page-title">${esc(title)}</h1><p>${esc(text)}</p>`;
