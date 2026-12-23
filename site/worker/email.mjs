@@ -5,7 +5,7 @@ import { validEmail, steakLabel, normalizeEmail } from "./rsvp.mjs";
 import { deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
 import { SITE_TITLE } from "../pages.mjs";
-import { esc } from "./layout.mjs";
+import { esc } from "./security.mjs";
 
 // Sends from a subdomain of the site's domain, so the site's own DNS records are left alone (the address is made, not written out, WS-INV-3).
 export const MAIL_DOMAIN = "send.thecampbellwedding2027.com";

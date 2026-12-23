@@ -1,9 +1,10 @@
 // Page shell shared by the static build (site/build.mjs) and the RSVP Worker (server-rendered RSVP pages).
 // Pure: no file access, so the Worker can bundle it.
+import { esc } from "./security.mjs";
 import { PAGES, SITE_TITLE, FOOTER, MENU_NAME, MENU_DATES, MENU_PLACE } from "../pages.mjs";
 
-// Escapes text so it shows literally in HTML, including inside attributes.
-export const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+// esc() lives in security.mjs; re-exported so pages keep importing it from here.
+export { esc };
 
 // The page shell: header, nav, main content and footer around a page body.
 export function layout({ title, body, current = null, scripts = [], bare = false }) {
