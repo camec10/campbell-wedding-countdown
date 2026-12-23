@@ -95,8 +95,8 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Parties not attending<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Guests attending<\/dt><dd>2<\/dd>/);
   assert.match(html, /<td data-label="Attending"><span class="tag tag-no">No<\/span><\/td>/);
-  assert.match(html, /<td data-label="Steak"><span class="hint">Party not attending<\/span><\/td>/, "a guest of a party that is not attending is marked, not left blank");
-  assert.match(html, /<dt>Well done<\/dt><dd>0<\/dd>/, "a not-attending party is left out of the steak counts");
+  assert.match(html, /<td data-label="Steak" class="no-label"><span class="hint">Party not attending<\/span><\/td>/, "a guest of a party that is not attending is marked, not left blank");
+  assert.match(html, /<dt>Steak: well done<\/dt><dd>0<\/dd>/, "a not-attending party is left out of the steak counts");
 });
 
 test("WS-AD-3: totals, steak counts, per-guest steak and dietary notes, email and last change; names are text", async () => {
@@ -104,8 +104,8 @@ test("WS-AD-3: totals, steak counts, per-guest steak and dietary notes, email an
   const html = await (await s.call("/api/admin/parties")).text();
   assert.match(html, /<dt>Parties<\/dt><dd>2<\/dd>/);
   assert.match(html, /<dt>Guests<\/dt><dd>3<\/dd>/);
-  assert.match(html, /<dt>Rare<\/dt><dd>1<\/dd>/);
-  assert.match(html, /<dt>Well done<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Steak: rare<\/dt><dd>1<\/dd>/);
+  assert.match(html, /<dt>Steak: well done<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>I won&#39;t be having steak<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>With dietary notes<\/dt><dd>1<\/dd>/);
   assert.match(html, /<td data-label="Guest" class="g-name">Ana Test<\/td>\n<td data-label="Party">1 · Ana Test<\/td>\n<td data-label="Steak">Rare<\/td>\n<td data-label="Dietary note">=HYPERLINK\(&quot;x&quot;\) no nuts<\/td>/, "each guest has a row in the Guests table, labelled with the party number and first guest");

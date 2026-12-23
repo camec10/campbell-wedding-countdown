@@ -389,14 +389,15 @@ details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; 
   .parties-table td[data-label="Guests"], .parties-table td[data-label="Attending"], .parties-table td[data-label="Shuttle"], .parties-table td[data-label="Email"], .parties-table td[data-label="Last change"] { display: flex; gap: 8px; align-items: center; }
   .parties-table td[data-label]:not([data-label="Party"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
   .parties-table td[data-label="Actions"] { padding-top: 6px; }
-  .guests-table tr { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; }
   .guests-table tr.guest-row.is-filtered-out { display: grid; }
   .filter-note { display: none !important; }
   .manage-button.guests-toggle { display: inline-block; }
   .guest-list.is-folded { display: none; }
   .guests-table td { width: auto; }
-  .guests-table td[data-label="Party"] { grid-row: 2; font-size: .85em; }
-  .guests-table td[data-label="Steak"] { grid-row: 1; grid-column: 2; text-align: right; }
-  .guests-table td[data-label="Dietary note"] { grid-column: 1 / -1; font-size: .9em; }
+  .guests-table tr { display: block; }
+  .guests-table tr.guest-row.is-filtered-out { display: block; }
+  .guests-table td[data-label="Party"] { font-size: .85em; }
+  .guests-table td[data-label="Steak"]:not(.no-label)::before { content: "Steak: "; }
+  .guests-table td[data-label="Dietary note"]::before { content: "Dietary: "; }
   .admin-table td[data-label]:empty { display: none; }
 }

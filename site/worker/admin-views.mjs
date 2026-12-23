@@ -36,7 +36,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
     const tag = (on, text) => `<span class="tag ${on ? "tag-yes" : "tag-no"}">${text}</span>`;
     const attend = !p.registered ? "" : tag(p.attending !== "no", p.attending === "no" ? "No" : "Yes");
     const shuttle = p.registered && p.attending !== "no" && shuttleLabel(p.shuttle) ? tag(p.shuttle === "yes", esc(shuttleLabel(p.shuttle))) : "";
-    const inline = p.registered ? `<ul class="party-guests">${p.guests.map(g => `<li><strong>${esc(g.name)}</strong> ${p.attending === "no" ? '<span class="hint">Party not attending</span>' : esc(steakLabel(g.steak) || "no steak choice")}${g.dietary ? `<br><span class="hint">${esc(g.dietary)}</span>` : ""}</li>`).join("")}</ul>` : "";
+    const inline = p.registered ? `<ul class="party-guests">${p.guests.map(g => `<li><strong>${esc(g.name)}</strong>${p.attending === "no" ? '<br><span class="hint">Party not attending</span>' : `<br>Steak: ${esc(steakLabel(g.steak) || "none chosen")}`}${g.dietary ? `<br>Dietary: ${esc(g.dietary)}` : ""}</li>`).join("")}</ul>` : "";
     return `<tr class="party-row" data-party="${esc(p.id)}">
 <td data-label="Party"><strong class="party-name">${esc(name)}</strong>${p.registered ? "" : `<br><span class="hint">Has not signed up (from the earlier guest list)${p.guests.length > 1 ? `: ${esc(p.guests.map(g => g.name).join(", "))}` : ""}</span>`}${open}${inline}</td>
 <td data-label="Guests">${p.guests.length}</td>
@@ -57,7 +57,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
   const guestRows = labelled.filter(({ p }) => p.registered).flatMap(({ p, name }) => p.guests.map(g => `<tr class="guest-row" data-party="${esc(p.id)}">
 <td data-label="Guest" class="g-name">${esc(g.name)}</td>
 <td data-label="Party">${esc(name)}</td>
-<td data-label="Steak">${p.attending === "no" ? '<span class="hint">Party not attending</span>' : esc(steakLabel(g.steak) || "no steak choice")}</td>
+<td data-label="Steak"${p.attending === "no" ? ' class="no-label"' : ""}>${p.attending === "no" ? '<span class="hint">Party not attending</span>' : esc(steakLabel(g.steak) || "none chosen")}</td>
 <td data-label="Dietary note">${g.dietary ? esc(g.dietary) : ""}</td>
 </tr>`)).join("\n");
   return `<h1 class="page-title">Parties</h1>
@@ -65,7 +65,7 @@ ${bar("parties")}
 ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
 <dl class="totals tiles">
 <div><dt>Parties</dt><dd>${t.parties}</dd></div><div><dt>Guests</dt><dd>${t.guests}</dd></div><div><dt>Parties attending</dt><dd>${t.attendingParties}</dd></div><div><dt>Parties not attending</dt><dd>${t.notAttendingParties}</dd></div><div><dt>Guests attending</dt><dd>${t.attending}</dd></div><div><dt>Want the shuttle</dt><dd>${t.shuttleYes}</dd></div><div><dt>Don’t want the shuttle</dt><dd>${t.shuttleNo}</dd></div>
-${t.steak.map(s => `<div><dt>${esc(s.label)}</dt><dd>${s.count}</dd></div>`).join("")}
+${t.steak.map(s => `<div><dt>${esc(s.key === "none" ? s.label : "Steak: " + s.label.toLowerCase())}</dt><dd>${s.count}</dd></div>`).join("")}
 <div><dt>With dietary notes</dt><dd>${t.withDietary}</dd></div>
 </dl>
 ${t.notSignedUp ? `<p class="hint small-note">${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.</p>` : ""}
