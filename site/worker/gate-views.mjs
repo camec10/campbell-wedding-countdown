@@ -17,6 +17,15 @@ ${error ? `<p class="form-error unlock-error" role="alert">${esc(error)}</p>` : 
 <p><button class="button" type="submit">Submit</button></p>
 </form>`;
 }
+// The sign-out page (WS-GT-9): one button that ends this browser's guest session, and one link for the admin's Cloudflare Access sign-in.
+export const signOutPage = () => `<h1 class="page-title">Sign out</h1>
+<form class="rsvp-form unlock-form" method="post" action="/api/sign-out">
+<p class="lead">Sign out of the wedding website on this device. You will need the passcode to come back in. Nobody else is signed out.</p>
+<p><button class="button" type="submit">Sign out</button></p>
+</form>
+<p class="lead">Admin? <a href="${ACCESS_LOGOUT}">Sign out of the admin</a> (Cloudflare Access).</p>`;
+// Cloudflare Access's own sign-out address, served by Cloudflare on every protected domain.
+export const ACCESS_LOGOUT = "/cdn-cgi/access/logout";
 // The wrong-passcode message.
 export const WRONG = "That passcode isn’t right. Please try again.";
 // The too-many-tries message.
