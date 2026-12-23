@@ -24,6 +24,14 @@ function mailLine(p) {
   return `<br><span class="form-error">${why} ${when}</span><form method="post" action="/api/admin/parties/resend" class="reopen-form"><input type="hidden" name="id" value="${esc(p.id)}"><button class="button small" type="submit">Send it again</button></form>`;
 }
 
+// The row length of each of n total tiles, so no row holds one tile. A number is the widest row allowed: rows of near-equal length. "phone" makes rows of two and, for an odd count, one row of three.
+export function rowLengths(n, max) {
+  let rows;
+  if (max === true) rows = n < 4 ? [n] : [...Array((n - 3 * (n % 2)) / 2).fill(2), ...(n % 2 ? [3] : [])];
+  else { const r = Math.ceil(n / max); rows = Array.from({ length: r }, (_, i) => Math.floor(n / r) + (i < n % r ? 1 : 0)); }
+  return rows.flatMap(len => Array(len).fill(len));
+}
+
 // The Parties screen (WS-AD-3): totals, one row per party with its guests, steak temperatures and dietary notes, reopen and delete.
 export function partiesPage({ overview, notice = "", error = "" }) {
   const { parties, totals: t } = overview;
@@ -60,13 +68,16 @@ export function partiesPage({ overview, notice = "", error = "" }) {
 <td data-label="Steak"${p.attending === "no" ? ' class="no-label"' : ""}>${p.attending === "no" ? '<span class="hint">Party not attending</span>' : esc(steakLabel(g.steak) || "none chosen")}</td>
 <td data-label="Dietary note">${g.dietary ? esc(g.dietary) : ""}</td>
 </tr>`)).join("\n");
+  // The totals are tiles in related order; each tile carries the length of its row at phone, tablet and desktop widths (rowLengths) so no row holds one tile.
+  const tileList = [["Parties", t.parties], ["Guests", t.guests], ["Parties attending", t.attendingParties], ["Parties not attending", t.notAttendingParties], ["Guests attending", t.attending], ["Want the shuttle", t.shuttleYes], ["Don’t want the shuttle", t.shuttleNo],
+    ...t.steak.map(s => [s.key === "none" ? s.label : "Steak: " + s.label.toLowerCase(), s.count]), ["With dietary notes", t.withDietary]];
+  const [ph, tb, dk] = [rowLengths(tileList.length, true), rowLengths(tileList.length, 5), rowLengths(tileList.length, 7)];
+  const tiles = tileList.map(([name, n], i) => `<div class="ph${ph[i]} tb${tb[i]} dk${dk[i]}"><dt>${esc(name)}</dt><dd>${n}</dd></div>`).join("");
   return `<h1 class="page-title">Parties</h1>
 ${bar("parties")}
 ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
 <dl class="totals tiles">
-<div><dt>Parties</dt><dd>${t.parties}</dd></div><div><dt>Guests</dt><dd>${t.guests}</dd></div><div><dt>Parties attending</dt><dd>${t.attendingParties}</dd></div><div><dt>Parties not attending</dt><dd>${t.notAttendingParties}</dd></div><div><dt>Guests attending</dt><dd>${t.attending}</dd></div><div><dt>Want the shuttle</dt><dd>${t.shuttleYes}</dd></div><div><dt>Don’t want the shuttle</dt><dd>${t.shuttleNo}</dd></div>
-${t.steak.map(s => `<div><dt>${esc(s.key === "none" ? s.label : "Steak: " + s.label.toLowerCase())}</dt><dd>${s.count}</dd></div>`).join("")}
-<div><dt>With dietary notes</dt><dd>${t.withDietary}</dd></div>
+${tiles}
 </dl>
 ${t.notSignedUp ? `<p class="hint small-note">${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.</p>` : ""}
 <div class="section-head"><h2 class="admin-subtitle">Parties</h2><a class="button small download" href="/api/admin/parties.xlsx">Download to Excel</a></div>
