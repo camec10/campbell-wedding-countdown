@@ -4,4 +4,4 @@
 - **Widget version:** No widget change
 - **Validator result:** See the pull request
 
-The notice to Cameron and Jenna for a new sign-up no longer says “A party of N signed up:”. It now opens with “Ana and Ben accepted.” followed by the guests’ names. The notice for a change still says “A party changed its answers:”.
+The notice to Cameron and Jenna for a new sign-up no longer says “A party of N signed up:”. It now opens with “A Party has responded. Please see the guests below:”, then one line per guest such as “• Ana Test: accepted” (or “declined”). The subject and the notice for changed answers are unchanged.

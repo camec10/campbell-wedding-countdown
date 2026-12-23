@@ -67,7 +67,7 @@ test("WS-RS-10: the couple get a notice with names and what changed, no dietary 
   const first = s.sent.filter(x => x.to.startsWith("couple"));
   assert.equal(first.length, 2, "one notice to each notice address");
   assert.equal(first[0].subject, "RSVP: Ana Test and Ben Test accepted");
-  assert.match(first[0].text, /^Ana Test and Ben Test accepted\./);
+  assert.match(first[0].text, /^A Party has responded\. Please see the guests below:\n• Ana Test: accepted\n• Ben Test: accepted\n\nSee every response: /);
   assert.doesNotMatch(first[0].text, /A party of|signed up/, "no party-count line in the notice");
   assert.match(first[0].text, /Ana Test/);
   assert.match(first[0].text, /https:\/\/wedding\.test\/api\/admin\/parties/);
@@ -269,7 +269,7 @@ test("WS-RS-13/WS-RS-10: a not-attending party gets decline wording and the coup
   assert.ok(!/so happy/.test(custom.text));
   const note = coupleEmail({ guests, changes: [], isNew: true, adminUrl: "https://wedding.test/a", attending: "no" });
   assert.equal(note.subject, "RSVP: Ana Test and Ben Test declined");
-  assert.match(note.text, /^Ana Test and Ben Test declined\./);
+  assert.match(note.text, /^A Party has responded\. Please see the guests below:\n• Ana Test: declined\n• Ben Test: declined/);
   const many = coupleEmail({ guests: [{ name: "A\nBcc: x@y.z" }], changes: [], isNew: true, adminUrl: "u", attending: "yes" });
   assert.ok(!/[\r\n]/.test(many.subject), "no line breaks in the subject");
 });
