@@ -25,7 +25,7 @@ export const WORDING_KEYS = ["intro", "closing", "signoff"];
 export const WORDING_MAX = 1000;
 export const DEFAULT_WORDING = {
   intro: `Thank you for registering your party for our wedding celebration in ${CELEBRATION.place}, ${CELEBRATION.dates}. Here is what we have for you:`,
-  closing: "You can look at your answers or change them until {{deadline}} at {{link}}. We are so happy you are coming.",
+  closing: "You can look at your answers or change them until {{deadline}} at {{link}}. We are so happy you are coming!",
   signoff: `With love,\n${HOME.names.join(" & ")}`,
 };
 export const NOTIFY_MAX = 4;
@@ -37,7 +37,7 @@ export const DECLINE_WORDING = {
   closing: "You can look at your answer or change it until {{deadline}} at {{link}}.",
 };
 export function declineWording(w) {
-  const adjust = (v) => v.replace(/Thank you for registering/g, "Thank you for responding").replace(/[ \t]*We are so happy you are coming\.?/g, "").trim();
+  const adjust = (v) => v.replace(/Thank you for registering/g, "Thank you for responding").replace(/[ \t]*We are so happy you are coming[.!]?/g, "").trim();
   return { ...w,
     intro: w.intro === DEFAULT_WORDING.intro ? DECLINE_WORDING.intro : adjust(w.intro),
     closing: w.closing === DEFAULT_WORDING.closing ? DECLINE_WORDING.closing : adjust(w.closing) };
@@ -99,7 +99,7 @@ export function confirmationEmail({ guests, attending = "yes", wording, ctx, isN
   const intro = fill(wording.intro, ctx), closing = fill(wording.closing, ctx), signoff = fill(wording.signoff, ctx);
   const footer = "You are getting this because this address was used to register a party on our wedding website. If that was not you, you can ignore this email.";
   const contact = ctx.contactLines.map(l => oneLine(l));
-  const text = [intro, "", ...lines.map(l => `• ${l.name}: ${l.steak}${l.note ? " (dietary note saved)" : ""}`), "", closing, "", signoff, "", "—", footer, ...contact].join("\n");
+  const text = [intro, "", ...lines.map(l => `• ${l.name}: ${l.steak}${l.note ? " (Dietary note saved)" : ""}`), "", closing, "", signoff, "", "—", footer, ...contact].join("\n");
   const e = esc;
   // In the HTML the RSVP address becomes a link with words; the plain text keeps the address itself.
   const linkTag = `<a href="${e(ctx.link)}" style="color:#3E3E3E">our RSVP page</a>`;
@@ -107,7 +107,7 @@ export function confirmationEmail({ guests, attending = "yes", wording, ctx, isN
   const html = `<!doctype html><html lang="en"><body style="margin:0;padding:0;background:#ffffff"><div style="max-width:560px;margin:0 auto;padding:32px 20px;font-family:Georgia,'Times New Roman',serif;font-size:16px;line-height:1.6;color:#3E3E3E">
 <p style="margin:0 0 24px;text-align:center;font-size:30px;line-height:1.2;font-style:italic">${e(SITE_TITLE)}</p>
 ${p(intro)}
-<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 20px">${lines.map(l => `<tr><td style="padding:8px 0;border-top:1px solid #dddddd">${e(l.name)}</td><td style="padding:8px 0 8px 12px;border-top:1px solid #dddddd;text-align:right">${e(l.steak)}${l.note ? "<br><span style=\"font-size:14px\">dietary note saved</span>" : ""}</td></tr>`).join("")}</table>
+<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 20px">${lines.map(l => `<tr><td style="padding:8px 0;border-top:1px solid #dddddd">${e(l.name)}</td><td style="padding:8px 0 8px 12px;border-top:1px solid #dddddd;text-align:right">${e(l.steak)}${l.note ? "<br><span style=\"font-size:14px\">Dietary note saved</span>" : ""}</td></tr>`).join("")}</table>
 ${p(closing)}${p(signoff)}
 <p style="margin:24px 0 0;border-top:1px solid #dddddd;padding-top:12px;font-size:13px;color:#555555">${e(footer)}${contact.map(c => `<br>${e(c)}`).join("")}</p>
 </div></body></html>`;
