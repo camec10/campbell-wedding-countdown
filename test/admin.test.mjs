@@ -83,12 +83,12 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Parties attending<\/dt><dd>2<\/dd>/);
   assert.match(html, /<dt>Parties not attending<\/dt><dd>0<\/dd>/);
   assert.match(html, /<dt>Guests attending<\/dt><dd>3<\/dd>/);
-  assert.match(html, /<dt>Want the shuttle<\/dt><dd>2<\/dd>/, "the two guests of the party that said yes");
-  assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>0<\/dd>/, "a party with no shuttle answer is not counted as no");
+  assert.match(html, /<dt>Shuttle: yes<\/dt><dd>2<\/dd>/, "the two guests of the party that said yes");
+  assert.match(html, /<dt>Shuttle: no<\/dt><dd>0<\/dd>/, "a party with no shuttle answer is not counted as no");
   assert.match(html, /<td data-label="Shuttle"><span class="tag tag-yes">Yes<\/span><\/td>/, "the shuttle answer has its own column");
   s.db.sql.exec("UPDATE parties SET shuttle = 'no' WHERE id = 'p2'");
   html = await (await s.call("/api/admin/parties")).text();
-  assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>1<\/dd>/, "the guest of the party that said no");
+  assert.match(html, /<dt>Shuttle: no<\/dt><dd>1<\/dd>/, "the guest of the party that said no");
   s.db.sql.exec("UPDATE parties SET attending = 0, shuttle = '' WHERE id = 'p2'");
   html = await (await s.call("/api/admin/parties")).text();
   assert.match(html, /<dt>Parties attending<\/dt><dd>1<\/dd>/);
@@ -235,4 +235,21 @@ test("WS-AD-5: the admin script only asks before a delete, and is served as scri
   const body = await js.text();
   assert.match(body, /data-confirm/);
   assert.doesNotMatch(body, /csv-file|FileReader/);
+});
+
+test("WS-AD-2: total tiles never leave a row of one tile, at phone, tablet and desktop widths", async () => {
+  const { rowLengths } = await import("../site/worker/admin-views.mjs");
+  const rows = list => { const out = []; for (let i = 0; i < list.length; i += list[i]) out.push(list[i]); return out; };
+  for (let n = 4; n <= 20; n++) {
+    for (const [name, max, widest] of [["phone", true, 3], ["tablet", 5, 5], ["desktop", 7, 7]]) {
+      const list = rowLengths(n, max);
+      assert.equal(list.length, n, `${name}, ${n} tiles: one length per tile`);
+      const r = rows(list);
+      assert.equal(r.reduce((a, b) => a + b, 0), n, `${name}, ${n} tiles: rows add up`);
+      assert.ok(r.every(len => len >= 2 && len <= widest), `${name}, ${n} tiles: rows of 2 to ${widest}, got ${r}`);
+      if (max !== true) assert.ok(Math.max(...r) - Math.min(...r) <= 1, `${name}, ${n} tiles: near-equal rows, got ${r}`);
+    }
+  }
+  assert.deepEqual(rows(rowLengths(13, true)), [2, 2, 2, 2, 2, 3], "phone: an odd count ends with one row of three");
+  assert.deepEqual(rows(rowLengths(13, 7)), [7, 6], "desktop: 13 tiles are 7 and 6");
 });
