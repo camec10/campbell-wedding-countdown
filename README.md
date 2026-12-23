@@ -69,4 +69,4 @@ The website keeps its data in one Cloudflare D1 database. The diagram shows ever
   <img src="docs/erd/schema.svg" alt="Database diagram. A party has many guests and many saved histories. The email log and the photos point at a party by id without a foreign key. Four older RSVP tables are kept but unused." width="100%">
 </picture>
 
-After a migration changes the schema, update the table list at the top of `docs/erd/build.mjs` and run `node docs/erd/build.mjs`. It redraws both pictures with plain Node and no packages.
+The diagram is drawn from the migrations by `docs/erd/build.mjs` (plain Node, no packages): run `node docs/erd/build.mjs` to redraw it by hand. After a merge to `main` that changes a migration, a GitHub Action redraws it and commits the new pictures. The script only decides how the tables look, so a table it has not seen before still appears, in a plum "new" box, until someone gives it a place.

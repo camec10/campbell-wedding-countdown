@@ -1,39 +1,84 @@
 // Draws the database diagram for the README: node docs/erd/build.mjs
 // Writes docs/erd/schema.svg (light) and docs/erd/schema-dark.svg (dark). Plain SVG, no dependencies.
-// Structure only. Update TABLES when a migration in site/worker/migrations/ changes the schema.
-import { writeFileSync } from "node:fs";
+// The tables, columns, types, keys and foreign keys are READ from site/worker/migrations/*.sql, so the picture
+// follows the database. Only the look lives here: LAYOUT (where a table sits, its caption, its colour group).
+// A table that is not in LAYOUT still appears, in a "New tables" row, so a new migration never breaks the build.
+// Structure only: no guest data is read or drawn.
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const out = dirname(fileURLToPath(import.meta.url));
+const here = dirname(fileURLToPath(import.meta.url));
+const MIGRATIONS = process.env.ERD_MIGRATIONS || join(here, "..", "..", "site", "worker", "migrations");
+const OUT = process.env.ERD_OUT || here;
 const RH = 25, HH = 44; // row and header height
 
-// kind: rsvp | site | unused. Column: [name, type, badge]  badge = pk | fk | uq | "" 
-const T = {
-  guests: { x: 30, y: 120, w: 250, kind: "rsvp", note: "one row per person on the invitation", cols: [
-    ["id", "INTEGER", "pk"], ["party_id", "TEXT", "fk"], ["name", "TEXT"], ["name_key", "TEXT"], ["position", "INTEGER"],
-    ["dietary", "TEXT"], ["steak_temp", "TEXT"]] },
-  parties: { x: 405, y: 100, w: 270, kind: "rsvp", note: "one row per invitation", cols: [
-    ["id", "TEXT", "pk"], ["note", "TEXT"], ["position", "INTEGER"], ["email", "TEXT"], ["email_key", "TEXT"],
-    ["attending", "INTEGER"], ["shuttle", "TEXT"], ["registered_at", "INTEGER"], ["updated_at", "INTEGER"], ["reopened_until", "INTEGER"], ["created_at", "INTEGER"]] },
-  party_history: { x: 800, y: 120, w: 250, kind: "rsvp", note: "every save is kept", cols: [
-    ["id", "INTEGER", "pk"], ["party_id", "TEXT", "fk"], ["at", "INTEGER"], ["snapshot", "TEXT"]] },
-  email_log: { x: 405, y: 495, w: 270, kind: "site", note: "no address or guest text", cols: [
-    ["id", "TEXT", "pk"], ["at", "INTEGER"], ["kind", "TEXT"], ["party_id", "TEXT"], ["to_key", "TEXT"], ["status", "TEXT"], ["detail", "TEXT"]] },
-  photos: { x: 800, y: 495, w: 250, kind: "site", note: "pictures live in R2", cols: [
-    ["id", "TEXT", "pk"], ["name", "TEXT", "uq"], ["slot", "TEXT"], ["position", "INTEGER"], ["alt", "TEXT"], ["type", "TEXT"],
-    ["bytes", "INTEGER"], ["width", "INTEGER"], ["height", "INTEGER"], ["focus_x", "INTEGER"], ["focus_y", "INTEGER"], ["created_at", "INTEGER"]] },
-  settings: { x: 30, y: 495, w: 250, kind: "site", note: "deadline, passcode hash", cols: [["key", "TEXT", "pk"], ["value", "TEXT"]] },
-  lookup_attempts: { x: 30, y: 625, w: 250, kind: "site", note: "name-lookup rate limit", cols: [["visitor", "TEXT"], ["at", "INTEGER"], ["ok", "INTEGER"]] },
-  unlock_attempts: { x: 30, y: 775, w: 250, kind: "site", note: "passcode rate limit", cols: [["visitor", "TEXT"], ["at", "INTEGER"], ["ok", "INTEGER"]] },
-  guest_answers: { x: 30, y: 1000, w: 240, kind: "unused", note: "was guests", cols: [["guest_id", "INTEGER", "pk"], ["attending", "INTEGER"], ["answered_at", "INTEGER"]] },
-  guest_spellings: { x: 290, y: 1000, w: 240, kind: "unused", note: "was guests", cols: [["id", "INTEGER", "pk"], ["guest_id", "INTEGER", "fk"], ["spelling", "TEXT"], ["spelling_key", "TEXT"]] },
-  responses: { x: 550, y: 1000, w: 240, kind: "unused", note: "was parties", cols: [["party_id", "TEXT", "pk"], ["dietary", "TEXT"], ["created_at", "INTEGER"], ["updated_at", "INTEGER"]] },
-  response_history: { x: 810, y: 1000, w: 240, kind: "unused", note: "was parties", cols: [["id", "INTEGER", "pk"], ["party_id", "TEXT", "fk"], ["at", "INTEGER"], ["answers", "TEXT"], ["dietary", "TEXT"]] },
+// ---- read the schema from the migrations ----
+// Returns { tableName: [[column, TYPE, badge, referencedTable], ...] } in column order, after every migration ran.
+export function readSchema(dir = MIGRATIONS) {
+  const tables = {};
+  const files = readdirSync(dir).filter(f => /^\d+.*\.sql$/.test(f)).sort();
+  const addCol = (t, line) => {
+    const m = line.trim().match(/^(\w+)\s+(INTEGER|TEXT|REAL|BLOB|NUMERIC)\b(.*)$/i);
+    if (!m || /^(PRIMARY|UNIQUE|FOREIGN|CHECK|CONSTRAINT)$/i.test(m[1])) return;
+    const rest = m[3], ref = rest.match(/REFERENCES\s+(\w+)/i);
+    const badge = /PRIMARY\s+KEY/i.test(rest) ? "pk" : ref ? "fk" : /\bUNIQUE\b/i.test(rest) ? "uq" : "";
+    tables[t].push([m[1], m[2].toUpperCase(), badge, ref ? ref[1] : ""]);
+  };
+  for (const f of files) {
+    const sql = readFileSync(join(dir, f), "utf8").split("\n").map(l => l.replace(/--.*$/, "")).join("\n");
+    for (const m of sql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)\s*\(([\s\S]*?)\n\)\s*;/gi)) {
+      tables[m[1]] = [];
+      for (const line of m[2].split("\n")) addCol(m[1], line.replace(/,\s*$/, ""));
+    }
+    for (const m of sql.matchAll(/ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+([^;]+);/gi)) if (tables[m[1]]) addCol(m[1], m[2]);
+    for (const m of sql.matchAll(/DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?(\w+)\s*;/gi)) delete tables[m[1]];
+  }
+  return tables;
+}
+
+// ---- the look: where each table sits and what it is called ----
+// kind: rsvp (rose) | site (plum) | unused (grey, dashed box). Unlisted tables go to the "New tables" row as plum.
+const LAYOUT = {
+  guests: { x: 30, y: 120, w: 250, kind: "rsvp", note: "one row per person on the invitation" },
+  parties: { x: 405, y: 100, w: 270, kind: "rsvp", note: "one row per invitation" },
+  party_history: { x: 800, y: 120, w: 250, kind: "rsvp", note: "every save is kept" },
+  settings: { x: 30, y: "r2", w: 250, kind: "site", note: "deadline, passcode hash" },
+  lookup_attempts: { x: 30, y: "r2b", w: 250, kind: "site", note: "name-lookup rate limit" },
+  unlock_attempts: { x: 30, y: "r2c", w: 250, kind: "site", note: "passcode rate limit" },
+  email_log: { x: 405, y: "r2", w: 270, kind: "site", note: "no address or guest text" },
+  photos: { x: 800, y: "r2", w: 250, kind: "site", note: "pictures live in R2" },
+  guest_answers: { x: 30, kind: "unused", w: 240, note: "was guests" },
+  guest_spellings: { x: 290, kind: "unused", w: 240, note: "was guests" },
+  responses: { x: 550, kind: "unused", w: 240, note: "was parties" },
+  response_history: { x: 810, kind: "unused", w: 240, note: "was parties" },
 };
+// Links that are a convention, not a database foreign key: [table, column, target table, label]
+const SOFT = [["email_log", "party_id", "parties"], ["photos", "slot", "parties"]];
+
+const schema = readSchema();
+const T = {};
+for (const [name, cols] of Object.entries(schema)) T[name] = { ...(LAYOUT[name] || { kind: "site", w: 250, note: "new table", fresh: true }), cols };
 const H = t => HH + t.cols.length * RH + 10;
 const rowY = (t, c) => t.y + HH + t.cols.findIndex(x => x[0] === c) * RH + RH / 2;
-const W = 1080, HT = 1000 + HH + 5 * RH + 10 + 76;
+// Vertical layout: top row as listed, second row under the tallest of the first, then new tables, then the unused box.
+const bottom = ts => Math.max(0, ...ts.map(t => t.y + H(t)));
+const top = Object.values(T).filter(t => typeof t.y === "number");
+const r2 = bottom(top) + 52;
+const later = Object.values(T).filter(t => t.y === "r2" || t.y === "r2b" || t.y === "r2c");
+for (const t of later) if (t.y === "r2") t.y = r2;
+const stack = Object.values(T).filter(t => t.y === "r2b" || t.y === "r2c");
+let sy = Object.values(T).find(t => t.y === r2 && t.x === 30);
+let yy = sy ? sy.y + H(sy) + 20 : r2;
+for (const t of stack.sort((a, b) => (a.y > b.y ? 1 : -1))) { t.y = yy; yy += H(t) + 20; }
+let fy = Math.max(bottom(Object.values(T).filter(t => typeof t.y === "number")), 0) + 30;
+const fresh = Object.values(T).filter(t => t.fresh);
+for (let i = 0; i < fresh.length; i += 3) { const row = fresh.slice(i, i + 3); row.forEach((t, j) => { t.x = [30, 405, 800][j]; t.w = 250; t.y = fy; }); fy += Math.max(...row.map(H)) + 30; }
+const mainBottom = bottom(Object.values(T).filter(t => typeof t.y === "number"));
+const ZONE = mainBottom + 20;
+const unused = Object.values(T).filter(t => t.kind === "unused");
+for (const t of unused) t.y = ZONE + 85;
+const W = 1080, HT = unused.length ? ZONE + 85 + Math.max(...unused.map(H)) + 76 : mainBottom + 80;
 
 const themes = {
   light: { bg: "#fffaf6", dot: "#ecd9d3", card: "#ffffff", cardLine: "#e6d3cf", text: "#3a2a30", mute: "#9a8287", title: "#4a2c33", sub: "#8a6a72",
@@ -64,28 +109,39 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
   o.push(`<text x="${W / 2}" y="74" text-anchor="middle" font-size="12.5" letter-spacing="3.2" fill="${c.sub}">DATABASE DIAGRAM  ·  CLOUDFLARE D1</text>`);
   o.push(`<path d="M${W / 2 - 60} 88h50m20 0h50" stroke="${c.line}" stroke-width="1.5" opacity=".6"/><path d="M${W / 2} 83l5 5-5 5-5-5z" fill="${c.line}" opacity=".8"/>`);
   // unused zone
-  o.push(`<rect x="12" y="915" width="${W - 24}" height="${HT - 915 - 14}" rx="18" fill="${c.zone}" stroke="${c.zoneLine}" stroke-width="1.5" stroke-dasharray="7 6"/>`);
-  o.push(`<text x="34" y="949" font-size="13" font-weight="700" letter-spacing="2.4" fill="${c.mute}">KEPT BUT UNUSED</text>`);
-  o.push(`<text x="34" y="969" font-size="12.5" fill="${c.mute}">Older RSVP tables. Nothing reads them, and nothing was deleted (migration 0004). Dropping them is a separate change.</text>`);
+  if (unused.length) {
+  o.push(`<rect x="12" y="${ZONE}" width="${W - 24}" height="${HT - ZONE - 14}" rx="18" fill="${c.zone}" stroke="${c.zoneLine}" stroke-width="1.5" stroke-dasharray="7 6"/>`);
+  o.push(`<text x="34" y="${ZONE + 34}" font-size="13" font-weight="700" letter-spacing="2.4" fill="${c.mute}">KEPT BUT UNUSED</text>`);
+  o.push(`<text x="34" y="${ZONE + 54}" font-size="12.5" fill="${c.mute}">Older RSVP tables. Nothing reads them, and nothing was deleted (migration 0004). Dropping them is a separate change.</text>`);
+  }
 
   // relations (under cards)
   const L = [];
-  const g = T.guests, p = T.parties, h = T.party_history, e = T.email_log, ph = T.photos;
-  const crow = (x, y, dir) => `<path d="M${x} ${y - 9}L${x + dir * 14} ${y}L${x} ${y + 9}M${x + dir * 14} ${y - 9}v18" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>`;
+    const crow = (x, y, dir) => `<path d="M${x} ${y - 9}L${x + dir * 14} ${y}L${x} ${y + 9}M${x + dir * 14} ${y - 9}v18" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>`;
   const one = (x, y, dir) => `<path d="M${x + dir * 6} ${y - 9}v18M${x + dir * 12} ${y - 9}v18" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>`;
   const label = (x, y, s, col, anchor = "middle") => `<text x="${x}" y="${y}" font-size="11.5" font-style="italic" text-anchor="${anchor}" fill="${col}" stroke="${c.bg}" stroke-width="5" paint-order="stroke">${esc(s)}</text>`;
-  // guests -> parties
-  { const y1 = rowY(g, "party_id"), y2 = rowY(p, "id"), x1 = g.x + g.w, x2 = p.x;
-    L.push(`<path d="M${x1} ${y1}C${x1 + 70} ${y1} ${x2 - 70} ${y2} ${x2} ${y2}" fill="none" stroke="${c.line}" stroke-width="2.2"/>`, crow(x1 + 1, y1, 1), one(x2 - 1, y2, -1), label((x1 + x2) / 2, (y1 + y2) / 2 - 12, "many guests", c.line), label((x1 + x2) / 2, (y1 + y2) / 2 + 4, "per party", c.line)); }
-  // party_history -> parties
-  { const y1 = rowY(h, "party_id"), y2 = rowY(p, "id"), x1 = h.x, x2 = p.x + p.w;
-    L.push(`<path d="M${x1} ${y1}C${x1 - 60} ${y1} ${x2 + 60} ${y2} ${x2} ${y2}" fill="none" stroke="${c.line}" stroke-width="2.2"/>`, crow(x1 - 1, y1, -1), one(x2 + 1, y2, 1), label((x1 + x2) / 2, (y1 + y2) / 2 - 4, "every save", c.line)); }
-  // email_log -> parties (soft)
-  { const x = e.x + e.w / 2 - 40, y1 = e.y, y2 = p.y + H(p);
-    L.push(`<path d="M${x} ${y1}V${y2}" fill="none" stroke="${c.soft}" stroke-width="2" stroke-dasharray="6 5"/>`, `<circle cx="${x}" cy="${y1 - 4}" r="4" fill="${c.soft}"/>`, `<circle cx="${x}" cy="${y2 + 4}" r="4" fill="none" stroke="${c.soft}" stroke-width="2"/>`, label(x + 8, (y1 + y2) / 2 + 4, "party_id, no foreign key", c.soft, "start")); }
-  // photos -> parties (soft)
-  { const x1 = ph.x + 50, y1 = ph.y, x2 = p.x + p.w - 50, y2 = p.y + H(p);
-    L.push(`<path d="M${x1} ${y1}V${y1 - 26}Q${x1} ${y1 - 40} ${x1 - 14} ${y1 - 40}H${x2 + 14}Q${x2} ${y1 - 40} ${x2} ${y1 - 54}V${y2}" fill="none" stroke="${c.soft}" stroke-width="2" stroke-dasharray="6 5"/>`, `<circle cx="${x1}" cy="${y1 - 4}" r="4" fill="${c.soft}"/>`, `<circle cx="${x2}" cy="${y2 + 4}" r="4" fill="none" stroke="${c.soft}" stroke-width="2"/>`, label((x1 + x2) / 2 + 20, y1 - 46, "slot  party:‹id›, no foreign key", c.soft)); }
+  // every foreign key in the migrations becomes a solid link from the child column to the parent's id
+  const links = [];
+  for (const [name, t] of Object.entries(T)) if (t.kind !== "unused") for (const [col, , badge, ref] of t.cols) if (badge === "fk" && T[ref]) links.push([T[name], col, T[ref]]);
+  for (const [child, col, parent] of links) {
+    const y1 = rowY(child, col), y2 = rowY(parent, "id");
+    const right = child.x + child.w <= parent.x;           // child sits left of the parent
+    const x1 = right ? child.x + child.w : child.x, x2 = right ? parent.x : parent.x + parent.w, d = right ? 1 : -1;
+    L.push(`<path d="M${x1} ${y1}C${x1 + 70 * d} ${y1} ${x2 - 70 * d} ${y2} ${x2} ${y2}" fill="none" stroke="${c.line}" stroke-width="2.2"/>`, crow(x1 + d, y1, d), one(x2 - d, y2, -d),
+      label((x1 + x2) / 2, (y1 + y2) / 2 - 4, `${Object.keys(T).find(k => T[k] === child)}.${col}`, c.line));
+  }
+  // conventions that are not database foreign keys: dashed
+  SOFT.forEach(([tn, col, pn], i) => {
+    const t = T[tn], p2 = T[pn]; if (!t || !p2) return;
+    const below = t.y > p2.y;
+    if (tn === "photos") {
+      const x1 = t.x + 50, y1 = t.y, x2 = p2.x + p2.w - 50, y2 = p2.y + H(p2);
+      L.push(`<path d="M${x1} ${y1}V${y1 - 26}Q${x1} ${y1 - 40} ${x1 - 14} ${y1 - 40}H${x2 + 14}Q${x2} ${y1 - 40} ${x2} ${y1 - 54}V${y2}" fill="none" stroke="${c.soft}" stroke-width="2" stroke-dasharray="6 5"/>`, `<circle cx="${x1}" cy="${y1 - 4}" r="4" fill="${c.soft}"/>`, `<circle cx="${x2}" cy="${y2 + 4}" r="4" fill="none" stroke="${c.soft}" stroke-width="2"/>`, label((x1 + x2) / 2 + 20, y1 - 46, "slot  party:‹id›, no foreign key", c.soft));
+    } else if (below) {
+      const x = t.x + t.w / 2 - 40, y1 = t.y, y2 = p2.y + H(p2);
+      L.push(`<path d="M${x} ${y1}V${y2}" fill="none" stroke="${c.soft}" stroke-width="2" stroke-dasharray="6 5"/>`, `<circle cx="${x}" cy="${y1 - 4}" r="4" fill="${c.soft}"/>`, `<circle cx="${x}" cy="${y2 + 4}" r="4" fill="none" stroke="${c.soft}" stroke-width="2"/>`, label(x + 8, (y1 + y2) / 2 + 4, `${col}, no foreign key`, c.soft, "start"));
+    }
+  });
   o.push(...L);
 
   // cards
@@ -120,5 +176,6 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
   o.push(`</svg>`);
   return o.join("\n");
 }
-for (const th of ["light", "dark"]) writeFileSync(join(out, th === "light" ? "schema.svg" : "schema-dark.svg"), render(th));
+if (process.argv[1] === fileURLToPath(import.meta.url))
+for (const th of ["light", "dark"]) writeFileSync(join(OUT, th === "light" ? "schema.svg" : "schema-dark.svg"), render(th));
 console.log("wrote schema.svg and schema-dark.svg");
