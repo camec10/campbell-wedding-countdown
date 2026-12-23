@@ -3,7 +3,7 @@
 import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody } from "./security.mjs";
 import { verifyAccess, accessConfigured } from "./access.mjs";
-import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveSettings } from "./responses.mjs";
+import { loadOverview, partiesXlsx, reopenParty, deleteParty, loadSettings, saveSettings } from "./responses.mjs";
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
@@ -73,7 +73,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const method = request.method;
   if (method === "GET") {
     if (path === "/api/admin/parties") return partiesScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
-    if (path === "/api/admin/parties.csv") return file(partiesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="parties.csv"' });
+    if (path === "/api/admin/parties.xlsx") return file(partiesXlsx((await loadOverview(env.DB)).parties), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", { "content-disposition": 'attachment; filename="parties.xlsx"' });
     if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/details/prompt") return page(promptPage({ prompt: buildPrompt(await loadDetails(env.DB), SECTIONS) }), 200, "Mass update prompt");
     if (path === "/api/admin/details") {

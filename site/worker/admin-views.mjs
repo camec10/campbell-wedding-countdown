@@ -54,7 +54,7 @@ ${t.steak.map(s => `<div><dt>${esc(s.label)}</dt><dd>${s.count}</dd></div>`).joi
 <div><dt>With dietary notes</dt><dd>${t.withDietary}</dd></div>
 </dl>
 <p class="hint">Reopen lets one party sign up or edit after the deadline for that many days; 0 closes it again.${t.notSignedUp ? ` ${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.` : ""}</p>
-<p class="admin-links"><a href="/api/admin/parties.csv">Download CSV</a></p>
+<p class="admin-links"><a href="/api/admin/parties.xlsx">Download to Excel</a></p>
 <table class="admin-table"><thead><tr><th>Party</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
 ${rows || '<tr><td colspan="4">Nobody has signed up yet.</td></tr>'}
 </tbody></table>`;
