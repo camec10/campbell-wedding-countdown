@@ -27,37 +27,59 @@ function mailLine(p) {
 // The Parties screen (WS-AD-3): totals, one row per party with its guests, steak temperatures and dietary notes, reopen and delete.
 export function partiesPage({ overview, notice = "", error = "" }) {
   const { parties, totals: t } = overview;
-  const rows = parties.map(p => {
+  // A party's label is its number in the CSV export plus its first guest, such as "1 · Sam Rivera"; a row from the earlier guest list has no number.
+  let n = 0;
+  const label = p => (p.registered ? `${++n} · ` : "") + (p.guests[0]?.name ?? "");
+  const labelled = parties.map(p => ({ p, name: label(p) }));
+  const rows = labelled.map(({ p, name }) => {
     const open = p.reopenedUntil ? `<br><span class="hint">Reopened until ${esc(whenLabel(p.reopenedUntil))}</span>` : "";
-    const who = p.registered
-      ? (p.attending === "no" ? `<strong>Not attending</strong><br>` : "") + p.guests.map(g => `${esc(g.name)}: ${p.attending === "no" ? "" : esc(steakLabel(g.steak) || "no steak choice")}${g.dietary ? ` · ${esc(g.dietary)}` : ""}`).join("<br>") + (p.shuttle ? `<br>Group shuttle: ${esc(shuttleLabel(p.shuttle).toLowerCase())}` : "")
-      : `${p.guests.map(g => esc(g.name)).join("<br>")}<br><span class="hint">Has not signed up (from the earlier guest list)</span>`;
-    return `<tr>
-<td>${who}${open}</td>
-<td>${esc(p.email)}${mailLine(p)}</td>
-<td>${p.registered ? esc(whenLabel(p.updatedAt)) : ""}</td>
-<td><form method="post" action="/api/admin/parties/reopen" class="reopen-form">
+    const tag = (on, text) => `<span class="tag ${on ? "tag-yes" : "tag-no"}">${text}</span>`;
+    const attend = !p.registered ? "" : tag(p.attending !== "no", p.attending === "no" ? "No" : "Yes");
+    const shuttle = p.registered && p.attending !== "no" && shuttleLabel(p.shuttle) ? tag(p.shuttle === "yes", esc(shuttleLabel(p.shuttle))) : "";
+    const inline = p.registered ? `<ul class="party-guests">${p.guests.map(g => `<li><strong>${esc(g.name)}</strong>${p.attending === "no" ? '<br><span class="hint">Party not attending</span>' : `<br>Steak: ${esc(steakLabel(g.steak) || "none chosen")}`}${g.dietary ? `<br>Dietary: ${esc(g.dietary)}` : ""}</li>`).join("")}</ul>` : "";
+    return `<tr class="party-row" data-party="${esc(p.id)}">
+<td data-label="Party"><strong class="party-name">${esc(name)}</strong>${p.registered ? "" : `<br><span class="hint">Has not signed up (from the earlier guest list)${p.guests.length > 1 ? `: ${esc(p.guests.map(g => g.name).join(", "))}` : ""}</span>`}${open}${inline}</td>
+<td data-label="Guests">${p.guests.length}</td>
+<td data-label="Attending">${attend}</td>
+<td data-label="Shuttle">${shuttle}</td>
+<td data-label="Email">${esc(p.email)}${mailLine(p)}</td>
+<td data-label="Last change">${p.registered ? esc(whenLabel(p.updatedAt)) : ""}</td>
+<td data-label="Actions"><details class="manage"><summary>Manage</summary><p class="hint">Reopen lets this party sign up or edit after the deadline for that many days; 0 closes it again.</p><form method="post" action="/api/admin/parties/reopen" class="reopen-form">
 <input type="hidden" name="id" value="${esc(p.id)}">
 <label>Days <input name="days" type="number" min="0" max="${MAX_REOPEN_DAYS}" value="7" required></label>
 <button class="button small" type="submit">Reopen</button></form>
 <form method="post" action="/api/admin/parties/delete" class="delete-form">
 <input type="hidden" name="id" value="${esc(p.id)}">
-<button class="link-button danger" type="submit" data-confirm="Delete this party and everything saved for it?">Delete</button></form></td>
+<button class="link-button danger" type="submit" data-confirm="Delete this party and everything saved for it?">Delete</button></form></details></td>
 </tr>`;
   }).join("\n");
+  // One row per guest of a signed-up party, grouped by party; a party that is not attending says so instead of a steak choice.
+  const guestRows = labelled.filter(({ p }) => p.registered).flatMap(({ p, name }) => p.guests.map(g => `<tr class="guest-row" data-party="${esc(p.id)}">
+<td data-label="Guest" class="g-name">${esc(g.name)}</td>
+<td data-label="Party">${esc(name)}</td>
+<td data-label="Steak"${p.attending === "no" ? ' class="no-label"' : ""}>${p.attending === "no" ? '<span class="hint">Party not attending</span>' : esc(steakLabel(g.steak) || "none chosen")}</td>
+<td data-label="Dietary note">${g.dietary ? esc(g.dietary) : ""}</td>
+</tr>`)).join("\n");
   return `<h1 class="page-title">Parties</h1>
 ${bar("parties")}
 ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
-<dl class="totals">
+<dl class="totals tiles">
 <div><dt>Parties</dt><dd>${t.parties}</dd></div><div><dt>Guests</dt><dd>${t.guests}</dd></div><div><dt>Parties attending</dt><dd>${t.attendingParties}</dd></div><div><dt>Parties not attending</dt><dd>${t.notAttendingParties}</dd></div><div><dt>Guests attending</dt><dd>${t.attending}</dd></div><div><dt>Want the shuttle</dt><dd>${t.shuttleYes}</dd></div><div><dt>Don’t want the shuttle</dt><dd>${t.shuttleNo}</dd></div>
-${t.steak.map(s => `<div><dt>${esc(s.label)}</dt><dd>${s.count}</dd></div>`).join("")}
+${t.steak.map(s => `<div><dt>${esc(s.key === "none" ? s.label : "Steak: " + s.label.toLowerCase())}</dt><dd>${s.count}</dd></div>`).join("")}
 <div><dt>With dietary notes</dt><dd>${t.withDietary}</dd></div>
 </dl>
-<p class="hint">Reopen lets one party sign up or edit after the deadline for that many days; 0 closes it again.${t.notSignedUp ? ` ${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.` : ""}</p>
-<p class="admin-links"><a href="/api/admin/parties.xlsx">Download to Excel</a></p>
-<table class="admin-table"><thead><tr><th>Party</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
-${rows || '<tr><td colspan="4">Nobody has signed up yet.</td></tr>'}
-</tbody></table>`;
+${t.notSignedUp ? `<p class="hint small-note">${t.notSignedUp} row${t.notSignedUp === 1 ? " is" : "s are"} from the earlier guest list and ${t.notSignedUp === 1 ? "has" : "have"} not signed up; they are not in the totals.</p>` : ""}
+<div class="section-head"><h2 class="admin-subtitle">Parties</h2><a class="button small download" href="/api/admin/parties.xlsx">Download to Excel</a></div>
+<table class="admin-table parties-table"><thead><tr><th>Party</th><th>Guests</th><th>Attending</th><th>Shuttle</th><th>Email</th><th>Last change</th><th>Actions</th></tr></thead><tbody>
+${rows || '<tr><td colspan="7">Nobody has signed up yet.</td></tr>'}
+</tbody></table>
+<div class="section-head"><h2 class="admin-subtitle" id="guests-title">Guests</h2><button type="button" class="guests-toggle" id="guests-toggle" aria-expanded="false" aria-controls="guest-list" hidden>Show all guests</button></div>
+<div class="guest-list" id="guest-list">
+<div class="filter-note" id="guest-filter" role="status" hidden><span id="guest-filter-text"></span> <button type="button" class="link-button" id="guest-filter-clear">Show all</button></div>
+<table class="admin-table guests-table"><thead><tr><th>Guest</th><th>Party</th><th>Steak</th><th>Dietary note</th></tr></thead><tbody>
+${guestRows || '<tr><td colspan="4">No guests yet.</td></tr>'}
+</tbody></table>
+</div>`;
 }
 
 // The Settings screen (WS-AD-4): the RSVP deadline and the contact lines shown when RSVPs are closed.

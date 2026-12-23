@@ -146,6 +146,10 @@ fieldset.choice.needs-answer { border-left: 3px solid var(--error); padding-left
 .link-button.danger { color: var(--error); }
 .admin-table { border-collapse: collapse; margin: 0 auto 20px; text-align: left; }
 .admin-table th, .admin-table td { border: 1px solid var(--ink); padding: 6px 10px; vertical-align: top; }
+.admin-subtitle { text-align: center; font: 700 1.2rem/1.4 var(--serif); margin: 24px 0 8px; }
+.section-head { position: relative; max-width: 1000px; margin: 0 auto; }
+.section-head .download { position: absolute; right: 0; top: 50%; transform: translateY(-35%); }
+.small-note { text-align: center; font-size: .9rem; margin-bottom: 8px; }
 .admin-table .row-error td { color: var(--error); font-weight: 700; }
 .totals { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin: 0 0 16px; }
 .totals div { text-align: center; }
@@ -331,3 +335,71 @@ input:not(#_), textarea:not(#_), select:not(#_) { font-family: var(--body); }
 main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --serif: var(--plain); --sans: var(--plain); --body: var(--plain); font-family: var(--plain); font-size: 16px; }
 .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
 details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Parties screen look (WS-AD-2): soft dividers, tags and tiles with the site's 3 px corners, outlined buttons, pale-gold hover and selected rows. */
+.totals.tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 1000px; margin: 0 auto 16px; }
+.totals.tiles div { flex: 0 1 140px; background: var(--gold-tint); border-radius: 3px; padding: 8px 6px 6px; display: flex; flex-direction: column; justify-content: space-between; }
+.totals.tiles dt { font-size: .65rem; line-height: 1.3; }
+.totals.tiles dd { font-size: 1.35rem; line-height: 1.3; }
+.admin-table { border-collapse: separate; border-spacing: 0; width: 100%; max-width: 1000px; }
+.admin-table th { text-align: left; border: 0; border-bottom: 2px solid var(--gold); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; }
+.admin-table td { border: 0; border-bottom: 1px solid rgba(62, 62, 62, .15); padding: 14px 12px; }
+.party-row:hover td { background: var(--gold-tint); }
+.party-row.is-selected td { background: rgba(176, 144, 67, .22); }
+.party-pick { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 4px 6px; margin: -4px -6px; border-radius: 3px; cursor: pointer; text-align: left; }
+.party-pick:hover, .party-pick[aria-pressed="true"] { background: rgba(176, 144, 67, .22); }
+.party-pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 3px; font-size: .8rem; font-weight: 700; line-height: 1.5; }
+.tag-yes { background: rgba(176, 144, 67, .22); }
+.tag-no { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+/* Manage and Show all guests are the site's small dark button (.button.small), so every button on this screen looks the same. */
+.manage summary, .guests-toggle { cursor: pointer; font-family: var(--serif); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #FFFFFF; background: var(--ink); list-style: none; padding: 8px 18px; border: 0; border-radius: 3px; display: inline-block; min-height: 36px; }
+.manage summary::after { content: "\25BE" / ""; margin-left: .5em; }
+.manage[open] summary::after { content: "\25B4" / ""; }
+.manage summary:focus-visible, .guests-toggle:focus-visible, .button.small:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.manage summary::-webkit-details-marker { display: none; }
+.manage .hint { font-size: .85rem; margin: 8px 0 0; max-width: 260px; }
+.manage form { margin-top: 8px; }
+.admin-table td { vertical-align: middle; }
+@media (min-width: 761px) { .parties-table td[data-label="Party"], .parties-table td[data-label="Last change"] { white-space: nowrap; } }
+.guests-toggle { display: none; }
+.guest-row.is-filtered-out { display: none; }
+.filter-note { max-width: 1000px; margin: 0 auto 8px; background: var(--gold-tint); border-radius: 3px; padding: 6px 16px; text-align: center; font-size: .95rem; }
+.guests-table { max-width: 1000px; table-layout: fixed; }
+.guests-table th:nth-child(1) { width: 22%; }
+.guests-table th:nth-child(2) { width: 22%; }
+.guests-table th:nth-child(3) { width: 20%; }
+.guests-table .g-name { font-weight: 700; }
+.party-guests { display: none; list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid rgba(62, 62, 62, .15); }
+.party-guests li + li { margin-top: 6px; }
+
+/* Phones: each party is a rounded card and each guest one or two short lines, so neither table scrolls sideways. Tapping a party opens its guests inside its card. */
+@media (max-width: 760px) {
+  .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
+  .admin-table thead { position: absolute; left: -9999px; }
+  .section-head { text-align: center; }
+  .section-head .download { position: static; transform: none; margin-bottom: 8px; }
+  .section-head .button.small, .manage summary, .guests-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+  .admin-table tr { border: 1px solid rgba(62, 62, 62, .2); border-radius: 3px; margin-bottom: 10px; padding: 8px 0; }
+  .admin-table td { border: 0; padding: 3px 14px; overflow-wrap: anywhere; }
+  .party-row:hover td, .party-row.is-selected td { background: none; }
+  .party-row.is-selected { background: rgba(176, 144, 67, .22); border-color: var(--gold); }
+  .party-row.is-selected .party-guests { display: block; }
+  .party-pick { display: flex; justify-content: space-between; align-items: center; width: calc(100% + 12px); }
+  .party-pick::after { content: "\203A" / ""; font-size: 1.5rem; line-height: 1; transform: rotate(90deg); margin-right: 4px; }
+  .party-pick[aria-pressed="true"]::after { transform: rotate(-90deg); }
+  .parties-table td[data-label="Guests"], .parties-table td[data-label="Attending"], .parties-table td[data-label="Shuttle"], .parties-table td[data-label="Email"], .parties-table td[data-label="Last change"] { display: flex; gap: 8px; align-items: center; }
+  .parties-table td[data-label]:not([data-label="Party"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
+  .parties-table td[data-label="Actions"] { padding-top: 6px; }
+  .guests-table tr.guest-row.is-filtered-out { display: grid; }
+  .filter-note { display: none !important; }
+  .guests-toggle { display: inline-flex; }
+  .guest-list.is-folded { display: none; }
+  .guests-table td { width: auto; }
+  .guests-table tr { display: block; }
+  .guests-table tr.guest-row.is-filtered-out { display: block; }
+  .guests-table td[data-label="Party"] { font-size: .85em; }
+  .guests-table td[data-label="Steak"]:not(.no-label)::before { content: "Steak: "; }
+  .guests-table td[data-label="Dietary note"]::before { content: "Dietary: "; }
+  .admin-table td[data-label]:empty { display: none; }
+}
