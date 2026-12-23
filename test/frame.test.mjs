@@ -53,5 +53,7 @@ test("WS-PG-3: /api/frame is a 404 with nothing uploaded, streams the picture to
 test("WS-PG-3: the stylesheet lays the frame picture over each day box by its four corners, with a plain thin gold line when none is uploaded", () => {
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.day::after \{[^}]*border: 1px solid var\(--gold\)[^}]*border-image: url\("\/api\/frame"\) 37% 42% \/ 161px 136px stretch[^}]*pointer-events: none/);
-  assert.match(css, /\.day \{[^}]*background: var\(--gold-tint\)[^}]*padding: 0 40px 40px; margin: 32px 0/);
+  assert.match(css, /\.day \{[^}]*isolation: isolate[^}]*padding: 0 40px 40px; margin: 32px 0/);
+  assert.doesNotMatch(css, /\.day \{[^}]*background/); // the fill is not on the whole box: it would show outside the frame's lines
+  assert.match(css, /\.day::before \{[^}]*z-index: -1; inset: 27px 25px; background: var\(--gold-tint\)/); // inside the frame's thin lines only, behind the text
 });
