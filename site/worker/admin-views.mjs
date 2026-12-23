@@ -69,7 +69,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
 <td data-label="Dietary note">${g.dietary ? esc(g.dietary) : ""}</td>
 </tr>`)).join("\n");
   // The totals are tiles in related order; each tile carries the length of its row at phone, tablet and desktop widths (rowLengths) so no row holds one tile.
-  const tileList = [["Parties", t.parties], ["Guests", t.guests], ["Parties attending", t.attendingParties], ["Parties not attending", t.notAttendingParties], ["Guests attending", t.attending], ["Want the shuttle", t.shuttleYes], ["Don’t want the shuttle", t.shuttleNo],
+  const tileList = [["Parties", t.parties], ["Guests", t.guests], ["Parties attending", t.attendingParties], ["Parties not attending", t.notAttendingParties], ["Guests attending", t.attending], ["Shuttle: yes", t.shuttleYes], ["Shuttle: no", t.shuttleNo],
     ...t.steak.map(s => [s.key === "none" ? s.label : "Steak: " + s.label.toLowerCase(), s.count]), ["With dietary notes", t.withDietary]];
   const [ph, tb, dk] = [rowLengths(tileList.length, true), rowLengths(tileList.length, 5), rowLengths(tileList.length, 7)];
   const tiles = tileList.map(([name, n], i) => `<div class="ph${ph[i]} tb${tb[i]} dk${dk[i]}"><dt>${esc(name)}</dt><dd>${n}</dd></div>`).join("");
