@@ -350,8 +350,8 @@ details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; 
 .party-pick:hover, .party-pick[aria-pressed="true"] { background: rgba(176, 144, 67, .22); }
 .party-pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .tag { display: inline-block; padding: 2px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; line-height: 1.5; }
-.tag-yes { background: rgba(46, 125, 91, .14); color: var(--ok); }
-.tag-no { background: rgba(163, 40, 60, .12); color: var(--error); }
+.tag-yes { background: rgba(176, 144, 67, .22); }
+.tag-no { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
 .manage summary, .manage-button { cursor: pointer; font-size: .85rem; color: var(--ink); opacity: .75; list-style: none; padding: 4px 12px; border: 1px solid rgba(62, 62, 62, .3); border-radius: 999px; display: inline-block; }
 .manage summary::-webkit-details-marker { display: none; }
 .manage-button { text-decoration: none; }

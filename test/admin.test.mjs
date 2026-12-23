@@ -138,6 +138,16 @@ test("WS-AD-2: tapping a party filters the Guests table (script), and the page i
   assert.match(js, /Showing /);
 });
 
+test("WS-LK-1, WS-LK-5: the Yes/No tags use the dark gray text and the gold tint, never the status colors", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  for (const cls of [".tag", ".tag-yes", ".tag-no"]) {
+    const rule = css.match(new RegExp("^\\" + cls + " \\{([^}]*)\\}", "m"))?.[1] ?? "";
+    assert.ok(rule, cls + " has a rule");
+    assert.doesNotMatch(rule, /--ok|--error|#2E7D5B|#A3283C/i, cls);
+  }
+});
+
 test("WS-AD-3/WS-SC-3: Excel download has a row per guest and keeps every guest text as text", async () => {
   const s = await setup();
   const res = await s.call("/api/admin/parties.xlsx");
