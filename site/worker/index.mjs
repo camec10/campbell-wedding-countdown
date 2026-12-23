@@ -12,8 +12,8 @@ import { servePhoto, serveCrest, serveCrestIcon, serveFrame, listSlot, listSlots
 import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
-import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
-import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
+import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext, clearedGuestCookie } from "./gate.mjs";
+import { unlockPage, signOutPage, WRONG, slowDown } from "./gate-views.mjs";
 
 // A JSON response with the security headers.
 const json = jsonResponse;
@@ -211,6 +211,18 @@ async function routeSite(request, env, now, deps) {
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
     if (!fromSite(request) || bodyKind(request) === null) return json({ error: "forbidden" }, 403);
     return unlockRoute(request, env, now);
+  }
+  if (path === "/sign-out") {   // WS-GT-9: open to everyone, so a signed-out visitor sees it too
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    return gatePage(signOutPage(), 200, { "cache-control": "no-store" });
+  }
+  if (path === "/api/sign-out") {
+    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+    if (!fromSite(request)) return json({ error: "forbidden" }, 403);
+    const headers = new Headers({ ...SECURITY_HEADERS, location: "/" });
+    headers.append("set-cookie", clearedGuestCookie());
+    headers.append("set-cookie", clearedCookie());
+    return new Response(null, { status: 303, headers });
   }
   if (path === "/api/crest") {   // the one picture open without the passcode (WS-PH-11)
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });

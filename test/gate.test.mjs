@@ -249,3 +249,29 @@ test("WS-INV-8, WS-GT-1: the front address shows the passcode page itself, and o
   const sitemap = await s.call("/sitemap.xml");
   assert.equal(sitemap.status, 200, "the sitemap is open without the passcode");
 });
+
+test("WS-GT-9: the sign-out page is open, one POST from the site clears both cookies, and nothing else changes", async () => {
+  const s = await setup();
+  const guest = s.cookieOf(await s.unlock());
+  const page = await s.call("/sign-out", { cookie: guest });
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /action="\/api\/sign-out"/);
+  assert.match(html, /href="\/cdn-cgi\/access\/logout"/);
+  assert.match(page.headers.get("x-robots-tag"), /noindex/);
+  assert.equal((await s.call("/sign-out")).status, 200, "open without the passcode");
+  assert.equal((await s.call("/sign-out", { method: "POST", data: {} })).status, 405);
+  assert.equal((await s.call("/api/sign-out")).status, 405, "a link or preload cannot sign anyone out");
+  const foreign = await s.call("/api/sign-out", { method: "POST", data: {}, headers: { origin: "https://evil.test" } });
+  assert.equal(foreign.status, 403);
+  const out = await s.call("/api/sign-out", { method: "POST", data: {}, cookie: guest });
+  assert.equal(out.status, 303);
+  assert.equal(out.headers.get("location"), "/");
+  const cookies = out.headers.getSetCookie();
+  assert.equal(cookies.length, 2);
+  assert.ok(cookies.some(c => c.startsWith("__Host-guest=;") && /Max-Age=0/.test(c) && /HttpOnly/.test(c) && /Secure/.test(c)));
+  assert.ok(cookies.some(c => c.startsWith("__Host-rsvp=;") && /Max-Age=0/.test(c)));
+  assert.equal((await s.call("/api/sign-out", { method: "POST", data: {} })).status, 303, "already signed out is fine");
+  assert.equal((await s.call("/schedule")).status, 303, "without the cookie the gate closes again");
+  assert.equal((await s.call("/schedule", { cookie: guest })).status, 200, "the passcode is untouched, so the same passcode still works");
+});
