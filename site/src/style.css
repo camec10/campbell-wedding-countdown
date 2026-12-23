@@ -25,7 +25,7 @@ a { color: var(--ink); }
 main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 
 .site-header { text-align: center; padding-top: 32px; }
-.site-title { display: inline-block; font: 400 clamp(2.6rem, 9vw, 4rem)/1.1 var(--script); text-decoration: none; }
+.site-title { display: inline-block; font: 400 clamp(2rem, 6vw, 2.8rem)/1.1 var(--script); white-space: nowrap; text-decoration: none; } /* one line, the size of the Love Story heading */
 .site-title.crest-link { display: block; line-height: 0; }
 .header-crest { width: auto; height: clamp(96px, 28vw, 150px); max-width: 100%; margin: 0 auto; mix-blend-mode: multiply; } /* the crest in the header of every page but Home (WS-LK-3) */
 .menu-button, .menu-close, .menu-head, .menu-crest { display: none; }
@@ -49,7 +49,8 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
 /* Narrow screens: a hamburger button at the top right slides the menu in from the right (WS-LK-4).
    Only when scripts run, so the nav is never lost. */
 @media (max-width: 899px) {
-  .site-header { position: relative; padding-left: 64px; padding-right: 64px; } /* the title wraps clear of the menu button */
+  .site-header { position: relative; } /* the title stays on one line, shrinking on the narrowest phones so it ends before the menu button */
+  .site-title { font-size: min(clamp(2rem, 6vw, 2.8rem), calc((100vw - 116px) / 8.5)); }
   .js .menu-button { display: block; position: absolute; top: 20px; right: 12px; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; cursor: pointer; }
   .menu-bars, .menu-bars::before, .menu-bars::after { position: absolute; left: 10px; width: 24px; height: 2px; background: var(--ink); content: ""; }
   .menu-bars { top: 21px; }
@@ -138,7 +139,7 @@ fieldset.guest label { margin-right: 0; }
 [hidden] { display: none !important; }
 
 /* Content pages (WS-PG-2 to WS-PG-8). */
-.hero { padding-bottom: 24px; }
+.hero { padding-bottom: 24px; margin-top: -32px; } /* Home: the photos sit close under the title */
 /* The wedding crest on the sign-in page and on Home in place of the names (WS-PH-11): shown whole, never cropped; multiply lets a white JPEG sit on the white page. */
 .crest { display: block; width: min(260px, 70vw); height: auto; margin: 0 auto 16px; mix-blend-mode: multiply; }
 .couple-crest { display: block; margin: 0 0 8px; line-height: 0; }
@@ -167,6 +168,7 @@ fieldset.guest label { margin-right: 0; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
 .day-title { color: #946D14; font-weight: 400; margin-bottom: 0; }
+.villa-title { color: #946D14; } /* the accommodation heading, same deep gold as the day headings (WS-LK-1) */
 .day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
 .day-rule + .event .event-icon { margin-top: 12px; }
 .story { max-width: 700px; margin: 32px auto 0; }
