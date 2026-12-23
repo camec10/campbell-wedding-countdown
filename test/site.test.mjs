@@ -72,7 +72,7 @@ test("WS-LK-1, WS-LK-5: white ground, #3E3E3E text, contrast at least 4.5:1", ()
 
 test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no animation", () => {
   const html = read("index.html"), css = read("style.css");
-  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+  assert.match(html, /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/);
   assert.match(html, /class="menu-button"[^>]*aria-expanded="false"[^>]*aria-controls="site-nav"/);
   assert.match(css, /@media \(max-width: 899px\)/);
   assert.match(css, /prefers-reduced-motion: reduce/);
@@ -172,6 +172,19 @@ test("WS-LK-3: the Home title is one line, the Love Story size, and clear of the
   assert.match(rule(".site-title"), /white-space: nowrap/);
   assert.match(rule(".site-title"), size);
   assert.match(rule(".section-title, .day-title"), size, "the same size as the Love Story heading");
-  assert.match(css, /\.site-title \{ font-size: min\(clamp\(2rem, 6vw, 2\.8rem\), calc\(\(100vw - 116px\) \/ 8\.5\)\); \}/, "shrinks on a narrow phone to end before the menu button");
+  assert.match(css, /--title-size: min\(clamp\(2rem, 6vw, 2\.8rem\), calc\(\(100vw - 116px\) \/ 8\.5\)\);/, "shrinks on a narrow phone to end before the menu button");
+  assert.match(css, /\.site-title \{ font-size: var\(--title-size\); \}/);
+  assert.match(css, /--btn-top: calc\(10px \+ var\(--title-size\) \* \.6\)/, "the menu button's middle bar is level with the middle of the title's lowercase letters");
+  assert.match(css, /\.menu-button \{[^}]*top: var\(--btn-top\)/);
+  assert.match(css, /\.menu-close \{[^}]*top: var\(--btn-top\)/, "the open menu's X stays where the button was");
   assert.match(rule(".hero"), /margin-top: -32px/, "the photos sit close under the title");
+});
+
+test("WS-PG-2/WS-LK-4: the Home photos run edge to edge with no sideways scrolling, and the page runs under an iPhone notch with its text kept clear", () => {
+  const css = read("style.css");
+  assert.match(css, /\n\.carousel \{[^}]*width: 100vw;[^}]*var\(--bleed\)/);
+  assert.match(css, /\n\.hero-photo \{[^}]*width: 100vw;[^}]*var\(--bleed\)/);
+  assert.match(css, /\nbody \{ overflow-x: clip;/);
+  assert.match(css, /--pad-l: max\(20px, env\(safe-area-inset-left/);
+  assert.match(css, /--pad-r: max\(20px, env\(safe-area-inset-right/);
 });
