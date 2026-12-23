@@ -23,9 +23,13 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 500 20px/1.55 var(--body); font-variant-numeric: lining-nums; }
 a { color: var(--ink); }
-main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+/* The page runs edge to edge (viewport-fit=cover), so the text keeps clear of an iPhone's notch in landscape (--pad-l, --pad-r) and the Home photos can reach the very edges (WS-PG-2). */
+:root { --pad-l: max(20px, env(safe-area-inset-left, 0px)); --pad-r: max(20px, env(safe-area-inset-right, 0px));
+  --bleed: calc(50% - 50vw - (var(--pad-l) - var(--pad-r)) / 2); } /* the left margin that pulls a block in the text column out to the left edge of the screen */
+body { overflow-x: clip; } /* the full-width photos are 100vw, which counts a desktop scrollbar: never a sideways scroll bar */
+main, .site-header, .site-footer { max-width: 1120px; margin: 0 auto; padding: 0 var(--pad-r) 0 var(--pad-l); }
 
-.site-header { text-align: center; padding-top: 32px; }
+.site-header { text-align: center; padding-top: max(32px, env(safe-area-inset-top, 0px));  }
 .site-title { display: inline-block; font: 400 clamp(2rem, 6vw, 2.8rem)/1.1 var(--script); white-space: nowrap; text-decoration: none; } /* one line, the size of the Love Story heading */
 .site-title.crest-link { display: block; line-height: 0; }
 .header-crest { width: auto; height: clamp(96px, 28vw, 150px); max-width: 100%; margin: 0 auto; mix-blend-mode: multiply; } /* the crest in the header of every page but Home (WS-LK-3) */
@@ -44,7 +48,7 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
 .button { font-family: var(--serif); display: inline-block; background: var(--ink); color: #FFFFFF; text-decoration: none; border-radius: 3px; padding: 12px 28px; text-transform: uppercase; letter-spacing: .08em; font-size: .85rem; }
 .button:focus-visible, .menu-button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-.site-footer { font-family: var(--serif); text-align: center; padding-bottom: 40px; font-size: .9rem; }
+.site-footer { font-family: var(--serif); text-align: center; padding-bottom: max(40px, env(safe-area-inset-bottom, 0px)); font-size: .9rem; }
 .site-footer p { margin: 0; border-top: 1px solid var(--ink); padding-top: 20px; }
 .footer-monogram { display: block; width: auto; height: 64px; max-width: 40vw; margin: 0 auto; mix-blend-mode: multiply; } /* the JC monogram in the footer (WS-LK-3, WS-PH-11) */
 
@@ -52,15 +56,21 @@ main { padding-top: 48px; padding-bottom: 64px; text-align: center; min-height: 
    Only when scripts run, so the nav is never lost. */
 @media (max-width: 899px) {
   .site-header { position: relative; } /* the title stays on one line, shrinking on the narrowest phones so it ends before the menu button */
-  .site-title { font-size: min(clamp(2rem, 6vw, 2.8rem), calc((100vw - 116px) / 8.5)); }
-  .js .menu-button { display: block; position: absolute; top: 20px; right: 12px; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; cursor: pointer; }
-  .menu-bars, .menu-bars::before, .menu-bars::after { position: absolute; left: 10px; width: 24px; height: 2px; background: var(--ink); content: ""; }
-  .menu-bars { top: 21px; }
-  .menu-bars::before { left: 0; top: -7px; }
-  .menu-bars::after { left: 0; top: 7px; }
-  .js #site-nav { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(440px, 100vw); margin: 0; padding: 88px 32px 40px; overflow-y: auto; background: var(--ground); border: 0; text-align: left; font-family: var(--sans); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
+  .site-header { --title-size: min(clamp(2rem, 6vw, 2.8rem), calc((100vw - 124px) / 8.5)); }
+  .site-title { font-size: var(--title-size); }
+  /* The menu icon is drawn to match the title (Cameron and Jenna, Dec 23): sizes in whole pixels so the gaps between the bars are even, its top bar level with the tops of the capitals, its bottom bar on the baseline, the same on every page.
+     In Pinyon Script the capitals are about 0.73 of the font size tall and the baseline sits 0.79 of the size under the top of the 1.1 line; the tap area stays at least 44 px. */
+  .site-header { --cap-h: calc(var(--title-size) * .73); --icon-h: round(var(--cap-h), 2px); --icon-w: round(calc(var(--title-size) * .8), 2px); --bar-t: round(max(2px, calc(var(--title-size) * .0625)), 2px);
+    --btn-w: max(44px, var(--icon-w)); --btn-h: max(44px, var(--icon-h));
+    --btn-mid: calc(max(32px, env(safe-area-inset-top, 0px)) + var(--title-size) * (.79 - .365)); } /* the height of the icon's middle: half way between the capitals' tops and the baseline */
+  .js .menu-button { display: block; position: absolute; top: round(calc(var(--btn-mid) - var(--btn-h) / 2), 1px); right: max(12px, calc(var(--pad-r) - 8px)); width: var(--btn-w); height: var(--btn-h); padding: 0; background: transparent; border: 0; cursor: pointer; }
+  .menu-bars, .menu-bars::before, .menu-bars::after { position: absolute; width: var(--icon-w); height: var(--bar-t); background: var(--ink); content: ""; }
+  .menu-bars { right: 10px; top: 50%; margin-top: calc(var(--bar-t) / -2); } /* the icon's right edge stays 22 px from the screen's edge, as before */
+  .menu-bars::before { left: 0; top: calc((var(--icon-h) - var(--bar-t)) / -2); }
+  .menu-bars::after { left: 0; top: calc((var(--icon-h) - var(--bar-t)) / 2); }
+  .js #site-nav { position: fixed; top: 0; right: 0; bottom: 0; z-index: 20; width: min(440px, 100vw); margin: 0; padding: 88px max(32px, var(--pad-r)) 40px 32px; overflow-y: auto; background: var(--ground); border: 0; text-align: left; font-family: var(--sans); transform: translateX(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
   .js #site-nav.open { transform: none; visibility: visible; transition: transform .25s ease; }
-  .js .menu-close { display: block; position: absolute; top: 20px; right: 16px; width: 48px; height: 48px; padding: 0; background: transparent; border: 0; color: var(--ink); font: 300 2.6rem/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
+  .js .menu-close { display: block; position: absolute; top: calc(var(--btn-mid) - 24px); right: max(16px, calc(var(--pad-r) - 4px)); width: 48px; height: 48px; padding: 0; background: transparent; border: 0; color: var(--ink); font: 300 2.6rem/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
   .js .menu-close:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
   .js .menu-crest { display: block; position: absolute; top: 76px; right: 32px; width: auto; height: 84px; max-width: 90px; mix-blend-mode: multiply; } /* the crest at the top right of the open menu, under the close button (WS-LK-4) */
   .js .menu-crest + .menu-head p { padding-right: 100px; } /* the text wraps clear of the crest */
@@ -146,8 +156,8 @@ fieldset.guest label { margin-right: 0; }
 .crest { display: block; width: min(260px, 70vw); height: auto; margin: 0 auto 16px; mix-blend-mode: multiply; }
 .couple-crest { display: block; margin: 0 0 8px; line-height: 0; }
 .home-crest { display: block; width: auto; height: clamp(220px, 70vw, 340px); max-width: 100%; margin: 0 auto; mix-blend-mode: multiply; } /* the full crest in place of the names on Home */
-.hero-photo { display: block; width: 100%; max-height: 520px; object-fit: cover; margin: 0 0 32px; }
-.carousel { position: relative; margin: 0 0 32px; }
+.hero-photo { display: block; width: 100vw; max-width: none; max-height: 520px; object-fit: cover; margin: 0 0 32px var(--bleed); }
+.carousel { position: relative; width: 100vw; margin: 0 0 32px var(--bleed); } /* edge to edge, whatever the column's width (WS-PG-2) */
 .slides { list-style: none; margin: 0; padding: 0; }
 .slide-photo { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 520px; object-fit: cover; }
 .slide:not(:first-child) { display: none; } /* without scripts only the first picture shows */
