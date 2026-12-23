@@ -102,8 +102,8 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
 test("WS-AD-3: totals, steak counts, per-guest steak and dietary notes, email and last change; names are text", async () => {
   const s = await setup();
   const html = await (await s.call("/api/admin/parties")).text();
-  assert.match(html, /<dt>Parties<\/dt><dd>2<\/dd>/);
   assert.match(html, /<dt>Guests<\/dt><dd>3<\/dd>/);
+  assert.doesNotMatch(html, /<dt>Parties<\/dt>/, "the Parties total tile is gone");
   assert.match(html, /<dt>Steak: rare<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>Steak: well done<\/dt><dd>1<\/dd>/);
   assert.match(html, /<dt>I won&#39;t be having steak<\/dt><dd>1<\/dd>/);
