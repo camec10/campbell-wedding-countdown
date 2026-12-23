@@ -7,8 +7,9 @@
 //
 // For each case it makes a fresh scratch repository from the current commit's files, without this
 // folder or any git history (so the validator can't read the answers), commits that as the base,
-// applies the case's patch as one more commit, and runs the validator with the same instructions
-// the Spec validator workflow uses.
+// applies the case's patch as one more commit, makes the scope file the workflow makes, runs the
+// validator with the same instructions the Spec validator workflow uses, and also runs the report
+// shape check (validator-report.mjs check) on what it wrote.
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, appendFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,7 +24,7 @@ const GIT_ID = ["-c", "user.name=validator-selftest", "-c", "user.email=selftest
 
 // The tools the validator may use, as in .github/workflows/spec-validator.yml. The claude command
 // line only lets a file be written through an Edit(path) rule, so the report gets both.
-const TOOLS = "Read,Grep,Glob,Write(spec-validation.md),Edit(spec-validation.md),Bash(npm test),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)";
+const TOOLS = "Read,Grep,Glob,Write(spec-validation.md),Edit(spec-validation.md),Bash(npm test),Bash(node .github/scripts/validator-report.mjs:*),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)";
 
 // A case file starts with "Planted bug: ..." and "Expect: PASS" or "Expect: FAIL <spec ID>",
 // then the patch. A case with no patch is the unchanged widget.
@@ -73,9 +74,13 @@ function runCase(c) {
       execFileSync("git", ["apply", "--index", "-"], { cwd: dir, input: c.text });
       git("commit", "--quiet", "-m", "candidate");
     }
+    // The workflow builds the scope file with the same script before it starts the validator.
+    const head = git("rev-parse", "HEAD").trim();
+    writeFileSync(join(dir, "spec-validation-scope.md"), execFileSync("node", [".github/scripts/validator-report.mjs", "scope", base, head], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 26 }));
     const prompt = [
       "You are running as the spec-validator agent. Read .claude/agents/spec-validator.md and follow it exactly.",
-      `The candidate is head ${git("rev-parse", "HEAD").trim()}. The base for the diff is ${base}.`,
+      `The candidate is head ${head}. The base for the diff is ${base}.`,
+      "The spec IDs to cover are in spec-validation-scope.md.",
       "No check.mjs report is provided.",
     ].join("\n");
     let said = "";
@@ -89,7 +94,13 @@ function runCase(c) {
     writeFileSync(join(OUT, `${c.name}.log`), said);
     if (!said.trim().startsWith("VERDICT:")) console.log(`${c.name}: the validator's last words: ${said.trim().slice(0, 500)}`);
     const file = join(dir, "spec-validation.md");
-    return existsSync(file) ? readFileSync(file, "utf8") : "";
+    if (!existsSync(file)) return { report: "", shape: "" };
+    // The same free shape check the workflow runs before it posts a report.
+    let shape = "";
+    try {
+      execFileSync("node", [".github/scripts/validator-report.mjs", "check", "spec-validation.md", "spec-validation-scope.md"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    } catch (e) { shape = String(e.stderr || e.message).trim().split("\n").slice(0, 5).join("; "); }
+    return { report: readFileSync(file, "utf8"), shape };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -103,9 +114,9 @@ const rows = [];
 for (const name of names) {
   const c = readCase(name);
   console.log(`${name}: running the validator (expect ${c.verdict}${c.id ? " " + c.id : ""})`);
-  const report = runCase(c);
+  const { report, shape } = runCase(c);
   writeFileSync(join(OUT, `${name}.md`), report);
-  const problem = report ? judge(c, report) : "the validator wrote no report";
+  const problem = !report ? "the validator wrote no report" : judge(c, report) || (shape ? `report shape rejected: ${shape}` : null);
   rows.push(`| ${name} | ${c.verdict}${c.id ? " " + c.id : ""} | ${problem ? "MISMATCH: " + problem : "match"} |`);
   console.log(`${name}: ${problem ? "MISMATCH: " + problem : "match"}`);
 }
