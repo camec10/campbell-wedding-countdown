@@ -84,7 +84,11 @@ test("WS-AD-2: totals count attending and not attending parties, their guests, a
   assert.match(html, /<dt>Parties not attending<\/dt><dd>0<\/dd>/);
   assert.match(html, /<dt>Guests attending<\/dt><dd>3<\/dd>/);
   assert.match(html, /<dt>Want the shuttle<\/dt><dd>2<\/dd>/, "the two guests of the party that said yes");
+  assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>0<\/dd>/, "a party with no shuttle answer is not counted as no");
   assert.match(html, /Group shuttle: yes/);
+  s.db.sql.exec("UPDATE parties SET shuttle = 'no' WHERE id = 'p2'");
+  html = await (await s.call("/api/admin/parties")).text();
+  assert.match(html, /<dt>Don’t want the shuttle<\/dt><dd>1<\/dd>/, "the guest of the party that said no");
   s.db.sql.exec("UPDATE parties SET attending = 0, shuttle = '' WHERE id = 'p2'");
   html = await (await s.call("/api/admin/parties")).text();
   assert.match(html, /<dt>Parties attending<\/dt><dd>1<\/dd>/);
