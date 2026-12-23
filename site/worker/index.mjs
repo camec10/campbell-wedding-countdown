@@ -60,7 +60,7 @@ async function currentParty(request, env, now) {
   return id ? loadParty(env.DB, id) : null;
 }
 
-const blankGuest = () => ({ id: "", name: "", attending: "", dietary: "", steak: "" });
+const blankGuest = () => ({ id: "", name: "", dietary: "", steak: "" });
 
 // GET /api/rsvp: the summary for a signed-up party, the form for an earlier guest-list party that has not signed up, the closed message after the deadline.
 async function rsvpRoute(request, env, now, { edit = false, justSaved = false, signedUp = false } = {}) {
@@ -68,9 +68,9 @@ async function rsvpRoute(request, env, now, { edit = false, justSaved = false, s
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
   const days = toDays((await loadDetails(env.DB)).events);
-  if (party.registered && !edit) return page(views.summary({ email: party.email, shuttle: party.shuttle, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: signedUp && Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
+  if (party.registered && !edit) return page(views.summary({ email: party.email, attending: party.attending, shuttle: party.shuttle, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: signedUp && Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
   if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
-  return page(views.partyForm({ action: "/api/rsvp", email: party.email, shuttle: party.shuttle, guests: party.registered ? party.guests : party.guests.map(g => ({ ...g, attending: "" })), days }));
+  return page(views.partyForm({ action: "/api/rsvp", email: party.email, attending: party.registered ? party.attending : "", shuttle: party.shuttle, guests: party.guests, days }));
 }
 
 // GET /api/rsvp/new: a blank sign-up form, or the closed message after the deadline.
@@ -80,7 +80,7 @@ async function newRoute(env, now) {
 }
 
 // POST /api/rsvp (change the party in the cookie) and POST /api/rsvp/new (sign up a new party).
-// A form post, or JSON {email, shuttle, guests: [{id?, name, attending, dietary, steak}]}. The "add" and "remove" buttons only redraw the form.
+// A form post, or JSON {email, attending, shuttle, guests: [{id?, name, dietary, steak}]}. The "add" and "remove" buttons only redraw the form.
 async function submitRoute(request, env, now, { isNew }, deps = {}) {
   const kind = bodyKind(request);
   const party = isNew ? null : await currentParty(request, env, now);
@@ -91,7 +91,7 @@ async function submitRoute(request, env, now, { isNew }, deps = {}) {
   const action = isNew ? "/api/rsvp/new" : "/api/rsvp";
   const body = await readBody(request, kind);
   const days = kind === "json" ? [] : toDays((await loadDetails(env.DB)).events);
-  const redraw = (sub, error, status) => page(views.partyForm({ days, action, shuttle: sub.shuttle, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
+  const redraw = (sub, error, status) => page(views.partyForm({ days, action, attending: sub.attending, shuttle: sub.shuttle, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
   if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : redraw({ guests: party?.guests ?? [] }, "Something went wrong. Please try again.", 400);
   const sub = readSubmission(body, kind);
   if (sub.action) return redraw(sub, "", 200);

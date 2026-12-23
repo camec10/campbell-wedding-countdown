@@ -30,7 +30,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
   const rows = parties.map(p => {
     const open = p.reopenedUntil ? `<br><span class="hint">Reopened until ${esc(whenLabel(p.reopenedUntil))}</span>` : "";
     const who = p.registered
-      ? p.guests.map(g => `${esc(g.name)}: ${g.attending === "no" ? "not attending" : `${esc(steakLabel(g.steak) || "no steak choice")}`}${g.dietary ? ` · ${esc(g.dietary)}` : ""}`).join("<br>") + (p.shuttle ? `<br><span class="hint">Group shuttle: ${esc(shuttleLabel(p.shuttle).toLowerCase())}</span>` : "")
+      ? (p.attending === "no" ? `<strong>Not attending</strong><br>` : "") + p.guests.map(g => `${esc(g.name)}: ${p.attending === "no" ? "" : esc(steakLabel(g.steak) || "no steak choice")}${g.dietary ? ` · ${esc(g.dietary)}` : ""}`).join("<br>") + (p.shuttle ? `<br><span class="hint">Group shuttle: ${esc(shuttleLabel(p.shuttle).toLowerCase())}</span>` : "")
       : `${p.guests.map(g => esc(g.name)).join("<br>")}<br><span class="hint">Has not signed up (from the earlier guest list)</span>`;
     return `<tr>
 <td>${who}${open}</td>
@@ -49,7 +49,7 @@ export function partiesPage({ overview, notice = "", error = "" }) {
 ${bar("parties")}
 ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
 <dl class="totals">
-<div><dt>Parties</dt><dd>${t.parties}</dd></div><div><dt>Guests</dt><dd>${t.guests}</dd></div><div><dt>Attending</dt><dd>${t.attending}</dd></div><div><dt>Not attending</dt><dd>${t.notAttending}</dd></div><div><dt>Want the shuttle</dt><dd>${t.shuttleYes}</dd></div>
+<div><dt>Parties</dt><dd>${t.parties}</dd></div><div><dt>Guests</dt><dd>${t.guests}</dd></div><div><dt>Parties attending</dt><dd>${t.attendingParties}</dd></div><div><dt>Parties not attending</dt><dd>${t.notAttendingParties}</dd></div><div><dt>Guests attending</dt><dd>${t.attending}</dd></div><div><dt>Want the shuttle</dt><dd>${t.shuttleYes}</dd></div>
 ${t.steak.map(s => `<div><dt>${esc(s.label)}</dt><dd>${s.count}</dd></div>`).join("")}
 <div><dt>With dietary notes</dt><dd>${t.withDietary}</dd></div>
 </dl>
