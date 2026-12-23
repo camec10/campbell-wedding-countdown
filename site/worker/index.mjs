@@ -8,7 +8,7 @@ import { deadlineLabel } from "./deadline.mjs";
 import { notifySave } from "./email.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
-import { servePhoto, serveCrest, serveFrame, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
+import { servePhoto, serveCrest, serveCrestIcon, serveFrame, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
 import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
@@ -215,6 +215,10 @@ async function routeSite(request, env, now, deps) {
   if (path === "/api/crest") {   // the one picture open without the passcode (WS-PH-11)
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
     return serveCrest(env, SECURITY_HEADERS);
+  }
+  if (path === "/api/crest-icon") {   // the crest as a small square icon, open like the crest itself
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    return serveCrestIcon(env, SECURITY_HEADERS);
   }
   const open = isOpenPath(path);
   const gate = await loadGate(env.DB);
