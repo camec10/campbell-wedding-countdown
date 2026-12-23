@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync, cpSync, rmSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PAGES } from "./pages.mjs";
+import { PAGES, ROBOTS_TXT, SITE_URL } from "./pages.mjs";
 import { layout } from "./worker/layout.mjs";
 import { lookupStep } from "./worker/rsvp-views.mjs";
 import * as content from "./content/index.mjs";
@@ -31,8 +31,8 @@ export function build(out = join(here, "dist"), c = content) {
     : layout({ title: p.title, current: p.path, body: BODIES[p.path](c), scripts: SCRIPTS[p.path] || [] }));
   put("404.html", layout({ title: "Page not found", body:
     `<h1 class="page-title">Page not found</h1>\n<p class="coming">We couldn’t find that page.</p>\n<p class="coming"><a class="button" href="/">Back to Home</a></p>` }));
-  // robots.txt must NOT disallow: a crawler blocked there never fetches a page, so it never sees noindex (WS-INV-8).
-  put("robots.txt", "User-agent: *\nAllow: /\n");
+  put("robots.txt", ROBOTS_TXT);
+  put("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE_URL}/</loc></url>\n</urlset>\n`);
   put("_headers", `/*
   X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
