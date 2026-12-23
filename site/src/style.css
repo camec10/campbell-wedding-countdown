@@ -383,6 +383,9 @@ details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; 
   .party-row:hover td, .party-row.is-selected td { background: none; }
   .party-row.is-selected { background: rgba(176, 144, 67, .22); border-color: var(--gold); }
   .party-row.is-selected .party-guests { display: block; }
+  .party-pick { display: flex; justify-content: space-between; align-items: center; width: calc(100% + 12px); }
+  .party-pick::after { content: "\203A" / ""; font-size: 1.5rem; line-height: 1; transform: rotate(90deg); margin-right: 4px; }
+  .party-pick[aria-pressed="true"]::after { transform: rotate(-90deg); }
   .parties-table td[data-label="Guests"], .parties-table td[data-label="Attending"], .parties-table td[data-label="Shuttle"], .parties-table td[data-label="Email"], .parties-table td[data-label="Last change"] { display: flex; gap: 8px; align-items: center; }
   .parties-table td[data-label]:not([data-label="Party"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
   .parties-table td[data-label="Actions"] { padding-top: 6px; }
