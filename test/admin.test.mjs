@@ -256,4 +256,6 @@ test("WS-AD-12: the admin screens share one look: dark buttons, pale gold panels
   // every admin screen is wrapped in the shared look
   const { layout } = await import("../site/worker/layout.mjs");
   assert.match(layout({ title: "Photos", body: "", admin: true }), /<body class="admin-page">/);
+  // a failed-email message sits on its own lines inside the table cell, never over its neighbours
+  assert.match(block, /\.admin-table td \.form-error \{[^}]*display: block/);
 });
