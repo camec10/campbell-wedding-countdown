@@ -213,3 +213,12 @@ test("WS-GT-1/WS-INV-2: the pages are the Worker's own assets, read only after t
   delete s.env.ASSETS;
   assert.equal((await call("/rsvp", cookie)).status, 503);
 });
+
+test("WS-GT-2: the passcode page centers its text, label, box, button and error message", async () => {
+  const { unlockPage } = await import("../site/worker/gate-views.mjs");
+  const html = unlockPage({ error: "That passcode isn’t right. Please try again." });
+  assert.match(html, /<form class="rsvp-form unlock-form"/);
+  assert.match(html, /class="form-error unlock-error"/);
+  const css = (await import("node:fs")).readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  assert.match(css, /\.unlock-form, \.unlock-error \{ text-align: center; \}/);
+});
