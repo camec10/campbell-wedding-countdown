@@ -16,8 +16,8 @@ ${message ? `<p class="notice">${esc(message)}</p>` : ""}${error ? `<p class="fo
 </section>
 <form class="rsvp-form" method="post" action="/api/lookup" aria-labelledby="find-title">
 <h2 id="find-title" class="step-title">Already registered?</h2>
-<p class="hint">Find your party again to see or change it</p>
-<p class="hint">Enter the full name of any guest in your party, or the party’s email address.</p>
+<p class="lead">Find your party again to see or change it</p>
+<p class="lead">Enter the full name of any guest in your party, or the party’s email address.</p>
 <p><label for="query">Guest name or party email</label><br>
 <input id="query" name="query" type="text" maxlength="200" required autocomplete="off" autocapitalize="off" spellcheck="false"></p>
 <p><button class="button" type="submit">Find my party</button></p>
