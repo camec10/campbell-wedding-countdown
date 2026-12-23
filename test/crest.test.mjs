@@ -160,3 +160,10 @@ test("WS-LK-4: the open menu shows the crest at its top right when one is upload
   assert.match(css, /\.js \.menu-crest \{[^}]*position: absolute; top: 76px; right: 32px/, "pinned under the close button, top right");
   assert.match(css, /\.menu-button, \.menu-close, \.menu-head, \.menu-crest \{ display: none; \}/, "hidden on desktop and without scripts");
 });
+
+test("WS-PH-11: every page links the crest as its tab, bookmark and home-screen icon, also the sign-in page", async () => {
+  const { layout } = await import("../site/worker/layout.mjs");
+  const html = layout({ title: "Schedule", body: "" });
+  assert.match(html, /<link rel="icon" href="\/api\/crest">/);
+  assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest">/);
+});
