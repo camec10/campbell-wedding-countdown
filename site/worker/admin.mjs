@@ -102,7 +102,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     return res.error ? partiesScreen(env, { error: res.error, status: 400 }) : redirect(`/api/admin/parties?done=${days ? "reopened" : "closed"}`);
   }
   if (path === "/api/admin/emails") {
-    if (WORDING_KEYS.includes(body.reset)) return emailsScreen(env, url.origin, { notice: "Standard wording put back in the box. Press Save emails to keep it.", typed: { ...body, [body.reset]: DEFAULT_WORDING[body.reset] } });
+    if (WORDING_KEYS.includes(body.reset)) return emailsScreen(env, url.origin, { notice: "Default wording put back in the box. Press Save emails to keep it.", typed: { ...body, [body.reset]: DEFAULT_WORDING[body.reset] } });
     const res = cleanEmailSettings(body);
     if (res.error) return emailsScreen(env, url.origin, { error: res.error, typed: body, status: 400 });
     await saveEmailSettings(env.DB, res.rows);

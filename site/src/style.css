@@ -487,3 +487,10 @@ html:has(body.admin-page) { scrollbar-gutter: stable; }
 .admin-page .admin-panel { background: var(--gold-tint); max-width: 760px; margin: 0 auto 20px; padding: 14px 20px 6px; text-align: left; box-sizing: border-box; }
 .admin-page .admin-panel h2 { font: 700 1.1rem/1.4 var(--serif); margin: 4px 0 6px; }
 .admin-page .admin-panel .hint { font-size: .9rem; }
+
+/* Emails screen: on a wide screen the Reset to standard button sits at the right edge of its own text box, the hint on the left; on a phone it flows after the hint as before (WS-RS-14). */
+@media (min-width: 720px) {
+  .admin-page .wording-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 6px; }
+  .admin-page .wording-foot .hint { flex: 1 1 12rem; max-width: none; margin: 0; }
+  .admin-page .wording-foot .button { margin-left: auto; flex: none; }
+}
