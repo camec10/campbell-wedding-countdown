@@ -201,7 +201,7 @@ test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addres
   assert.match(page, /<textarea id="intro"[^>]*>Thank you for registering your party/, "each wording box starts filled with the standard wording");
   assert.match(page, /name="reset" value="signoff"/, "each box has a Reset to standard button");
   assert.match(page, /<\/textarea><span class="wording-foot">.*?name="reset" value="intro"/, "the Reset button sits right under its own box");
-  assert.match(readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8"), /\.wording-foot \.button \{ margin-left: auto/, "and is pushed to the box's right edge");
+  assert.match(readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8"), /@media \(min-width: 720px\) \{[\s\S]*?\.wording-foot \.button \{ margin-left: auto/, "and, on a wide screen only, is pushed to the box's right edge");
   const edited = await (await call("/api/admin/emails", { notify: "", reply_to: "", intro: "My own", closing: "", signoff: "", reset: "intro" })).text();
   assert.match(edited, /<textarea id="intro"[^>]*>Thank you for registering/, "Reset puts the standard wording back in the box");
   assert.equal(s.db.sql.prepare("SELECT COUNT(*) n FROM settings WHERE key LIKE 'email_%'").get().n, 0, "Reset alone saves nothing");
