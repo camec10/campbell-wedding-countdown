@@ -480,3 +480,10 @@ details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; 
 @media (min-width: 481px) and (max-width: 719px) { .admin-bar { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 8px 24px; } .admin-bar a { text-align: center; } }
 /* The admin tabs stay put from one screen to the next: the space for a scrollbar is always kept on a desktop, so a short screen and a long one centre the bar the same (Cameron, Dec 23). */
 html:has(body.admin-page) { scrollbar-gutter: stable; }
+/* One outline for every shaded box in the admin (WS-AD-12): the thin soft line and 3 px corners of the boxes on the Photos tab (Cameron, Dec 24). A notice keeps its gold left edge. */
+.admin-page main > .admin-form, .admin-page .email-preview, .admin-page details.hint, .admin-page .filter-note, .admin-page .totals.tiles div, .admin-page .admin-panel, .admin-page .notice { border: 1px solid var(--soft); border-radius: 3px; }
+.admin-page .notice { border-left: 3px solid var(--gold); }
+.admin-page .form-error { border: 1px solid var(--soft); border-left: 3px solid var(--error); }
+.admin-page .admin-panel { background: var(--gold-tint); max-width: 760px; margin: 0 auto 20px; padding: 14px 20px 6px; text-align: left; box-sizing: border-box; }
+.admin-page .admin-panel h2 { font: 700 1.1rem/1.4 var(--serif); margin: 4px 0 6px; }
+.admin-page .admin-panel .hint { font-size: .9rem; }

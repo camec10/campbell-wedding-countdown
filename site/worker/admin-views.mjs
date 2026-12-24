@@ -15,12 +15,16 @@ export const bar = current => `<nav class="admin-bar" aria-label="Admin">${[["pa
 // The admin Sign out screen (WS-GT-9): the main button ends the admin's Cloudflare Access sign-in; the guest sign-out is offered below, labelled as separate.
 export const signOutAdminPage = () => `<h1 class="page-title">Sign out</h1>
 ${bar("sign-out")}
+<section class="admin-panel">
 <p>Sign out of the admin (Cloudflare Access). You will need to sign in again to open any admin screen.</p>
 <p><a class="button small" href="/cdn-cgi/access/logout">Sign out of the admin</a></p>
+</section>
+<section class="admin-panel">
 <h2>Guest passcode on this device</h2>
 <p class="hint">This is separate. It only signs this browser out of the guest website, so you can see the passcode page again. You stay signed in to the admin.</p>
 <form id="guest-sign-out" method="post" action="/api/sign-out"></form>
-<p><button class="button small" type="submit" form="guest-sign-out">Sign out of the guest website</button></p>`;
+<p><button class="button small" type="submit" form="guest-sign-out">Sign out of the guest website</button></p>
+</section>`;
 
 // A bare message page (not signed in, not set up, not found).
 export const messagePage = (title, text) => `<h1 class="page-title">${esc(title)}</h1><p>${esc(text)}</p>`;

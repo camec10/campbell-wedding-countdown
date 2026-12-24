@@ -285,3 +285,14 @@ test("WS-AD-12: the admin tab bar does not shift between a short screen and a lo
   const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /html:has\(body\.admin-page\) \{ scrollbar-gutter: stable; \}/);
 });
+
+test("WS-AD-12: every shaded admin box has the Photos tab's thin outline, and Sign out shows its actions in such boxes", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
+  const block = css.slice(css.indexOf("One outline for every shaded box in the admin"));
+  assert.ok(block.length > 100, "the outline block exists");
+  for (const sel of [".admin-page main > .admin-form", ".admin-page .email-preview", ".admin-page details.hint", ".admin-page .filter-note", ".admin-page .totals.tiles div", ".admin-page .admin-panel", ".admin-page .notice"]) assert.ok(block.split("{")[0].includes(sel), sel);
+  assert.match(block, /\{ border: 1px solid var\(--soft\); border-radius: 3px; \}/);
+  const { signOutAdminPage } = await import("../site/worker/admin-views.mjs");
+  assert.equal((signOutAdminPage().match(/<section class="admin-panel">/g) ?? []).length, 2);
+});
