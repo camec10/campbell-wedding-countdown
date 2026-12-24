@@ -6,7 +6,7 @@ import { DEFAULT_WORDING, WORDING_MAX, NOTIFY_MAX, LIMITS } from "./email.mjs";
 // The Emails screen. cfg: { wording, notify, replyTo, saved }; preview: { subject, text }; typed: the form as typed after a refusal.
 export function emailsPage({ cfg, preview, sending, notice = "", error = "", typed = null }) {
   const v = (k, fallback) => typed ? String(typed[k] ?? "") : fallback;
-  const area = (k, label, rows, hint) => `<p><label for="${k}">${label}</label><br><textarea id="${k}" name="${k}" rows="${rows}" maxlength="${WORDING_MAX}" placeholder="${esc(DEFAULT_WORDING[k])}">${esc(v(k, cfg.saved[k] || DEFAULT_WORDING[k]))}</textarea><br><span class="hint">${hint}</span> <button class="button small" type="submit" name="reset" value="${k}" formnovalidate>Reset to standard</button></p>`;
+  const area = (k, label, rows, hint) => `<p><label for="${k}">${label}</label><br><textarea id="${k}" name="${k}" rows="${rows}" maxlength="${WORDING_MAX}" placeholder="${esc(DEFAULT_WORDING[k])}">${esc(v(k, cfg.saved[k] || DEFAULT_WORDING[k]))}</textarea><span class="wording-foot"><span class="hint">${hint}</span><button class="button small" type="submit" name="reset" value="${k}" formnovalidate>Reset to standard</button></span></p>`;
   return `<h1 class="page-title">Emails</h1>
 ${bar("emails")}
 ${notice ? `<p class="notice" role="status">${esc(notice)}</p>` : ""}${error ? `<p class="form-error" role="alert">${esc(error)}</p>` : ""}
