@@ -8,7 +8,7 @@ description: Write or update a pull request title and description in this repo's
 Cameron reads these on a phone. Use plain words first; code names go in Details. The `pr-format` job fails a PR that breaks the form below (it cannot judge wording, so you must).
 
 ## Open as a draft, sign off when finished
-Open every PR as a draft and keep it a draft while you build. Mark it ready for review only when the whole feature is built and you sign off that it is ready for feedback; that sign-off is what triggers the validator. After a failed validation or review, convert it back to draft, make all the fixes, update this description, then mark it ready again. See CLAUDE.md, "Draft until sign-off".
+Open every PR as a draft and keep it a draft while you build. You decide when it is ready, not Cameron: mark it ready yourself, without asking him, only when the whole feature is built and you sign off that it is ready for feedback; that sign-off is what triggers the validator. After a failed validation or review, convert it back to draft, make all the fixes, update this description, then mark it ready again. See CLAUDE.md, "Draft until sign-off".
 
 ## Title
 - Sentence case, a verb phrase saying what the couple, a guest or Cameron gets. 72 characters or fewer.
