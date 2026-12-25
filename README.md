@@ -10,7 +10,7 @@ One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the
 
 ## Architecture
 
-Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node docs/architecture/build.mjs` redraws the first two by hand). Gold padlocks mark the protections. The icons are simple pictograms; the only real logo is GitHub's own mark, unchanged, which its logo rules allow to show that the repository is on GitHub. Cloudflare, Claude, Google and Resend allow their logos only with written permission.
+Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node docs/architecture/build.mjs` redraws the first two by hand). Gold padlocks mark the protections. The logos are the services' own marks, unchanged and used only to name what the project runs on; the other icons are simple pictograms.
 
 ### How the site runs
 
