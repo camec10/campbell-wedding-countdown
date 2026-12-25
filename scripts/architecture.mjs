@@ -1,5 +1,5 @@
-// Draws the two architecture diagrams for the README: node docs/architecture/build.mjs
-// Writes runtime.svg and pipeline.svg (light) and runtime-dark.svg and pipeline-dark.svg (dark) into this folder.
+// Draws the two architecture diagrams for the README: node scripts/architecture.mjs
+// Writes runtime.svg and pipeline.svg (light) and runtime-dark.svg and pipeline-dark.svg (dark) into docs/architecture/.
 // Plain SVG, no dependencies, same warm look as the database diagram (docs/erd/build.mjs).
 // Service logos are the companies' own marks, unaltered (see LOGOS below); the other icons are simple pictograms drawn here.
 // It draws only names of services and kinds of protection: no addresses, ids, secrets or limits.
@@ -7,7 +7,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OUT = process.env.ARCH_OUT || dirname(fileURLToPath(import.meta.url));
+const OUT = process.env.ARCH_OUT || join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "architecture");
 const W = 640;
 
 // ---- icons: 24 x 24 pictograms, stroked in the tile's white ----

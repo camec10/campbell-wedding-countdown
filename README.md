@@ -16,7 +16,7 @@ The code, the rules and the checks behind Cameron and Jenna's wedding on July 14
 
 ## Architecture
 
-Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node docs/architecture/build.mjs` redraws the first two by hand). Gold padlocks mark the protections. The logos are the services' own marks, unchanged and used only to name what the project runs on; the other icons are simple pictograms.
+Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node scripts/architecture.mjs` redraws the first two by hand). Gold padlocks mark the protections. The logos are the services' own marks, unchanged and used only to name what the project runs on; the other icons are simple pictograms.
 
 ### How the site runs
 
@@ -60,7 +60,7 @@ The diagram is drawn from the migrations by `docs/erd/build.mjs` (plain Node, no
 - `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
 - `changelog/`: one file per pull request, with the published widget version when there is one. `CHANGELOG.md` is generated from these files after each merge; don't edit it. Either kind of pull request may add an entry.
 - `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2, `tasks.test.mjs` for Wedding Tasks, the rest for the website and the pipeline scripts). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
-- `docs/erd/`: the database diagram and the script that draws it from the migrations.
+- `docs/erd/` and `docs/architecture/`: the database and architecture pictures. `docs/erd/build.mjs` draws the first from the migrations; `scripts/architecture.mjs` draws the second.
 - `.github/`: the workflows, CODEOWNERS, the scripts they run and the validator self-test cases. `.claude/agents/` holds the validator agent and `.claude/skills/` the step-by-step skills for running it and for writing pull request descriptions.
 - `CLAUDE.md`: the rules every AI agent working on this repository follows.
 
