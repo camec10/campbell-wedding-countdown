@@ -83,6 +83,18 @@ jobs:
             echo "::error::Worker deploy failed. Token needs Account > Workers Scripts > Edit and Zone > Workers Routes > Edit on $DOMAIN (plus Zone > Zone > Read if wrangler cannot find the zone)."
             exit 1
           fi
+      - name: Turn on the Worker's workers.dev address for the deploy check
+        run: |
+          # Cloudflare's bot challenge on the domain turns the GitHub runner away; the Worker's own workers.dev address is not
+          # behind it. It serves the same passcode gate (WS-GT-1); the admin needs the Access token, which it never gets there.
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers"
+          : > /tmp/workers-dev-url.txt
+          sub=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/subdomain" | jq -r '.result.subdomain // empty') || sub=""
+          if [ -z "$sub" ]; then echo "::warning::No workers.dev account subdomain found; the check will use the domain only."; exit 0; fi
+          ok=$(curl -sS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+            "$api/scripts/$WORKER/subdomain" --data '{"enabled":true,"previews_enabled":false}' | jq -r '.success') || ok=false
+          if [ "$ok" != "true" ]; then echo "::warning::Could not turn on the workers.dev address; the check will use the domain only."; exit 0; fi
+          echo "https://$WORKER.$sub.workers.dev" > /tmp/workers-dev-url.txt
       - name: Set VISITOR_SALT if the Worker has none
         working-directory: site/worker
         run: |
@@ -95,21 +107,37 @@ jobs:
           fi
       - name: Check the Worker answers (/api/lookup, or the passcode gate in front of it)
         run: |
-          challenged=0
-          for i in 1 2 3 4 5 6; do
-            code=$(curl -s -D /tmp/headers.txt -o /tmp/out.json -w '%{http_code}' -X POST "https://$DOMAIN/api/lookup" \
-              -H "Content-Type: application/json" -H "Origin: https://$DOMAIN" --data '{"name":"zz deploy check"}')
-            echo "attempt $i: HTTP $code"
-            if [ "$code" = "200" ] && jq -e '.found == false' /tmp/out.json >/dev/null; then echo "OK: /api/lookup is live"; exit 0; fi
-            if [ "$code" = "401" ] && jq -e '.error == "passcode_required"' /tmp/out.json >/dev/null; then echo "OK: the passcode gate is live"; exit 0; fi
-            # Cloudflare's bot challenge ("Just a moment") answers 403 with cf-mitigated: challenge. It came from
-            # Cloudflare, not the site, so it says nothing about whether the Worker is healthy.
-            if [ "$code" = "403" ] && grep -qi '^cf-mitigated: *challenge' /tmp/headers.txt; then challenged=1; echo "attempt $i: Cloudflare bot challenge, not the site"; break; fi
-            sleep 10
-          done
-          if [ "$challenged" = "1" ]; then
-            echo "::warning title=Site NOT verified::Cloudflare showed this runner a bot challenge (HTTP 403, cf-mitigated: challenge), so the post-deploy check could not reach the Worker. The deploy steps succeeded, but the live site was not checked. Open the site to confirm it works."
-            { echo "### Deploy check: site NOT verified"; echo; echo "Cloudflare answered the GitHub runner with a bot challenge (HTTP 403, \`cf-mitigated: challenge\`), so \`/api/lookup\` could not be checked. Migrations and the Worker deploy succeeded. Please open https://$DOMAIN to confirm the site works."; } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          # Prints OK and returns 0 when the host answers, 2 when Cloudflare's bot challenge answered instead
+          # (403 with cf-mitigated: challenge; says nothing about the site), 1 for any other failure.
+          check() {
+            local host=$1 code
+            for i in 1 2 3 4 5 6; do
+              code=$(curl -s -D /tmp/headers.txt -o /tmp/out.json -w '%{http_code}' -X POST "https://$host/api/lookup" \
+                -H "Content-Type: application/json" -H "Origin: https://$host" --data '{"name":"zz deploy check"}')
+              echo "$host attempt $i: HTTP $code"
+              if [ "$code" = "200" ] && jq -e '.found == false' /tmp/out.json >/dev/null; then echo "OK: $host /api/lookup is live"; return 0; fi
+              if [ "$code" = "401" ] && jq -e '.error == "passcode_required"' /tmp/out.json >/dev/null; then echo "OK: $host passcode gate is live"; return 0; fi
+              if [ "$code" = "403" ] && grep -qi '^cf-mitigated: *challenge' /tmp/headers.txt; then echo "$host: Cloudflare bot challenge, not the site"; return 2; fi
+              sleep 10
+            done
+            echo "::error::$host /api/lookup did not answer {found:false} with HTTP 200 or the passcode gate with HTTP 401 (last: $code)"; cat /tmp/out.json; return 1
+          }
+          wd=$(sed -E 's#https://##' /tmp/workers-dev-url.txt 2>/dev/null || true)
+          if [ -n "$wd" ]; then
+            check "$wd" || { echo "::error::The Worker failed its check on $wd"; exit 1; }
+            verified=1
+          else
+            echo "::warning::No workers.dev address in the deploy output; checking the domain only."
+            verified=0
           fi
-          echo "::error::/api/lookup did not answer {found:false} with HTTP 200 or the passcode gate with HTTP 401 (last: $code)"; cat /tmp/out.json; exit 1
+          rc=0; check "$DOMAIN" || rc=$?
+          if [ "$rc" = "1" ]; then exit 1; fi
+          if [ "$rc" = "2" ]; then
+            if [ "$verified" = "1" ]; then
+              echo "::notice title=Domain not probed::Cloudflare's bot challenge answered the runner on $DOMAIN, so the domain itself was not probed. The Worker passed its check on $wd."
+              { echo "### Deploy check: Worker verified, domain not probed"; echo; echo "The Worker answered correctly on its workers.dev address. Cloudflare's bot challenge answered the runner on $DOMAIN, so DNS and the route were not probed."; } >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning title=Site NOT verified::Cloudflare showed this runner a bot challenge on $DOMAIN and there is no workers.dev address to check instead. The deploy steps succeeded, but the live site was not checked. Open the site to confirm it works."
+              { echo "### Deploy check: site NOT verified"; echo; echo "Cloudflare answered the runner with a bot challenge (HTTP 403, \`cf-mitigated: challenge\`) and there was no workers.dev address to check instead. Please open https://$DOMAIN to confirm the site works."; } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          fi
