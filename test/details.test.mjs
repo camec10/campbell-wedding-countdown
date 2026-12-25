@@ -469,13 +469,6 @@ test("WS-PG-15: /vendors shows each vendor with type, name, description, Instagr
   assert.equal(isDetailsPath("/vendors"), true);
 });
 
-test("WS-PG-15: /api/site-settings reports whether any vendor is saved, so the menu adds the link only then", async () => {
-  const s = await setup();
-  assert.equal((await (await s.guest("/api/site-settings")).json()).vendors, false);
-  await saveSection(s.db, "vendors", cleanSection("vendors", VEN).list);
-  assert.equal((await (await s.guest("/api/site-settings")).json()).vendors, true);
-});
-
 test("WS-PH-7, WS-PG-15: a vendor keeps its id, so its photo, when the name is edited in the form or in a pasted import", async () => {
   const s = await setup();
   await saveSection(s.db, "vendors", cleanSection("vendors", [{ type: "Florist", name: "Test Blooms" }, { type: "Photographer", name: "Sample Studio" }]).list);

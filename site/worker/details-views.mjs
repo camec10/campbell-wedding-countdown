@@ -10,7 +10,7 @@ const HINTS = {
   events: "One event per row. Days are made from the date and time (Italy time). Each event gets a thin black-and-white icon: leave Icon on Automatic to pick one from the name, choose one yourself, or choose No icon. Tick Remove to delete an event; press Add row for another one (an added row left empty is skipped when you save).",
   accommodation: "Each row is one block on the Guest Accommodation page.",
   party: "Shown in the order of the Order boxes (1 first). The couple first, then parents, then the rest.",
-  vendors: "One vendor per row, shown in the order of the Order boxes (1 first). Rows with only a type are skipped, so the types below wait for a name. The Vendors page appears in the menu once one vendor is saved. Add each vendor’s photo on the Photos screen. Instagram can be @name or a link.",
+  vendors: "One vendor per row, shown in the order of the Order boxes (1 first). Rows with only a type are skipped, so the types below wait for a name. The Vendors page is always in the menu; until one is saved it says vendors will be listed soon. Add each vendor’s photo on the Photos screen. Instagram can be @name or a link.",
   story: "The text under “Love Story” on the Home page. Leave it empty to hide the section.",
   faqs: "One row per question, in the order shown on the FAQs page. Add a row to add a question.",
   attire: "One row per event on the Wedding Attire page, in the order shown. Fill Ladies and Gentlemen, or just the single line.",

@@ -11,11 +11,11 @@ import * as view from "./render.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 // The body of each static page, from content (WS-PG-9).
 const BODIES = { "/": view.home, "/schedule": view.schedule, "/accommodation": view.accommodation, "/wedding-party": view.weddingParty,
-  "/attire": view.attire, "/things-to-do": view.thingsToDo, "/faqs": view.faqs };
+  "/attire": view.attire, "/things-to-do": view.thingsToDo, "/vendors": view.vendors, "/faqs": view.faqs };
 // The content each page is built from. The real content holds none of it (the Worker serves these pages from the admin details),
 // so a page is only built when the content it is given has its part; tests build every page from the sample set.
 const NEEDS = { "/": c => c.HOME?.loveStory, "/schedule": c => c.EVENTS, "/accommodation": c => c.ACCOMMODATION, "/wedding-party": c => c.WEDDING_PARTY,
-  "/attire": c => c.ATTIRE, "/things-to-do": c => c.THINGS_TO_DO, "/faqs": c => c.FAQS };
+  "/attire": c => c.ATTIRE, "/things-to-do": c => c.THINGS_TO_DO, "/vendors": c => c.VENDORS, "/faqs": c => c.FAQS };
 const SCRIPTS = { "/": ["/countdown.js", "/carousel.js"], "/faqs": ["/faqs.js"], "/accommodation": ["/gallery.js"] };
 
 export function build(out = join(here, "dist"), c = content) {

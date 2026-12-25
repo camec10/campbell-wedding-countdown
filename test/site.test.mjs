@@ -14,12 +14,12 @@ const out = build(mkdtempSync(join(tmpdir(), "site-")), SAMPLE);
 const BUILT = PAGES;
 const read = f => readFileSync(join(out, f), "utf8");
 
-test("WS-PG-1/WS-PG-12: the pages in order (seven while Wedding Party is switched off, eight with it on), each at its own address, site title links Home", () => {
+test("WS-PG-1/WS-PG-12: the pages in order (eight while Wedding Party is switched off, nine with it on; Vendors is always in), each at its own address, site title links Home", () => {
   assert.equal(SHOW_WEDDING_PARTY, false);
-  assert.deepEqual(PAGES.map(p => p.path), ["/", "/schedule", "/accommodation", "/attire", "/rsvp", "/things-to-do", "/faqs"]);
-  assert.deepEqual(PAGES.map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Attire", "RSVP", "Things To Do", "FAQs"]);
-  assert.deepEqual(pagesFor(true).map(p => p.path), ["/", "/schedule", "/accommodation", "/wedding-party", "/attire", "/rsvp", "/things-to-do", "/faqs"]);
-  assert.deepEqual(pagesFor(true).map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Party", "Wedding Attire", "RSVP", "Things To Do", "FAQs"]);
+  assert.deepEqual(PAGES.map(p => p.path), ["/", "/schedule", "/accommodation", "/attire", "/rsvp", "/things-to-do", "/vendors", "/faqs"]);
+  assert.deepEqual(PAGES.map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Attire", "RSVP", "Things To Do", "Vendors", "FAQs"]);
+  assert.deepEqual(pagesFor(true).map(p => p.path), ["/", "/schedule", "/accommodation", "/wedding-party", "/attire", "/rsvp", "/things-to-do", "/vendors", "/faqs"]);
+  assert.deepEqual(pagesFor(true).map(p => p.nav), ["Home", "Schedule", "Guest Accommodation", "Wedding Party", "Wedding Attire", "RSVP", "Things To Do", "Vendors", "FAQs"]);
   for (const p of BUILT) {
     const html = read(p.file);
     const links = [...html.matchAll(/<li><a href="([^"]+)"( aria-current="page")?>([^<]+)<\/a><\/li>/g)];
@@ -122,34 +122,6 @@ test("WS-SC-2: security headers on every page, and no inline script or style", (
     assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, `${f}: inline script`);
     assert.doesNotMatch(html, /\sstyle=|<style|\son[a-z]+=/i, `${f}: inline style or handler`);
   }
-});
-
-// A tiny stand-in for the browser to run site/src/menu.js (WS-PG-15).
-function runMenu(settings, pathname = "/faqs") {
-  const el = (tag, kids = []) => ({ tag, kids, attrs: {}, classList: { toggle() {} }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k] ?? null; }, addEventListener() {},
-    appendChild(c) { this.kids.push(c); }, insertBefore(c, ref) { this.kids.splice(ref ? this.kids.indexOf(ref) : this.kids.length, 0, c); }, set href(v) { this.attrs.href = v; }, set textContent(v) { this.text = v; },
-    querySelector(sel) { return sel === "a" ? this.kids[0] : sel === "ul" ? list : null; }, querySelectorAll() { return this.kids; }, focus() {} });
-  const link = h => ({ ...el("a"), attrs: { href: h } });
-  const items = ["/", "/things-to-do", "/faqs"].map(h => el("li", [link(h)]));
-  const list = el("ul", items);
-  items.forEach(li => Object.defineProperty(li, "nextSibling", { get: () => list.kids[list.kids.indexOf(li) + 1] ?? null }));
-  const nav = { ...el("nav"), querySelector: sel => sel === "ul" ? list : null };
-  const doc = { querySelector: () => el("button"), getElementById: () => nav, createElement: t => el(t), body: { appendChild() {}, classList: { toggle() {} } }, addEventListener() {} };
-  const fetched = [];
-  const win = { fetch: async u => { fetched.push(u); return { ok: true, json: async () => settings }; }, matchMedia: null };
-  new Function("document", "window", "location", "fetch", readFileSync(new URL("../site/src/menu.js", import.meta.url), "utf8"))(doc, win, { pathname }, win.fetch);
-  return { list, fetched };
-}
-
-test("WS-PG-15: the menu script adds a Vendors link after Things To Do only when the Worker says a vendor is saved", async () => {
-  const yes = runMenu({ vendors: true }, "/vendors");
-  await new Promise(r => setTimeout(r, 5));
-  assert.deepEqual(yes.fetched, ["/api/site-settings"]);
-  assert.deepEqual(yes.list.kids.map(li => li.kids[0].attrs.href), ["/", "/things-to-do", "/vendors", "/faqs"]);
-  assert.equal(yes.list.kids[2].kids[0].attrs["aria-current"], "page");
-  const no = runMenu({ vendors: false });
-  await new Promise(r => setTimeout(r, 5));
-  assert.equal(no.list.kids.length, 3);
 });
 
 test("WS-LK-2: paragraphs and typed text use Cormorant Garamond; the admin pages stay in a plain serif", () => {
