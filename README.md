@@ -1,10 +1,10 @@
 # Campbell wedding
 
-The code, the rules and the checks behind Cameron and Jenna's wedding on July 14, 2027. The star is the **wedding website**, which replaces their Zola site; two small **Claude iPhone widgets** (a countdown and a task list) come along for the ride. `docs/capability-spec.md` is the contract for all of it.
+The code, the rules and the checks behind Cameron and Jenna's wedding on July 14, 2027. The main part is the **wedding website**; two small **Claude iPhone widgets** (a countdown and a task list) sit alongside it. `docs/capability-spec.md` is the contract for all of it.
 
 ## The wedding website
 
-`thecampbellwedding2027.com` is the guests' home for the celebration in Tuscany, July 12–15, 2027, built to replace the couple's Zola site.
+`thecampbellwedding2027.com` is the guests' home for the celebration in Tuscany, July 12–15, 2027.
 
 **What a guest sees.** An invitation points them to the site. Until they type the shared passcode from the invitation they see only a passcode page; after that the whole site opens: Home with the love story and a photo carousel, Schedule, Guest Accommodation, Attire, RSVP, Things To Do and FAQs. A Vendors page joins the menu once the couple add a vendor, and a Wedding Party page is built but switched off for now.
 
