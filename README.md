@@ -4,9 +4,15 @@ The code, the rules and the checks behind Cameron and Jenna's wedding on July 14
 
 ## The wedding website
 
-The couple's guest site at `thecampbellwedding2027.com`, behind one shared guest passcode: home (with the love story), schedule, guest accommodation, attire, RSVP, things to do and FAQs. A Wedding Party page is built but switched off for now (WS-PG-12), and a Vendors page appears in the menu once a vendor is saved in the admin (WS-PG-15). It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code lives under `site/`.
+`thecampbellwedding2027.com` is the guests' home for the celebration in Tuscany, July 12–15, 2027, built to replace the couple's Zola site.
 
-One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the static pages built from `site/`, the RSVP, the photos and the admin. The only public page is the passcode page at `/` (search engines may list it; every other page and file asks for the passcode first). Guests register their own party on the RSVP page and can find it again by typing any guest's name or the party's email, and the couple manage the page text, photos, emails, the passcode and the RSVP list from an admin that needs a sign-in. Each saved RSVP sends the party a confirmation email and the couple a notice, and the admin can download the parties as an Excel file. Guest data, contact lines and all secrets live in Cloudflare and never go in this public repository.
+**What a guest sees.** An invitation points them to the site. Until they type the shared passcode from the invitation they see only a passcode page; after that the whole site opens: Home with the love story and a photo carousel, Schedule, Guest Accommodation, Attire, RSVP, Things To Do and FAQs. A Vendors page joins the menu once the couple add a vendor, and a Wedding Party page is built but switched off for now.
+
+**How RSVP works.** A guest registers their party on the RSVP page, adding each guest's name, steak temperature and any dietary needs, plus a contact email, and can come back until the deadline to find the party again by any guest's name or the party's email and edit it. Each save sends the party a confirmation email and the couple a notice.
+
+**What the couple do.** Cameron and Jenna sign in to an admin on the same site. From there they edit page text, schedule, accommodation and other details, upload photos, change the passcode and the email wording, watch the parties come in and download them to Excel. Nothing needs a deploy.
+
+**How it is built.** One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the static pages built from `site/`, the RSVP, the photos and the admin. Guest data lives only in Cloudflare, never in this public repository. The site is not a widget; its rules are the "Wedding Website" section (WS-* IDs) of `docs/capability-spec.md`. The next section draws the system.
 
 ## Architecture
 
