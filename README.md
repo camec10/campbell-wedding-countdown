@@ -6,7 +6,7 @@ The code, the rules and the checks behind Cameron and Jenna's wedding on July 14
 
 `thecampbellwedding2027.com` is the guests' home for the celebration in Tuscany, July 12–15, 2027.
 
-**What a guest sees.** An invitation points them to the site. Until they type the shared passcode from the invitation they see only a passcode page; after that the whole site opens: Home with the love story and a photo carousel, Schedule, Guest Accommodation, Attire, RSVP, Things To Do and FAQs. A Vendors page joins the menu once the couple add a vendor, and a Wedding Party page is built but switched off for now.
+**What a guest sees.** An invitation points them to the site. Until they type the shared passcode from the invitation they see only a passcode page; after that the whole site opens: Home with the love story and a photo carousel, Schedule, Guest Accommodation, Attire, RSVP, Things To Do, Vendors and FAQs. A Wedding Party page is built but switched off for now.
 
 **How RSVP works.** A guest registers their party on the RSVP page, adding each guest's name, steak temperature and any dietary needs, plus a contact email, and can come back until the deadline to find the party again by any guest's name or the party's email and edit it. Each save sends the party a confirmation email and the couple a notice.
 
