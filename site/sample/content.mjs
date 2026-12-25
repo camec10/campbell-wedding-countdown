@@ -12,6 +12,7 @@ export const SAMPLE = {
   ACCOMMODATION: [{ heading: "Villa Rental", name: "The Test Villa", address: "1 Sample Road, Testville", text: "Everyone stays here for the **whole** stay.", url: "https://villa.example.com" }],
   WEDDING_PARTY: [{ name: "Alex Example", role: "Bride" }, { name: "Sam Example", role: "Groom" }, { name: "Pat Sample", role: "Best Man" }],
   ATTIRE: [{ event: "Welcome Drinks", look: "Cocktail", ladies: "Cocktail dress", gentlemen: "Jacket, no tie" }, { event: "Ceremony", look: "Formal", line: "Black tie optional" }],
+  VENDORS: [{ id: "test-blooms", type: "Florist", name: "Test Blooms", description: "Flowers for every table.", instagram: "test.blooms" }],
   THINGS_TO_DO: [
     { name: "Testville", blurb: "The wedding town", attractions: "The Old Wall, The Sample Square", url: "https://tourism.example.com/testville" },
     { name: "Sample City", blurb: "Food & <b>markets</b>", attractions: "The Market Hall", url: null }],
