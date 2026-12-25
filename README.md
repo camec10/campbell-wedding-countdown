@@ -10,7 +10,7 @@ One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the
 
 ## Architecture
 
-Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node docs/architecture/build.mjs` redraws the first two by hand). Gold padlocks mark the protections; the icons are simple pictograms, not company logos.
+Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node docs/architecture/build.mjs` redraws the first two by hand). Gold padlocks mark the protections. The icons are simple pictograms; the only real logo is GitHub's own mark, unchanged, which its logo rules allow to show that the repository is on GitHub. Cloudflare, Claude, Google and Resend allow their logos only with written permission.
 
 ### How the site runs
 
@@ -105,3 +105,5 @@ Two small iPhone widgets, secondary to the website. Only the widgets on the spec
 - **Wedding Tasks** (`widgets/tasks/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
 
 To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks: `TZ=America/New_York node test/render-tasks.mjs large 2026-12-20`, with an optional third argument `none`, `waiting`, `failed` or `many` for its other states).
+
+Cloudflare, GitHub, Claude, Google and Resend are trademarks of their owners. They are named here only to say which services the project uses; there is no affiliation or endorsement.

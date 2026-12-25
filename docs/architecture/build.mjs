@@ -35,6 +35,11 @@ const ICONS = {
   cloud: `<path d="M7 18a4.5 4.5 0 01-.6-9A6 6 0 0118 10a4 4 0 010 8z"/>`,
 };
 
+// The one real logo: GitHub's own mark, unchanged (black on light, white on dark, the two versions GitHub supplies),
+// small and in second place, only to show the repository is on GitHub (GitHub's logo rules allow that use).
+// Cloudflare, Claude, Google and Resend allow their logos only with written permission, so those stay pictograms.
+const GITHUB_MARK = "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12";
+
 const themes = {
   light: { bg: "#fffaf6", dot: "#ecd9d3", card: "#ffffff", cardLine: "#e6d3cf", text: "#3a2a30", mute: "#8a7378", title: "#4a2c33", sub: "#8a6a72",
     cf: ["#c0707c", "#e3a3aa"], gh: ["#6f5686", "#a48bb8"], ai: ["#a98530", "#d4b565"], ext: ["#7d7478", "#aaa1a5"],
@@ -73,6 +78,7 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
     if (it.t === "zone") {
       o.push(`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.r ?? 18}" fill="${it.nested ? "none" : c.zone}" stroke="${c.zoneLine}" stroke-width="1.5" stroke-dasharray="${it.nested ? "3 5" : "7 6"}"/>`);
       o.push(`<text x="${it.x + 18 + (it.dx ?? 0)}" y="${it.bottom ? it.y + it.h - 12 : it.y + 25}" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="${c.zoneText}" stroke="${it.nested ? c.zone : c.zone}" stroke-width="6" paint-order="stroke">${esc(it.label)}</text>`);
+      if (it.mark === "github") o.push(`<path transform="translate(${it.x + 18 + (it.dx ?? 0) - 30} ${it.y + 8}) scale(${22 / 24})" d="${GITHUB_MARK}" fill="${th === "dark" ? "#ffffff" : "#181717"}"/>`);
     } else if (it.t === "arrow") {
       o.push(`<path d="${it.d}" fill="none" stroke="${c.line}" stroke-width="2" ${it.dash ? `stroke-dasharray="6 5"` : ""} ${it.both ? `marker-start="url(#ah)"` : ""} marker-end="url(#ah)"/>`);
       if (it.label) o.push(label(it.lx, it.ly, it.label, it.anchor));
@@ -153,7 +159,7 @@ const pipeline = {
   height: 1030,
   items: [
     card(24, 110, 592, "ai", "spark", "Claude builder", ["writes the change on a branch and opens a draft pull request"]),
-    { t: "zone", x: 12, y: 225, w: 616, h: 530, label: "GITHUB (PUBLIC REPOSITORY)", dx: 330 },
+    { t: "zone", x: 12, y: 225, w: 616, h: 530, label: "GITHUB (PUBLIC REPOSITORY)", dx: 330, mark: "github" },
     card(COL[0], 272, CW, "gh", "merge", "Pull request", ["draft until the", "author signs off"]),
     card(COL[1], 272, CW, "gh", "lock", "Secret scanning", ["push protection", "on every push"], true),
     card(COL[2], 272, CW, "gh", "box", "Dependabot", ["weekly update PRs", "for actions and npm"], true),
