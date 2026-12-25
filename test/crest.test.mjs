@@ -203,5 +203,6 @@ test("WS-INV-8: robots.txt lets search engines fetch the site icon while /api/ s
   const { ROBOTS_TXT } = await import("../site/pages.mjs");
   const star = ROBOTS_TXT.split("User-agent: *")[1];
   assert.ok(star.indexOf("Allow: /api/crest-icon") > -1 && star.indexOf("Allow: /api/crest-icon") < star.indexOf("Disallow: /api/"));
-  assert.ok(!/Allow: \/api\/crest\b(?!-)/.test(star), "the full crest stays off the lists");
+  assert.ok(star.includes("Allow: /api/crest$\n"), "the public crest picture, exactly, so the passcode page renders for Google");
+  assert.ok(!/Allow: \/api\/(?!crest-icon\n|crest\$\n)/.test(star), "nothing else under /api/ is allowed");
 });
