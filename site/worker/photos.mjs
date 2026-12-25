@@ -71,15 +71,16 @@ export async function serveCrest(env, headers) {
 }
 
 // GET /api/crest-icon (WS-PH-11): the site's icon for the browser tab, bookmark and home screen, open without the passcode because the sign-in page links it.
-// It is the JC monogram when one is uploaded, otherwise the crest, as a small square PNG (180 px; clear background, or on white with `?solid=1` for the iPhone
+// It is the JC monogram when one is uploaded, otherwise the crest, as a small square PNG (192 px, or 180 px with `?solid=1`; clear background, or on white with `?solid=1` for the iPhone
 // home screen) made by the Cloudflare Images binding. The full monogram file never leaves the passcode: only the resized icon does, and where the binding is
 // missing or resizing fails the icon is the crest (which is public anyway), or a 404 with no crest.
 export async function serveCrestIcon(env, headers, solid = false) {
   // Cloudflare's `background` takes #RRGGBB, a colour name or rgb()/rgba(); an 8-digit hex is refused. The default is white, so a clear icon asks for rgba(0,0,0,0).
   const CLEAR = "rgba(0,0,0,0)", WHITE = "#ffffff";
   const resize = async (res, background) => {
+    const size = solid ? 180 : 192;   // Google wants a multiple of 48 px for its search icon; the iPhone home screen wants 180
     try {
-      const out = await env.IMAGES.input(res.body).transform({ width: 180, height: 180, fit: "pad", background }).output({ format: "image/png" });
+      const out = await env.IMAGES.input(res.body).transform({ width: size, height: size, fit: "pad", background }).output({ format: "image/png" });
       return new Response(out.response().body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
     } catch (e) { console.error("crest-icon resize failed", background, String(e?.message ?? e).slice(0, 200)); return null; }
   };

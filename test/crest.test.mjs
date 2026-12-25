@@ -164,7 +164,7 @@ test("WS-LK-4: the open menu shows the crest at its top right when one is upload
 test("WS-PH-11: every page links /api/crest-icon as its tab, bookmark and home-screen icon, also the sign-in page", async () => {
   const { layout } = await import("../site/worker/layout.mjs");
   const html = layout({ title: "Schedule", body: "" });
-  assert.match(html, /<link rel="icon" href="\/api\/crest-icon">/);
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="192x192" href="\/api\/crest-icon">/);
   assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest-icon\?solid=1">/);
 });
 
@@ -179,7 +179,7 @@ test("WS-PH-11: /api/crest-icon is open and read only; it is the monogram resize
   const binding = fail => ({ input: stream => ({ transform: o => ({ output: async () => { if (fail) throw new Error("boom"); if (!/^(#[0-9a-f]{6}|rgba?\([0-9, .]+\))$/i.test(o.background)) throw new Error("bad background " + o.background); seen = { ...o, stream }; return { response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }; } }) }) });
   s.env.IMAGES = binding(false);
   assert.equal(await (await s.call("/api/crest-icon")).text(), "tiny", "the crest, resized");
-  assert.deepEqual([seen.width, seen.height, seen.fit, seen.background], [180, 180, "pad", "rgba(0,0,0,0)"]);
+  assert.deepEqual([seen.width, seen.height, seen.fit, seen.background], [192, 192, "pad", "rgba(0,0,0,0)"]);
   await s.call("/api/crest-icon?solid=1"); assert.equal(seen.background, "#ffffff", "the home-screen icon is on white");
   const mono = await addPhoto(s.env, { bytes: jpeg(), slot: "monogram", alt: "JC", now: NOW });
   const r = await s.call("/api/crest-icon");
@@ -197,4 +197,11 @@ test("WS-PH-11: /api/crest-icon is open and read only; it is the monogram resize
   assert.notEqual(await fallback.text(), "tiny");
   delete s.env.IMAGES;
   assert.equal((await s.call("/api/crest-icon")).headers.get("content-type"), "image/png", "no binding: the crest");
+});
+
+test("WS-INV-8: robots.txt lets search engines fetch the site icon while /api/ stays disallowed", async () => {
+  const { ROBOTS_TXT } = await import("../site/pages.mjs");
+  const star = ROBOTS_TXT.split("User-agent: *")[1];
+  assert.ok(star.indexOf("Allow: /api/crest-icon") > -1 && star.indexOf("Allow: /api/crest-icon") < star.indexOf("Disallow: /api/"));
+  assert.ok(!/Allow: \/api\/crest\b(?!-)/.test(star), "the full crest stays off the lists");
 });
