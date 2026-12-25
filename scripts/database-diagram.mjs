@@ -48,10 +48,6 @@ const LAYOUT = {
   unlock_attempts: { x: 30, y: "r2c", w: 250, kind: "site", note: "passcode rate limit" },
   email_log: { x: 405, y: "r2", w: 270, kind: "site", note: "no address or guest text" },
   photos: { x: 800, y: "r2", w: 250, kind: "site", note: "pictures live in R2" },
-  guest_answers: { x: 30, kind: "unused", w: 240, note: "was guests" },
-  guest_spellings: { x: 290, kind: "unused", w: 240, note: "was guests" },
-  responses: { x: 550, kind: "unused", w: 240, note: "was parties" },
-  response_history: { x: 810, kind: "unused", w: 240, note: "was parties" },
 };
 // Links that are a convention, not a database foreign key: [table, column, target table, label]
 const SOFT = [["email_log", "party_id", "parties"], ["photos", "slot", "parties"]];
@@ -92,7 +88,7 @@ function render(th) {
   const c = themes[th];
   const o = [];
   o.push(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${HT}" width="${W}" height="${HT}" role="img" aria-labelledby="t d">`);
-  o.push(`<title id="t">Database diagram for the Campbell wedding website</title><desc id="d">Parties have guests and a history of saves. Photos and the email log point at parties by id without a foreign key. Four older RSVP tables are kept but unused.</desc>`);
+  o.push(`<title id="t">Database diagram for the Campbell wedding website</title><desc id="d">Parties have guests and a history of saves. Photos and the email log point at parties by id without a foreign key.</desc>`);
   o.push(`<defs>
 <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="${c.dot}"/></pattern>
 <filter id="sh" x="-10%" y="-10%" width="125%" height="130%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#5a2a35" flood-opacity="${c.shadow}"/></filter>

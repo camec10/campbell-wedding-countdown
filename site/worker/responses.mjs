@@ -48,13 +48,9 @@ export function partiesRows(parties) {
 // The signed-up parties as an Excel file (WS-SC-3: every guest text is stored as a text cell, so a spreadsheet never runs it as a formula).
 export const partiesXlsx = parties => buildXlsx(partiesRows(parties), { sheet: "Parties", widths: [7, 26, 11, 22, 18, 30, 28, 22, 22, 22] });
 
-// Deletes a party with its guests and history, including any answers from the earlier guest list (they go with the party).
+// Deletes a party with its guests, history and email log.
 export async function deleteParty(db, partyId) {
   await db.batch([
-    db.prepare("DELETE FROM guest_answers WHERE guest_id IN (SELECT id FROM guests WHERE party_id = ?1)").bind(partyId),
-    db.prepare("DELETE FROM guest_spellings WHERE guest_id IN (SELECT id FROM guests WHERE party_id = ?1)").bind(partyId),
-    db.prepare("DELETE FROM response_history WHERE party_id = ?1").bind(partyId),
-    db.prepare("DELETE FROM responses WHERE party_id = ?1").bind(partyId),
     db.prepare("DELETE FROM party_history WHERE party_id = ?1").bind(partyId),
     db.prepare("DELETE FROM email_log WHERE party_id = ?1").bind(partyId),
     db.prepare("DELETE FROM guests WHERE party_id = ?1").bind(partyId),
