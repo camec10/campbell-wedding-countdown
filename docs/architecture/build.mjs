@@ -72,7 +72,7 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
   for (const it of items) {
     if (it.t === "zone") {
       o.push(`<rect x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" rx="${it.r ?? 18}" fill="${it.nested ? "none" : c.zone}" stroke="${c.zoneLine}" stroke-width="1.5" stroke-dasharray="${it.nested ? "3 5" : "7 6"}"/>`);
-      o.push(`<text x="${it.x + 18 + (it.dx ?? 0)}" y="${it.y + 25}" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="${c.zoneText}" stroke="${it.nested ? c.zone : c.zone}" stroke-width="6" paint-order="stroke">${esc(it.label)}</text>`);
+      o.push(`<text x="${it.x + 18 + (it.dx ?? 0)}" y="${it.bottom ? it.y + it.h - 12 : it.y + 25}" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="${c.zoneText}" stroke="${it.nested ? c.zone : c.zone}" stroke-width="6" paint-order="stroke">${esc(it.label)}</text>`);
     } else if (it.t === "arrow") {
       o.push(`<path d="${it.d}" fill="none" stroke="${c.line}" stroke-width="2" ${it.dash ? `stroke-dasharray="6 5"` : ""} ${it.both ? `marker-start="url(#ah)"` : ""} marker-end="url(#ah)"/>`);
       if (it.label) o.push(label(it.lx, it.ly, it.label, it.anchor));
@@ -81,9 +81,9 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
       o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="${c.card}" stroke="${c.cardLine}" stroke-width="1.5" filter="url(#sh)"/>`);
       o.push(`<rect x="${x + 12}" y="${y + 14}" width="40" height="40" rx="11" fill="url(#g-${k})"/>`);
       o.push(icon(it.icon, x + 20, y + 22, 24, "#fff"));
-      o.push(`<text x="${x + 62}" y="${y + 30}" font-size="15.5" font-weight="700" fill="${c.text}">${esc(it.name)}</text>`);
+      o.push(`<text x="${x + 62}" y="${y + 30}" font-size="15" font-weight="700" fill="${c.text}">${esc(it.name)}</text>`);
       it.sub.forEach((line, i) => o.push(`<text x="${x + 62}" y="${y + 48 + i * 16}" font-size="12" fill="${c.mute}">${esc(line)}</text>`));
-      if (it.lock) o.push(`<circle cx="${x + w - 6}" cy="${y + 6}" r="13" fill="${c.lockBg}" stroke="${c.lock}" stroke-width="1.5"/>${icon("lock", x + w - 13, y - 1, 14, c.lock)}`);
+      if (it.lock) o.push(`<circle cx="${x + w - 4}" cy="${y + 4}" r="11" fill="${c.lockBg}" stroke="${c.lock}" stroke-width="1.5"/>${icon("lock", x + w - 10.5, y - 2.5, 13, c.lock)}`);
     } else if (it.t === "chips") {
       // small labelled pills inside a card
       let cx = it.x;
@@ -110,7 +110,7 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
   return o.join("\n");
 }
 
-const card = (x, y, w, k, ic, name, sub, lock = false, h = 70) => ({ t: "card", x, y, w, h, k, icon: ic, name, sub, lock });
+const card = (x, y, w, k, ic, name, sub, lock = false, h = 80) => ({ t: "card", x, y, w, h, k, icon: ic, name, sub, lock });
 const arrow = (d, label, lx, ly, extra = {}) => ({ t: "arrow", d, label, lx, ly, ...extra });
 
 const COL = [24, 226, 428], CW = 188;
@@ -118,30 +118,30 @@ const COL = [24, 226, 428], CW = 188;
 const runtime = {
   title: "How the site runs",
   subtitle: "WHO TALKS TO WHAT",
-  desc: "Guests, the couple and Google reach one Cloudflare Worker through the domain and Cloudflare's edge protection. Admin visitors sign in with Cloudflare Access first. The Worker holds the passcode gate, the RSVP, the admin and the static pages, and uses D1, R2 and Images, and sends RSVP emails through Resend.",
-  height: 840,
+  desc: "Guests, Google Search and the couple all reach the site through the domain and Cloudflare's edge protection, which lead to one Cloudflare Worker. Admin pages also pass Cloudflare Access first. The Worker holds the passcode gate, static pages, RSVP, admin, photos and emails, uses D1, R2 and Images, and sends RSVP emails through Resend.",
+  height: 1000,
   items: [
     card(COL[0], 110, CW, "ext", "phone", "Guests", ["phone or laptop,", "with the passcode"]),
     card(COL[1], 110, CW, "ext", "search", "Google Search", ["lists only the", "passcode page"]),
     card(COL[2], 110, CW, "ext", "people", "The couple", ["Cameron and Jenna,", "site admin"]),
-    { t: "zone", x: 12, y: 215, w: 616, h: 440, label: "CLOUDFLARE", dx: 150 },
-    card(COL[0], 262, CW, "cf", "globe", "Domain", ["Registrar and DNS,", "HTTPS only"], true),
-    card(COL[1], 262, CW, "cf", "shield", "Edge protection", ["bot blocking,", "crawler rules"], true),
-    card(COL[2], 262, CW, "cf", "key", "Access", ["admin sign-in,", "two people only"], true),
-    card(24, 372, 592, "cf", "bolt", "Worker", ["one Worker answers every address"], true, 150),
-    { t: "chips", x: 86, y: 434, chips: [["Passcode gate", "lock"], ["Static pages", "globe"], ["RSVP", "checks"]] },
-    { t: "chips", x: 86, y: 472, chips: [["Admin", "gear"], ["Photos", "image"], ["Emails", "mail"]] },
-    card(24, 560, 170, "cf", "database", "D1", ["parties, answers,", "settings"]),
-    card(235, 560, 170, "cf", "bucket", "R2", ["private photos"], true),
-    card(446, 560, 170, "cf", "image", "Images", ["small crest icon"]),
-    card(118, 700, CW, "ext", "mail", "Resend", ["RSVP confirmations", "and notices"]),
-    { t: "legend", x: 24, y: 805 },
-    arrow("M118 180V262", "passcode", 118, 226),
-    arrow("M320 180V262", "crawls /", 320, 226, { dash: true }),
-    arrow("M522 180V262", "sign-in", 522, 226),
-    arrow("M118 332V372"), arrow("M320 332V372"), arrow("M522 332V372"),
-    arrow("M109 522V560"), arrow("M320 522V560"), arrow("M531 522V560"),
-    arrow("M214 522V700", "RSVP emails", 224, 686, { anchor: "start" }),
+    { t: "zone", x: 12, y: 225, w: 616, h: 585, label: "CLOUDFLARE", dx: 330 },
+    card(24, 272, 592, "cf", "shield", "Domain and edge protection", ["Registrar, DNS and HTTPS only;", "Bot Fight Mode and crawler rules"], true),
+    card(COL[2], 382, CW, "cf", "key", "Access", ["sign-in for the", "admin pages only"], true),
+    card(24, 502, 592, "cf", "bolt", "Worker", ["one Worker answers every address"], true, 156),
+    { t: "chips", x: 86, y: 566, chips: [["Passcode gate", "lock"], ["Static pages", "globe"], ["RSVP", "checks"]] },
+    { t: "chips", x: 86, y: 604, chips: [["Admin", "gear"], ["Photos", "image"], ["Emails", "mail"]] },
+    card(24, 696, 170, "cf", "database", "D1", ["parties, answers,", "settings"]),
+    card(235, 696, 170, "cf", "bucket", "R2", ["private photos"], true),
+    card(446, 696, 170, "cf", "image", "Images", ["small crest icon"]),
+    card(118, 850, CW, "ext", "mail", "Resend", ["RSVP confirmations", "and notices"]),
+    { t: "legend", x: 24, y: 965 },
+    arrow("M118 180V272", "passcode", 118, 228),
+    arrow("M320 180V272", "crawls /", 320, 228, { dash: true }),
+    arrow("M522 180V272", "admin", 522, 228),
+    arrow("M118 352V502"), arrow("M320 352V502", "", 0, 0, { dash: true }),
+    arrow("M522 352V382", "admin only", 530, 372, { anchor: "start" }), arrow("M522 462V502"),
+    arrow("M109 658V696"), arrow("M320 658V696"), arrow("M531 658V696"),
+    arrow("M214 658V850", "RSVP emails", 224, 836, { anchor: "start" }),
   ],
 };
 
@@ -149,34 +149,35 @@ const runtime = {
 const pipeline = {
   title: "How a change goes live",
   subtitle: "BUILD, CHECK, DEPLOY, PROTECT",
-  desc: "Claude builds a change on a branch and opens a draft pull request on GitHub. GitHub Actions run the spec checks, a separate Claude validator and code scanning. A protected main branch needs them green; Cameron merges. A deploy workflow then updates the Cloudflare Worker, D1 and R2, and widgets are republished by hand.",
-  height: 850,
+  desc: "Claude builds a change on a branch and opens a draft pull request on GitHub. The pull request goes to three checks in GitHub Actions: spec checks, a separate Claude validator and code scanning. When all pass and Cameron merges, the change lands on the protected main branch, which triggers the deploy workflow to update Cloudflare and the bots that redraw the change log and database diagram. Claude widgets are published by hand from main.",
+  height: 1030,
   items: [
-    card(24, 110, 280, "ai", "spark", "Claude builder", ["writes the change on a", "branch, opens a draft PR"]),
-    card(336, 110, 280, "ext", "people", "Cameron", ["reviews and merges", "(the only way into main)"], true),
-    { t: "zone", x: 12, y: 215, w: 616, h: 365, label: "GITHUB (PUBLIC REPOSITORY)", dx: 330 },
-    card(COL[0], 262, CW, "gh", "merge", "Pull request", ["draft until the", "author signs off"]),
-    card(COL[1], 262, CW, "gh", "repo", "main", ["ruleset: PR and", "checks required"], true),
-    card(COL[2], 262, CW, "gh", "box", "Dependabot", ["weekly update PRs", "for actions and npm"], true),
-    { t: "zone", x: 18, y: 358, w: 604, h: 112, label: "GITHUB ACTIONS", dx: 380, nested: true, r: 14 },
-    card(COL[0], 388, CW, "gh", "checks", "Spec checks", ["tests, separation,", "private-data guard"], true),
-    card(COL[1], 388, CW, "ai", "eye", "Validator", ["fresh Claude agent,", "sees spec and files"], true),
-    card(COL[2], 388, CW, "gh", "search", "Code scanning", ["CodeQL and", "dependency audit"], true),
-    card(COL[0], 496, CW, "gh", "lock", "Secret scanning", ["push protection", "on every push"], true),
-    card(COL[1], 496, CW, "gh", "gear", "Deploy workflow", ["after merge, on", "main only"]),
-    card(COL[2], 496, CW, "gh", "clock", "Bots", ["change log and", "database diagram"]),
-    { t: "zone", x: 12, y: 620, w: 616, h: 175, label: "LIVE" },
-    card(24, 665, 290, "cf", "bolt", "Cloudflare", ["Worker, D1 migrations,", "R2 bucket"]),
-    card(336, 665, 280, "ai", "phone", "Claude widgets", ["published by hand", "from main, after a merge"]),
-    { t: "text", x: 24, y: 772, s: "Keys live only in GitHub and Cloudflare secret stores." , size: 12 },
-    { t: "legend", x: 24, y: 820 },
-    arrow("M118 180V262", "draft PR", 128, 205, { anchor: "start" }),
-    arrow("M476 180V222H320V262", "merge", 470, 214, { anchor: "end" }),
-    arrow("M212 297H226"),
-    arrow("M118 332V388"),
-    arrow("M320 332V388", "must pass", 330, 368, { anchor: "start" }),
-    arrow("M320 458V496"),
-    arrow("M270 566V665", "deploy", 280, 612, { anchor: "start" }),
+    card(24, 110, 592, "ai", "spark", "Claude builder", ["writes the change on a branch and opens a draft pull request"]),
+    { t: "zone", x: 12, y: 225, w: 616, h: 530, label: "GITHUB (PUBLIC REPOSITORY)", dx: 330 },
+    card(COL[0], 272, CW, "gh", "merge", "Pull request", ["draft until the", "author signs off"]),
+    card(COL[1], 272, CW, "gh", "lock", "Secret scanning", ["push protection", "on every push"], true),
+    card(COL[2], 272, CW, "gh", "box", "Dependabot", ["weekly update PRs", "for actions and npm"], true),
+    { t: "zone", x: 18, y: 372, w: 604, h: 136, label: "GITHUB ACTIONS: ALL THREE MUST PASS", dx: 120, nested: true, r: 14, bottom: true },
+    card(COL[0], 392, CW, "gh", "checks", "Spec checks", ["tests, separation,", "private-data guard"], true),
+    card(COL[1], 392, CW, "ai", "eye", "Validator", ["fresh Claude agent,", "sees spec and files"], true),
+    card(COL[2], 392, CW, "gh", "search", "Code scanning", ["CodeQL and", "dependency audit"], true),
+    card(COL[0], 540, CW, "ext", "people", "Cameron", ["reviews and merges", "(the only way in)"], true),
+    card(COL[1], 540, CW, "gh", "repo", "main", ["ruleset: PR and", "checks required"], true),
+    card(COL[0], 650, CW, "gh", "gear", "Deployment", ["workflow runs on", "main only, tests first"]),
+    card(COL[2], 650, CW, "gh", "clock", "Bots", ["change log and", "database diagram"]),
+    { t: "zone", x: 12, y: 790, w: 616, h: 190, label: "LIVE", dx: 0 },
+    card(24, 835, 290, "cf", "bolt", "Cloudflare", ["Worker, D1 migrations,", "R2 bucket"]),
+    card(336, 835, 280, "ai", "phone", "Claude widgets", ["published by hand", "from main, after a merge"]),
+    { t: "text", x: 24, y: 958, s: "Keys live only in GitHub and Cloudflare secret stores.", size: 12 },
+    { t: "legend", x: 24, y: 1000 },
+    arrow("M118 190V272", "draft PR", 128, 235, { anchor: "start" }),
+    arrow("M118 352V392"), arrow("M118 362H320V392"), arrow("M118 362H522V392"),
+    arrow("M118 508V540", "all pass", 128, 528, { anchor: "start" }),
+    arrow("M212 580H226", "", 0, 0),
+    arrow("M270 620V635H118V650"),
+    arrow("M118 730V835", "deploy", 128, 790, { anchor: "start" }),
+    arrow("M370 620V835", "by hand", 380, 780, { anchor: "start", dash: true }),
+    arrow("M414 580H522V650"),
   ],
 };
 
