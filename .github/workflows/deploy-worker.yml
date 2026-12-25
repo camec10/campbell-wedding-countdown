@@ -95,12 +95,21 @@ jobs:
           fi
       - name: Check the Worker answers (/api/lookup, or the passcode gate in front of it)
         run: |
+          challenged=0
           for i in 1 2 3 4 5 6; do
-            code=$(curl -s -o /tmp/out.json -w '%{http_code}' -X POST "https://$DOMAIN/api/lookup" \
+            code=$(curl -s -D /tmp/headers.txt -o /tmp/out.json -w '%{http_code}' -X POST "https://$DOMAIN/api/lookup" \
               -H "Content-Type: application/json" -H "Origin: https://$DOMAIN" --data '{"name":"zz deploy check"}')
             echo "attempt $i: HTTP $code"
             if [ "$code" = "200" ] && jq -e '.found == false' /tmp/out.json >/dev/null; then echo "OK: /api/lookup is live"; exit 0; fi
             if [ "$code" = "401" ] && jq -e '.error == "passcode_required"' /tmp/out.json >/dev/null; then echo "OK: the passcode gate is live"; exit 0; fi
+            # Cloudflare's bot challenge ("Just a moment") answers 403 with cf-mitigated: challenge. It came from
+            # Cloudflare, not the site, so it says nothing about whether the Worker is healthy.
+            if [ "$code" = "403" ] && grep -qi '^cf-mitigated: *challenge' /tmp/headers.txt; then challenged=1; echo "attempt $i: Cloudflare bot challenge, not the site"; break; fi
             sleep 10
           done
+          if [ "$challenged" = "1" ]; then
+            echo "::warning title=Site NOT verified::Cloudflare showed this runner a bot challenge (HTTP 403, cf-mitigated: challenge), so the post-deploy check could not reach the Worker. The deploy steps succeeded, but the live site was not checked. Open the site to confirm it works."
+            { echo "### Deploy check: site NOT verified"; echo; echo "Cloudflare answered the GitHub runner with a bot challenge (HTTP 403, \`cf-mitigated: challenge\`), so \`/api/lookup\` could not be checked. Migrations and the Worker deploy succeeded. Please open https://$DOMAIN to confirm the site works."; } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           echo "::error::/api/lookup did not answer {found:false} with HTTP 200 or the passcode gate with HTTP 401 (last: $code)"; cat /tmp/out.json; exit 1
