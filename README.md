@@ -1,66 +1,47 @@
 # Campbell wedding
 
-Everything for Cameron and Jenna's wedding on July 14, 2027: two Claude iOS widgets and, being planned, a wedding website to replace their Zola site. `docs/capability-spec.md` is the contract for both.
+The code, the rules and the checks behind Cameron and Jenna's wedding on July 14, 2027. The main part is the **wedding website**; two small **Claude iPhone widgets** (a countdown and a task list) sit alongside it. `docs/capability-spec.md` is the contract for all of it.
 
-## Widgets
+## The wedding website
 
-Only the widgets on the spec's approved list may exist; today they are:
+`thecampbellwedding2027.com` is the guests' home for the celebration in Tuscany, July 12–15, 2027.
 
-- **Wedding Countdown** (`widgets/countdown/`): the iPhone Home and Lock Screen widget that counts down to Wednesday, July 14, 2027, then counts the days married.
-- **Wedding Tasks** (`widgets/tasks/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
+**What a guest sees.** An invitation points them to the site. Until they type the shared passcode from the invitation they see only a passcode page; after that the whole site opens: Home with the love story and a photo carousel, Schedule, Guest Accommodation, Attire, RSVP, Things To Do, Vendors and FAQs. A Wedding Party page is built but switched off for now.
 
-## Wedding website (planned)
+**How RSVP works.** A guest registers their party on the RSVP page, adding each guest's name, steak temperature and any dietary needs, plus a contact email, and can come back until the deadline to find the party again by any guest's name or the party's email and edit it. Each save sends the party a confirmation email and the couple a notice.
 
-A public guest site with no passcode (home, schedule, accommodation, wedding party, attire, RSVP, things to do, FAQs) on Cloudflare Pages, with the RSVP on a Worker and D1. It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code will live under `site/`. Guests find their party by typing their name as printed on the invitation. Guest data, contact lines and all secrets stay in Cloudflare and never go in this public repository.
+**What the couple do.** Cameron and Jenna sign in to an admin on the same site. From there they edit page text, schedule, accommodation and other details, upload photos, change the passcode and the email wording, watch the parties come in and download them to Excel. Nothing needs a deploy.
 
-## Repository layout
+**How it is built.** One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the static pages built from `site/`, the RSVP, the photos and the admin. Guest data lives only in Cloudflare, never in this public repository. The site is not a widget; its rules are the "Wedding Website" section (WS-* IDs) of `docs/capability-spec.md`. The next section draws the system.
 
-- `widgets/countdown/widget.js`, `widgets/countdown/widget.json`: the Wedding Countdown source, copied from its live Claude widget artifact.
-- `widgets/tasks/`: the Wedding Tasks source, added with its first pull request together with its spec section, tests and `test/render-tasks.mjs`.
-- `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
-- `changelog/`: one file per pull request for every change to the widgets, the spec or the validator, with the published widget version. `CHANGELOG.md` holds the older rows. Either kind of pull request may add an entry.
-- `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
+## Architecture
 
-## Running the checks
+Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node scripts/architecture.mjs` redraws the first two by hand). Gold padlocks mark the protections. The logos are the services' own marks, unchanged and used only to name what the project runs on; the other icons are simple pictograms.
 
-```sh
-npm test   # Node 20 or later, no dependencies
-```
+### How the site runs
 
-They also run on every push and pull request (`.github/workflows/spec.yml`).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/runtime-dark.svg">
+  <img src="docs/architecture/runtime.svg" alt="Architecture of the running site. Guests, Google Search and the couple reach one Cloudflare Worker through the domain, Cloudflare's edge protection and Cloudflare Access. The Worker holds the passcode gate, static pages, RSVP, admin, photos and emails, and uses D1, R2 and Images. RSVP emails go out through Resend." width="100%">
+</picture>
 
-Covered automatically: INV-1, 2 (widget files only in folders on the approved list, under their listed names), 3, 4, 5, 6; SM, MD, LG, XL, IP, LS, MS; TM-1 to TM-8; LK-1 to 4; AX-1, 2.
-Wedding Tasks (`test/tasks.test.mjs`): every TK ID except TK-INV-5 (the widget skill’s own `check.mjs`).
-Not covered here: INV-2's artifact side (no third artifact, checked when publishing), INV-7 (the widget skill's own `check.mjs`), and LK-3 only as a WCAG approximation of the checker's contrast rules.
+### How a change goes live
 
-## Changing a widget or the website
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/pipeline-dark.svg">
+  <img src="docs/architecture/pipeline.svg" alt="How a change is built, checked and deployed. Claude builds on a branch and opens a draft pull request on GitHub. GitHub Actions run the spec checks, a separate Claude validator and code scanning. Main is protected and only Cameron merges. A deploy workflow then updates Cloudflare, and the Claude widgets are published by hand." width="100%">
+</picture>
 
-Work on a branch and open a pull request to `main`.
+Nothing reaches the live site or a live widget except from `main`, after Cameron merges. The `Protect main` ruleset requires a pull request and the checks `test`, `site-guard`, `separation`, `npm-audit` and the two CodeQL analyses.
 
-- **Spec checks** (`.github/workflows/spec.yml`) run the deterministic tests in GitHub Actions on every push and pull request. No key or secret is needed.
-- **Spec validator** (`.github/workflows/spec-validator.yml`) runs the independent validator agent in `.claude/agents/spec-validator.md` on Cameron's Claude plan (repository secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`). It sees only the spec, the candidate files, the tests and the diff, never the builder's notes. It renders every size of each widget on every test date and checks each spec ID, the items the tests can't (INV-2, INV-7, contrast), wording and layout, tests that were weakened or deleted, and new behavior with no spec row. It posts its report, starting `VERDICT: PASS` or `VERDICT: FAIL`, as a PR comment, and the check fails on FAIL.
-  - It runs only on `pull_request` to `main` (never `pull_request_target`), only for branches in this repository (forks are skipped and never get the secret), only for PRs opened by the repository owner, and not on drafts. It refuses a PR that commits its own `spec-validation.md`, and posts a verdict only when the validator itself finished. A new push cancels the older run.
-  - The same agent can also run from the Claude project that maintains this widget, as a backup, and posts its report the same way.
+### The protections, in words
 
-There are two kinds of pull request, and they are never mixed:
+- **Guests:** one shared passcode in front of every page, with limits on tries; requests that change anything must come from the site itself; guest text is always shown as text; strict browser security headers; no tracking; search engines may list only the passcode page.
+- **Admin:** Cloudflare Access sign-in, and the Worker checks the sign-in again itself.
+- **Data:** guest data lives only in D1; photos sit in a private R2 bucket with their metadata stripped.
+- **Repository:** nothing private in Git (a guard fails the pull request), a validator kept apart from the builder, Cameron approving any change to the rules, pinned workflow actions, code and dependency scanning, and secrets held only in GitHub and Cloudflare.
 
-- **Feature PR:** widget code (the folders on the spec's approved widget list, today `widgets/countdown/` and `widgets/tasks/`, plus `assets/` and any `widget.js` or `widget.json`) together with the spec rows and tests the change deliberately alters. The validator checks it against the spec and also looks for loosened tests. It merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`, and Cameron merges it.
-- **Validator PR:** only the judge: the validator agent (`.claude/agents/`), everything in `.github/` (workflows, CODEOWNERS, the separation script), `package.json` (which defines `npm test`) and the spec's approved widget list, since adding a widget needs Cameron's deliberate yes. Nothing else goes in it. Cameron reviews it personally; a validator verdict on it is only a second opinion. It merges when Spec checks are green and Cameron has approved it.
-
-The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes widget files together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so with branch protection on, those changes need Cameron's own approval.
-
-To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks: `TZ=America/New_York node test/render-tasks.mjs large 2026-12-20`, with an optional third argument `none`, `waiting`, `failed` or `many` for its other states).
-
-The order for every change:
-
-1. The builder changes the widget, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
-2. A fresh spec validator reviews the pull request and posts its verdict. Failures go back to the builder; after a fix a new validator runs again on the new head.
-3. Cameron reviews and merges the pull request.
-4. Only then is that widget's own artifact republished, from the files on `main`, and the published version recorded in its `changelog/` entry.
-
-Nothing reaches the live widget before the merge.
-
-## Database
+### The database
 
 The website keeps its data in one Cloudflare D1 database. The diagram shows every table from `site/worker/migrations/`: the RSVP tables in rose, the website support tables in plum, and the four older tables that are kept but unused in the dashed box. It holds structure only. Guest data lives in Cloudflare and never in this repository.
 
@@ -70,3 +51,65 @@ The website keeps its data in one Cloudflare D1 database. The diagram shows ever
 </picture>
 
 The diagram is drawn from the migrations by `docs/erd/build.mjs` (plain Node, no packages): run `node docs/erd/build.mjs` to redraw it by hand. After a merge to `main` that changes a migration, a GitHub Action redraws it and commits the new pictures. The script only decides how the tables look, so a table it has not seen before still appears, in a plum "new" box, until someone gives it a place.
+
+## Repository layout
+
+- `site/`: the wedding website. `site/build.mjs` builds the static pages, `site/worker/` is the Worker (gate, RSVP, photos, admin, emails, D1 migrations and `wrangler.toml`).
+- `widgets/countdown/` and `widgets/tasks/`: the source of the two widgets (`widget.js`, `widget.json`), the same files that are published as their Claude artifacts.
+- `assets/`: the couple's photo for the Wedding Countdown widget.
+- `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
+- `changelog/`: one file per pull request, with the published widget version when there is one. `CHANGELOG.md` is generated from these files after each merge; don't edit it. Either kind of pull request may add an entry.
+- `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2, `tasks.test.mjs` for Wedding Tasks, the rest for the website and the pipeline scripts). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
+- `docs/erd/` and `docs/architecture/`: the database and architecture pictures. `docs/erd/build.mjs` draws the first from the migrations; `scripts/architecture.mjs` draws the second.
+- `.github/`: the workflows, CODEOWNERS, the scripts they run and the validator self-test cases. `.claude/agents/` holds the validator agent and `.claude/skills/` the step-by-step skills for running it and for writing pull request descriptions.
+- `CLAUDE.md`: the rules every AI agent working on this repository follows.
+
+## Running the checks
+
+```sh
+npm test   # Node 20 or later, no dependencies
+```
+
+They also run on every push and pull request (`.github/workflows/spec.yml`), together with the `separation` job and the private-data guard `.github/scripts/site-guard.mjs` (WS-INV-3).
+
+Other automatic checks: CodeQL and a weekly dependency audit (`codeql.yml`, `audit.yml`), Dependabot updates, and `pr-format.yml`, which checks a pull request's title and description layout (it is not a required check; the format and wording live in `.claude/skills/write-pr-description/SKILL.md`).
+
+Covered automatically: the website's WS-* rows (`test/site.test.mjs` and the other website tests); INV-1, 2 (widget files only in folders on the approved list, under their listed names), 3, 4, 5, 6; SM, MD, LG, XL, IP, LS, MS; TM-1 to TM-8; LK-1 to 4; AX-1, 2.
+Wedding Tasks (`test/tasks.test.mjs`): every TK ID except TK-INV-5 (the widget skill’s own `check.mjs`).
+Not covered here: INV-2's artifact side (no third artifact, checked when publishing), INV-7 (the widget skill's own `check.mjs`), and LK-3 only as a WCAG approximation of the checker's contrast rules.
+
+## Changing the website or a widget
+
+Work on a branch and open a pull request to `main`, as a draft: it stays a draft while it is built in small commits, and the author marks it ready only when the change is complete, tests pass and the description matches. The validator runs only on ready pull requests, so each one is judged once, as a whole. A website change deploys by itself after it merges: `.github/workflows/deploy-worker.yml` runs the tests, builds `site/dist`, applies any new D1 migrations and deploys the Worker, only from `main`.
+
+- **Spec checks** (`.github/workflows/spec.yml`) run the deterministic tests in GitHub Actions on every push and pull request. No key or secret is needed.
+- **Spec validator** (`.github/workflows/spec-validator.yml`) runs the independent validator agent in `.claude/agents/spec-validator.md` on Cameron's Claude plan (repository secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`). It sees only the spec, the candidate files, the tests and the diff, never the builder's notes. It renders every size of each widget on every test date, checks the website against its WS-* rows, and checks each spec ID, the items the tests can't (INV-2, INV-7, contrast), wording and layout, tests that were weakened or deleted, and new behavior with no spec row. Before it runs, a script fixes its scope: one row for every invariant and every spec ID the diff touches (`node .github/scripts/validator-report.mjs scope`). Its report must be in a fixed shape with a row for each scoped ID (`validator-report.mjs check`). It posts the report, starting `VERDICT: PASS` or `VERDICT: FAIL`, as a PR comment, and the check fails on FAIL. A report in the wrong shape is posted as `VERDICT: REJECTED` and is not a verdict; a skipped run (a validator PR) says `VERDICT: SKIPPED`.
+  - It runs only on `pull_request` to `main` (never `pull_request_target`), only for branches in this repository (forks are skipped and never get the secret), only for PRs opened by the repository owner, and not on drafts. It refuses a PR that commits its own `spec-validation.md`, and posts a verdict only when the validator itself finished. A new push cancels the older run.
+  - If the Actions run can't happen, the same agent is run by hand in a fresh session and its report posted the same way, following `.claude/skills/run-spec-validator/SKILL.md`.
+
+There are two kinds of pull request, and they are never mixed:
+
+- **Feature PR:** widget or website code (`site/`, and the folders on the spec's approved widget list, today `widgets/countdown/` and `widgets/tasks/`, plus `assets/` and any `widget.js` or `widget.json`) together with the spec rows and tests the change deliberately alters. The validator checks it against the spec and also looks for loosened tests. It merges only when Spec checks are green and the latest validator comment on its current head says `VERDICT: PASS`, and Cameron merges it.
+- **Validator PR:** only the judge: the validator agent (`.claude/agents/` and `.claude/skills/`), everything in `.github/` (workflows, CODEOWNERS, the separation script), `package.json` (which defines `npm test`) and the spec's approved widget list, since adding a widget needs Cameron's deliberate yes. Nothing else goes in it. Cameron reviews it personally; a validator verdict on it is only a second opinion. It merges when Spec checks are green and Cameron has approved it.
+
+The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes feature files (widgets, `site/`, `assets/`) together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so Cameron is the reviewer for those changes.
+
+The order for every change:
+
+1. The builder changes the website or widget, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
+2. A fresh spec validator reviews the pull request and posts its verdict. Failures go back to the builder; after a fix a new validator runs again on the new head.
+3. Cameron reviews and merges the pull request.
+4. For a website change, the deploy workflow publishes it by itself. For a widget, only then is its artifact republished, from the files on `main`, and the published version recorded in its `changelog/` entry.
+
+Nothing reaches the live website or a live widget before the merge.
+
+## Claude widgets
+
+Two small iPhone widgets, secondary to the website. Only the widgets on the spec's approved list may exist; today they are:
+
+- **Wedding Countdown** (`widgets/countdown/`): the Home and Lock Screen widget that counts down to Wednesday, July 14, 2027, then counts the days married.
+- **Wedding Tasks** (`widgets/tasks/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
+
+To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks: `TZ=America/New_York node test/render-tasks.mjs large 2026-12-20`, with an optional third argument `none`, `waiting`, `failed` or `many` for its other states).
+
+Cloudflare, GitHub, Claude, Google and Resend are trademarks of their owners. They are named here only to say which services the project uses; there is no affiliation or endorsement.
