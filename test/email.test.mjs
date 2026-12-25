@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Tests for the RSVP emails: WS-RS-9, WS-RS-10, WS-RS-13 to WS-RS-16, WS-AD-10, WS-SC-6 (made-up names and addresses only; nothing is ever sent).
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +10,7 @@ const ORIGIN = "https://wedding.test";
 const NOW = Date.UTC(2027, 0, 20) / 1000;
 const form = d => new URLSearchParams(d).toString();
 const post = (path, data, extra = {}) => new Request(ORIGIN + path, { method: "POST", body: form(data), headers: { "content-type": "application/x-www-form-urlencoded", origin: ORIGIN, "cf-connecting-ip": "203.0.113.9", ...extra } });
-const fields = (email, guests) => ({ email, count: String(guests.length), ...Object.fromEntries(guests.flatMap((g, i) => [[`i${i}`, g.id ?? ""], [`n${i}`, g.name], [`s${i}`, g.steak ?? "medium"], [`d${i}`, g.dietary ?? ""]])) });
+const fields = (email, guests) => ({ email, attending: "yes", shuttle: "no", count: String(guests.length), ...Object.fromEntries(guests.flatMap((g, i) => [[`i${i}`, g.id ?? ""], [`n${i}`, g.name], [`s${i}`, g.steak ?? "medium"], [`d${i}`, g.dietary ?? ""], [`x${i}`, g.dietary ? "yes" : "no"]])) });
 // A Worker with a fake sender that keeps every message it is asked to send (nothing leaves the test).
 function setup({ fail = false, key = "re_test", notify = "couple1@example.com\ncouple2@example.com" } = {}) {
   const db = makeDb();
@@ -20,7 +21,7 @@ function setup({ fail = false, key = "re_test", notify = "couple1@example.com\nc
   const register = (email, guests, now = NOW) => handle(post("/api/rsvp/new", fields(email, guests)), env, now, deps);
   return { db, sent, deps, env, register };
 }
-const ANA = [{ name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { name: "Ben Test", steak: "none" }];
+const ANA = [{ name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { name: "Ben Test", steak: "medium" }];
 const logRows = db => db.sql.prepare("SELECT kind, status, detail FROM email_log ORDER BY at, rowid").all();
 
 test("WS-RS-13: a new sign-up emails the party a confirmation with the guests and steak choices, never the dietary text", async () => {
@@ -33,8 +34,8 @@ test("WS-RS-13: a new sign-up emails the party a confirmation with the guests an
   assert.equal(SUBJECTS.new, "Your RSVP for The Campbell Wedding");
   assert.ok(FROM.startsWith("The Campbell Wedding <"), "sent as The Campbell Wedding");
   assert.match(m.html, />The Campbell Wedding</);
-  assert.match(m.text, /Ana Test: Rare \(dietary note saved\)/);
-  assert.match(m.text, /Ben Test: I won't be having steak/);
+  assert.match(m.text, /Ana Test: Rare \(Dietary note saved\)/);
+  assert.match(m.text, /Ben Test: Medium/);
   assert.match(m.text, /ignore this email/);
   assert.match(m.text, /https:\/\/wedding\.test\/rsvp/);
   assert.match(m.text, /March 15, 2027/);
@@ -52,9 +53,9 @@ test("WS-RS-13: an edit that changes something emails the party again; an edit t
   const cookie = (await import("../site/worker/security.mjs")).cookieFor;
   const c = (await cookie("s", party, NOW)).split(";")[0];
   const edit = (data, now) => handle(post("/api/rsvp", data, { cookie: c }), s.env, now, s.deps);
-  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "none" }]), NOW + 5000);
+  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "rare", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "medium" }]), NOW + 5000);
   assert.equal(s.sent.length, 0, "no change, no email");
-  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "well-done", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "none" }]), NOW + 6000);
+  await edit(fields("", [{ id: guests[0].id, name: "Ana Test", steak: "well-done", dietary: "SECRET-NUT-ALLERGY" }, { id: guests[1].id, name: "Ben Test", steak: "medium" }]), NOW + 6000);
   const mine = s.sent.filter(x => x.to === "ana@example.com");
   assert.equal(mine.length, 1);
   assert.equal(mine[0].subject, SUBJECTS.changed);
@@ -66,20 +67,21 @@ test("WS-RS-10: the couple get a notice with names and what changed, no dietary 
   await s.register("ana@example.com", ANA);
   const first = s.sent.filter(x => x.to.startsWith("couple"));
   assert.equal(first.length, 2, "one notice to each notice address");
-  assert.equal(first[0].subject, SUBJECTS.couple_new);
-  assert.match(first[0].text, /A party of 2 signed up/);
+  assert.equal(first[0].subject, "RSVP: Ana Test and Ben Test accepted");
+  assert.match(first[0].text, /^A Party has responded\. Please see the guests below:\n• Ana Test: accepted\n• Ben Test: accepted\n\nSee every response: /);
+  assert.doesNotMatch(first[0].text, /A party of|signed up/, "no party-count line in the notice");
   assert.match(first[0].text, /Ana Test/);
   assert.match(first[0].text, /https:\/\/wedding\.test\/api\/admin\/parties/);
   const party = s.db.sql.prepare("SELECT id FROM parties").get().id;
   const guests = s.db.sql.prepare("SELECT id FROM guests ORDER BY position").all();
   const c = (await (await import("../site/worker/security.mjs")).cookieFor("s", party, NOW)).split(";")[0];
-  const edit = (steak, now) => handle(post("/api/rsvp", fields("", [{ id: guests[0].id, name: "Ana Test", steak, dietary: "NEW-NOTE" }, { id: guests[1].id, name: "Ben Test", steak: "none" }]), { cookie: c }), s.env, now, s.deps);
+  const edit = (steak, now) => handle(post("/api/rsvp", fields("", [{ id: guests[0].id, name: "Ana Test", steak, dietary: "NEW-NOTE" }, { id: guests[1].id, name: "Ben Test", steak: "medium" }]), { cookie: c }), s.env, now, s.deps);
   await edit("medium", NOW + 60);          // within 10 minutes of the sign-up: no second notice
   assert.equal(s.sent.filter(x => x.to.startsWith("couple")).length, 2);
   await edit("rare", NOW + 700);           // later: a notice that says what changed
   const later = s.sent.filter(x => x.to.startsWith("couple")).slice(2);
   assert.equal(later.length, 2);
-  assert.equal(later[0].subject, SUBJECTS.couple_changed);
+  assert.equal(later[0].subject, "RSVP changed: Ana Test and Ben Test accepted");
   assert.match(later[0].text, /Ana Test: steak Medium → Rare/);
   for (const m of s.sent.filter(x => x.to.startsWith("couple"))) for (const part of [m.text, m.html]) {
     assert.ok(!/SECRET-NUT-ALLERGY|NEW-NOTE/.test(part), "no dietary text");
@@ -196,6 +198,13 @@ test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addres
   assert.match(page, /Sending is switched on/);
   assert.match(page, /Alex Sample/);
   assert.ok(!page.includes("re_test"), "the key is never shown");
+  assert.match(page, /<textarea id="intro"[^>]*>Thank you for registering your party/, "each wording box starts filled with the default wording");
+  assert.match(page, /name="reset" value="signoff"/, "each box has a Reset to default button");
+  assert.match(page, /<\/textarea><span class="wording-foot">.*?name="reset" value="intro"/, "the Reset button sits right under its own box");
+  assert.match(readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8"), /@media \(min-width: 720px\) \{[\s\S]*?\.wording-foot \.button \{ margin-left: auto/, "and, on a wide screen only, is pushed to the box's right edge");
+  const edited = await (await call("/api/admin/emails", { notify: "", reply_to: "", intro: "My own", closing: "", signoff: "", reset: "intro" })).text();
+  assert.match(edited, /<textarea id="intro"[^>]*>Thank you for registering/, "Reset puts the default wording back in the box");
+  assert.equal(s.db.sql.prepare("SELECT COUNT(*) n FROM settings WHERE key LIKE 'email_%'").get().n, 0, "Reset alone saves nothing");
 
   assert.equal((await call("/api/admin/emails", { notify: "not-an-address", reply_to: "", intro: "", closing: "", signoff: "" })).status, 400);
   assert.equal((await call("/api/admin/emails", { notify: "a@example.com\nb@example.com\nc@example.com\nd@example.com\ne@example.com", reply_to: "", intro: "", closing: "", signoff: "" })).status, 400);
@@ -212,6 +221,10 @@ test("WS-AD-10/WS-RS-14: the Emails screen needs the admin sign-in, saves addres
   assert.match(m.text, /Change it by March 15, 2027 at https:\/\/wedding\.test\/rsvp/);
   assert.equal(m.replyTo, "reply@example.com");
   assert.equal(s.sent.filter(x => x.to === "couple@example.com").length, 1, "duplicate addresses are saved once");
+
+  const { DEFAULT_WORDING } = await import("../site/worker/email.mjs");
+  await call("/api/admin/emails", { notify: "", reply_to: "", intro: DEFAULT_WORDING.intro, closing: "", signoff: DEFAULT_WORDING.signoff.replaceAll("\n", "\r\n") });
+  assert.equal(s.db.sql.prepare("SELECT value FROM settings WHERE key = 'email_signoff'").get().value, "", "default text saved unchanged (with browser line breaks) stays the default");
 
   s.sent.length = 0;
   const t = await call("/api/admin/emails/test", {});
@@ -244,4 +257,46 @@ test("WS-RS-15: the 30-day and the daily test-email caps stop sending", async ()
   const { deliver } = await import("../site/worker/email.mjs");
   assert.equal(await deliver(t.env, t.deps, { kind: "test", to: "me@example.com", subject: "S", text: "T", html: "T", now: NOW }), "skipped_limit");
   assert.equal(t.sent.length, 0);
+});
+
+test("WS-RS-13/WS-RS-10: a not-attending party gets decline wording and the couple's notice says declined", async () => {
+  const { confirmationEmail, coupleEmail, DEFAULT_WORDING } = await import("../site/worker/email.mjs");
+  const ctx = { deadline: "March 15, 2027", link: "https://wedding.test/rsvp", contactLines: [] };
+  const guests = [{ name: "Ana Test", steak: "rare" }, { name: "Ben Test", steak: "" }];
+  const no = confirmationEmail({ guests, attending: "no", wording: DEFAULT_WORDING, ctx, isNew: true });
+  for (const part of [no.text, no.html]) {
+    assert.match(part, /Not Attending/);
+    assert.ok(!/not attending/.test(part), "no lowercase 'not attending'");
+    assert.ok(!/so happy you are coming/.test(part));
+    assert.ok(!/Thank you for registering/.test(part));
+    assert.match(part, /Thank you for responding/);
+  }
+  const yes = confirmationEmail({ guests, attending: "yes", wording: DEFAULT_WORDING, ctx, isNew: true });
+  assert.match(yes.text, /Thank you for registering/);
+  assert.match(yes.text, /so happy you are coming!/);
+  const bang = confirmationEmail({ guests, attending: "no", ctx, isNew: true, wording: { intro: "Hi.", closing: "Edit at {{link}}. We are so happy you are coming!", signoff: "Love" } });
+  assert.ok(!/so happy|!/.test(bang.text), "no stray exclamation mark in the decline email");
+  const custom = confirmationEmail({ guests, attending: "no", ctx, isNew: true, wording: { intro: "Thank you for registering, friends.", closing: "Edit at {{link}}. We are so happy you are coming.", signoff: "Love" } });
+  assert.match(custom.text, /Thank you for responding, friends\./);
+  assert.ok(!/so happy/.test(custom.text));
+  const note = coupleEmail({ guests, changes: [], isNew: true, adminUrl: "https://wedding.test/a", attending: "no" });
+  assert.equal(note.subject, "RSVP: Ana Test and Ben Test declined");
+  assert.match(note.text, /^A Party has responded\. Please see the guests below:\n• Ana Test: declined\n• Ben Test: declined/);
+  const many = coupleEmail({ guests: [{ name: "A\nBcc: x@y.z" }], changes: [], isNew: true, adminUrl: "u", attending: "yes" });
+  assert.ok(!/[\r\n]/.test(many.subject), "no line breaks in the subject");
+});
+
+test("WS-RS-13/WS-RS-10: the HTML emails show words that link, the plain text keeps the address", async () => {
+  const { confirmationEmail, coupleEmail, DEFAULT_WORDING } = await import("../site/worker/email.mjs");
+  const ctx = { deadline: "March 15, 2027", link: "https://wedding.test/rsvp", contactLines: [] };
+  const guests = [{ name: "Ana Test", steak: "rare" }];
+  for (const attending of ["yes", "no"]) {
+    const m = confirmationEmail({ guests, attending, wording: DEFAULT_WORDING, ctx, isNew: true });
+    assert.match(m.html, /<a href="https:\/\/wedding\.test\/rsvp"[^>]*>our RSVP page<\/a>/);
+    assert.ok(!/>\s*https:\/\/wedding\.test\/rsvp/.test(m.html), "no bare address shown");
+    assert.match(m.text, /at https:\/\/wedding\.test\/rsvp\./);
+  }
+  const c = coupleEmail({ guests, changes: [], isNew: true, adminUrl: "https://wedding.test/a", attending: "yes" });
+  assert.match(c.html, /<a href="https:\/\/wedding\.test\/a">open the Parties page<\/a>/);
+  assert.match(c.text, /^See every response: https:\/\/wedding\.test\/a$/m);
 });

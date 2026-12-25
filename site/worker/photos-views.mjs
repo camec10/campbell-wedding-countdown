@@ -9,8 +9,8 @@ const mb = n => (n / (1024 * 1024)).toFixed(1);
 
 // The Photos screen: usage, then one section per slot with its photos and an upload form.
 // Places are grouped under the page they appear on, in the order of the site's menu.
-export const groupOf = id => id === "home" || id === "crest" || id === "monogram" ? "Welcome" : id === "map" ? "Things To Do" : id.startsWith("accommodation:") ? "Guest Accommodation" : id.startsWith("vendor:") ? "Vendors" : id.startsWith("attire:") ? "Wedding Attire" : id.startsWith("party:") ? "Wedding Party" : "Other";
-export const GROUPS = ["Welcome", "Guest Accommodation", "Vendors", "Wedding Attire", "Wedding Party", "Things To Do", "Other"];
+export const groupOf = id => id === "home" || id === "crest" || id === "monogram" ? "Welcome" : id === "frame" ? "Schedule" : id === "map" ? "Things To Do" : id.startsWith("accommodation:") ? "Guest Accommodation" : id.startsWith("vendor:") ? "Vendors" : id.startsWith("attire:") ? "Wedding Attire" : id.startsWith("party:") ? "Wedding Party" : "Other";
+export const GROUPS = ["Welcome", "Schedule", "Guest Accommodation", "Vendors", "Wedding Attire", "Wedding Party", "Things To Do", "Other"];
 export const groupSlug = g => g.toLowerCase().replace(/[^a-z]+/g, "-");
 export const slotAnchor = id => `slot-${id.replace(/[^a-z0-9]+/gi, "-")}`;
 // The Site details section that holds the words for each page's photos, for the link across.

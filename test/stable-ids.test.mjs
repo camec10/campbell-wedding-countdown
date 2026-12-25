@@ -7,7 +7,7 @@ import { knownSlots } from "../site/worker/photo-slots.mjs";
 import * as view from "../site/render.mjs";
 import { SAMPLE } from "../site/sample/content.mjs";
 
-const ids = async (db, show = true) => (await knownSlots(db, show)).map(s => s.id).filter(id => id !== "map"); // the fixed Things To Do map place is checked in admin-photos.test.mjs
+const ids = async (db, show = true) => (await knownSlots(db, show)).map(s => s.id).filter(id => id !== "map" && id !== "frame"); // the fixed Things To Do map and Schedule frame places is checked in admin-photos.test.mjs
 
 test("WS-PH-7: rows saved before ids existed get the id their photo place already had, and keep it when the name is edited", async () => {
   const db = makeDb();

@@ -3,7 +3,7 @@
 import { layout } from "./layout.mjs";
 import { SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody } from "./security.mjs";
 import { verifyAccess, accessConfigured } from "./access.mjs";
-import { loadOverview, partiesCsv, reopenParty, deleteParty, loadSettings, saveSettings } from "./responses.mjs";
+import { loadOverview, partiesXlsx, reopenParty, deleteParty, loadSettings, saveSettings } from "./responses.mjs";
 import * as views from "./admin-views.mjs";
 import { loadGate, savePasscode } from "./gate.mjs";
 import { passcodePage } from "./gate-views.mjs";
@@ -12,7 +12,7 @@ import { detailsPage, promptPage, previewPage } from "./details-views.mjs";
 import { buildPrompt, parsePayload, diffSections, SECTION_TITLES } from "./mass-update.mjs";
 import { ADMIN_JS } from "./admin-script.mjs";
 import { handlePhotosAdmin } from "./photos-admin.mjs";
-import { loadWording, cleanEmailSettings, saveEmailSettings, confirmationEmail, emailContext, deliver, SUBJECTS } from "./email.mjs";
+import { loadWording, cleanEmailSettings, saveEmailSettings, confirmationEmail, emailContext, deliver, SUBJECTS, WORDING_KEYS, DEFAULT_WORDING } from "./email.mjs";
 import { emailsPage } from "./email-views.mjs";
 import { loadParty } from "./rsvp.mjs";
 
@@ -51,7 +51,7 @@ async function detailsScreen(env, opts = {}) {
 }
 
 // The sample guests of the preview and the test email (made up).
-const SAMPLE_GUESTS = [{ name: "Alex Sample", steak: "medium-rare", dietary: "" }, { name: "Sam Sample", steak: "none", dietary: "Vegetarian" }];
+const SAMPLE_GUESTS = [{ name: "Alex Sample", steak: "medium-rare", dietary: "" }, { name: "Sam Sample", steak: "well-done", dietary: "Vegetarian" }];
 // The Emails screen (WS-AD-10): the saved settings (or the values just typed, when they were refused) and a preview of the confirmation.
 async function emailsScreen(env, origin, { notice = "", error = "", typed = null, status = 200 } = {}) {
   const cfg = await loadWording(env.DB);
@@ -73,7 +73,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
   const method = request.method;
   if (method === "GET") {
     if (path === "/api/admin/parties") return partiesScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
-    if (path === "/api/admin/parties.csv") return file(partiesCsv((await loadOverview(env.DB)).parties), "text/csv; charset=utf-8", { "content-disposition": 'attachment; filename="parties.csv"' });
+    if (path === "/api/admin/parties.xlsx") return file(partiesXlsx((await loadOverview(env.DB)).parties), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", { "content-disposition": 'attachment; filename="parties.xlsx"' });
     if (path === "/api/admin/settings") return settingsScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/details/prompt") return page(promptPage({ prompt: buildPrompt(await loadDetails(env.DB), SECTIONS) }), 200, "Mass update prompt");
     if (path === "/api/admin/details") {
@@ -82,6 +82,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     }
     if (path === "/api/admin/passcode") return passcodeScreen(env, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
     if (path === "/api/admin/emails") return emailsScreen(env, url.origin, { notice: views.NOTICES[url.searchParams.get("done")] ?? "" });
+    if (path === "/api/admin/sign-out") return page(views.signOutAdminPage(), 200, "Sign out");
     if (path === "/api/admin") return redirect("/api/admin/parties");
     if (path === "/api/admin/admin.js") return file(ADMIN_JS, "text/javascript; charset=utf-8");
     return fail(404, "not_found");
@@ -101,6 +102,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     return res.error ? partiesScreen(env, { error: res.error, status: 400 }) : redirect(`/api/admin/parties?done=${days ? "reopened" : "closed"}`);
   }
   if (path === "/api/admin/emails") {
+    if (WORDING_KEYS.includes(body.reset)) return emailsScreen(env, url.origin, { notice: "Default wording put back in the box. Press Save emails to keep it.", typed: { ...body, [body.reset]: DEFAULT_WORDING[body.reset] } });
     const res = cleanEmailSettings(body);
     if (res.error) return emailsScreen(env, url.origin, { error: res.error, typed: body, status: 400 });
     await saveEmailSettings(env.DB, res.rows);
@@ -119,7 +121,7 @@ export async function handleAdmin(request, env, now, deps = {}) {
     const party = await loadParty(env.DB, String(body.id ?? ""));
     if (!party || !party.registered || (!env.RESEND_API_KEY && !deps.sendEmail)) return partiesScreen(env, { error: "That confirmation could not be sent.", status: 400 });
     const cfg = await loadWording(env.DB);
-    const mail = confirmationEmail({ guests: party.guests, wording: cfg.wording, ctx: await emailContext(env.DB, url.origin), isNew: false });
+    const mail = confirmationEmail({ guests: party.guests, attending: party.attending, wording: cfg.wording, ctx: await emailContext(env.DB, url.origin), isNew: false });
     const res = await deliver(env, deps, { kind: "party", partyId: party.id, to: party.email, ...mail, replyTo: cfg.replyTo, now, force: true });
     return redirect(`/api/admin/parties?done=${res === "sent" ? "resent" : "resend_failed"}`);
   }

@@ -11,9 +11,9 @@ Only the widgets on the spec's approved list may exist; today they are:
 
 ## Wedding website
 
-A guest site at `thecampbellwedding2027.com` behind one shared guest passcode: home (with the love story), schedule, guest accommodation, attire, RSVP, things to do and FAQs. A Wedding Party page is built but switched off for now (WS-PG-12), and a Vendors page appears in the menu once a vendor is saved in the admin (WS-PG-15). It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code lives under `site/`.
+The couple's guest site at `thecampbellwedding2027.com`, behind one shared guest passcode: home (with the love story), schedule, guest accommodation, attire, RSVP, things to do and FAQs. A Wedding Party page is built but switched off for now (WS-PG-12), and a Vendors page appears in the menu once a vendor is saved in the admin (WS-PG-15). It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code lives under `site/`.
 
-One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the static pages built from `site/`, the RSVP, the photos and the admin. Guests register their own party on the RSVP page and can find it again by typing any guest's name or the party's email, and the couple manage content, photos and emails from an admin that needs a sign-in. Guest data, contact lines and all secrets live in Cloudflare and never go in this public repository.
+One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the static pages built from `site/`, the RSVP, the photos and the admin. The only public page is the passcode page at `/` (search engines may list it; every other page and file asks for the passcode first). Guests register their own party on the RSVP page and can find it again by typing any guest's name or the party's email, and the couple manage the page text, photos, emails, the passcode and the RSVP list from an admin that needs a sign-in. Each saved RSVP sends the party a confirmation email and the couple a notice, and the admin can download the parties as an Excel file. Guest data, contact lines and all secrets live in Cloudflare and never go in this public repository.
 
 ## Architecture
 
@@ -21,7 +21,7 @@ Three small diagrams, because one big one would be unreadable on a phone. Each i
 
 ### How a request is served
 
-Every request goes through the Worker first, even one for a plain page. Without the passcode a visitor gets only the passcode page, its styles and fonts, and the crest picture: no guest page and no guest data.
+Every request goes through the Worker first, even one for a plain page. Without the passcode a visitor gets only the passcode page, its styles and fonts, and the crest picture and icon: no guest page and no guest data.
 
 ```mermaid
 flowchart TD
@@ -37,25 +37,27 @@ flowchart TD
   C --> B[("R2 bucket<br/>private photos")]
   M --> B
   C --> E["Resend<br/>emails"]
+  C --> I["Cloudflare Images<br/>small crest icon"]
 ```
 
 ### How a change gets live
 
-Nothing reaches the live site or a live widget except from `main`, after Cameron merges.
+Nothing reaches the live site or a live widget except from `main`, after Cameron merges. The `Protect main` ruleset requires a pull request and the checks `test`, `site-guard`, `separation`, `npm-audit` and the two CodeQL analyses.
 
 ```mermaid
 flowchart TD
-  B["Branch"] --> PR["Pull request"]
-  PR --> C["Spec checks<br/>tests, separation,<br/>private-data guard"]
-  PR --> V["Spec validator<br/>(fresh agent, sees only<br/>the spec and the files)"]
-  PR --> Q["CodeQL and<br/>dependency audit"]
+  B["Branch"] --> PR["Draft pull request<br/>(built in small steps)"]
+  PR --> RD["Author signs off<br/>and marks it ready"]
+  RD --> C["Spec checks<br/>tests, separation,<br/>private-data guard"]
+  RD --> V["Spec validator<br/>(fresh agent, sees only<br/>the spec and the files)"]
+  RD --> Q["CodeQL and<br/>dependency audit"]
   C --> M{"Checks green and<br/>Cameron approves?"}
   V --> M
   Q --> M
   M -- yes --> MAIN["Merge to main"]
   MAIN --> DW["Website files changed:<br/>deploy workflow runs tests,<br/>builds, migrates D1,<br/>deploys the Worker"]
   MAIN --> PW["Widget files changed:<br/>republish the widget<br/>from main's files"]
-  MAIN --> CL["Change log rebuilt<br/>from changelog/"]
+  MAIN --> CL["Change log and<br/>database diagram<br/>redrawn by bots"]
 ```
 
 ### Where the protections sit
@@ -75,6 +77,17 @@ flowchart TD
   end
 ```
 
+### The database
+
+The website keeps its data in one Cloudflare D1 database. The diagram shows every table from `site/worker/migrations/`: the RSVP tables in rose, the website support tables in plum, and the four older tables that are kept but unused in the dashed box. It holds structure only. Guest data lives in Cloudflare and never in this repository.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/erd/schema-dark.svg">
+  <img src="docs/erd/schema.svg" alt="Database diagram. A party has many guests and many saved histories. The email log and the photos point at a party by id without a foreign key. Four older RSVP tables are kept but unused." width="100%">
+</picture>
+
+The diagram is drawn from the migrations by `docs/erd/build.mjs` (plain Node, no packages): run `node docs/erd/build.mjs` to redraw it by hand. After a merge to `main` that changes a migration, a GitHub Action redraws it and commits the new pictures. The script only decides how the tables look, so a table it has not seen before still appears, in a plum "new" box, until someone gives it a place.
+
 ## Repository layout
 
 - `widgets/countdown/` and `widgets/tasks/`: the source of the two widgets (`widget.js`, `widget.json`), the same files that are published as their Claude artifacts.
@@ -83,7 +96,9 @@ flowchart TD
 - `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
 - `changelog/`: one file per pull request, with the published widget version when there is one. `CHANGELOG.md` is generated from these files after each merge; don't edit it. Either kind of pull request may add an entry.
 - `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2, `tasks.test.mjs` for Wedding Tasks, the rest for the website and the pipeline scripts). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
-- `.github/`: the workflows, CODEOWNERS, the scripts they run and the validator self-test cases. `.claude/agents/` holds the validator agent.
+- `docs/erd/`: the database diagram and the script that draws it from the migrations.
+- `.github/`: the workflows, CODEOWNERS, the scripts they run and the validator self-test cases. `.claude/agents/` holds the validator agent and `.claude/skills/` the step-by-step skills for running it and for writing pull request descriptions.
+- `CLAUDE.md`: the rules every AI agent working on this repository follows.
 
 ## Running the checks
 
@@ -101,7 +116,7 @@ Not covered here: INV-2's artifact side (no third artifact, checked when publish
 
 ## Changing a widget or the website
 
-Work on a branch and open a pull request to `main`. A website change deploys by itself after it merges: `.github/workflows/deploy-worker.yml` runs the tests, builds `site/dist`, applies any new D1 migrations and deploys the Worker, only from `main`.
+Work on a branch and open a pull request to `main`, as a draft: it stays a draft while it is built in small commits, and the author marks it ready only when the change is complete, tests pass and the description matches. The validator runs only on ready pull requests, so each one is judged once, as a whole. A website change deploys by itself after it merges: `.github/workflows/deploy-worker.yml` runs the tests, builds `site/dist`, applies any new D1 migrations and deploys the Worker, only from `main`.
 
 - **Spec checks** (`.github/workflows/spec.yml`) run the deterministic tests in GitHub Actions on every push and pull request. No key or secret is needed.
 - **Spec validator** (`.github/workflows/spec-validator.yml`) runs the independent validator agent in `.claude/agents/spec-validator.md` on Cameron's Claude plan (repository secret `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`). It sees only the spec, the candidate files, the tests and the diff, never the builder's notes. It renders every size of each widget on every test date, checks the website against its WS-* rows, and checks each spec ID, the items the tests can't (INV-2, INV-7, contrast), wording and layout, tests that were weakened or deleted, and new behavior with no spec row. Before it runs, a script fixes its scope: one row for every invariant and every spec ID the diff touches (`node .github/scripts/validator-report.mjs scope`). Its report must be in a fixed shape with a row for each scoped ID (`validator-report.mjs check`). It posts the report, starting `VERDICT: PASS` or `VERDICT: FAIL`, as a PR comment, and the check fails on FAIL. A report in the wrong shape is posted as `VERDICT: REJECTED` and is not a verdict; a skipped run (a validator PR) says `VERDICT: SKIPPED`.
@@ -119,9 +134,9 @@ To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-
 
 The order for every change:
 
-1. The builder changes the widget, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
+1. The builder changes the widget or website, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
 2. A fresh spec validator reviews the pull request and posts its verdict. Failures go back to the builder; after a fix a new validator runs again on the new head.
 3. Cameron reviews and merges the pull request.
 4. Only then is that widget's own artifact republished, from the files on `main`, and the published version recorded in its `changelog/` entry.
 
-Nothing reaches the live widget or the live website before the merge.
+Nothing reaches the live widget or the live website before the merge. After a merge, a website change goes live by itself (see above); a widget is republished by hand.

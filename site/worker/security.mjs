@@ -12,6 +12,10 @@ export const SECURITY_HEADERS = {
   "cache-control": "no-store",
 };
 
+// What the one public page (the passcode page at "/") tells search engines: list it, but keep no cached copy, no pictures, no
+// following of links and no use for AI training (WS-INV-8). Every other response keeps "noindex, nofollow".
+export const INDEXABLE_ROBOTS = "index, nofollow, noarchive, noimageindex, noai, noimageai";
+
 // A request that changes anything must come from the site itself (WS-SC-4): Origin or Sec-Fetch-Site
 // has to say so (browsers always send them on a POST), and the body must be JSON or a plain form.
 export function fromSite(request) {

@@ -12,6 +12,7 @@
   --ink: #3E3E3E;
   --error: #A3283C;
   --ok: #2E7D5B;
+  --gold-tint: #FBF6E9; /* the very light gold fill inside each Schedule day (WS-PG-3) */
   --gold: #B09043; /* the cursive page titles (WS-LK-1); one place to change the gold */
   --script: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive;
   --sans: "Cinzel", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -110,7 +111,14 @@ button.button { border: 0; cursor: pointer; font-family: var(--serif); }
 fieldset.guest { border: 0; border-top: 1px solid var(--ink); margin: 0; padding: 12px 0 8px; }
 fieldset.guest legend { font-weight: 700; padding: 0; }
 fieldset.guest label { margin-right: 0; }
+fieldset.choice { border: 0; margin: 0 0 12px; padding: 0; }
+fieldset.choice legend { padding: 0; }
+fieldset.choice label { display: block; }
+/* The follow-up questions show only once the party is marked attending (no script needed). */
+@supports selector(:has(*)) { .rsvp-form .attend-extra, .rsvp-form .shuttle-party { display: none; } .rsvp-form .diet-note { display: none; } .rsvp-form .guest:has(input[name^="x"][value="yes"]:checked) .diet-note { display: block; } .rsvp-form:has(input[name="attending"][value="yes"]:checked) .attend-extra, .rsvp-form:has(input[name="attending"][value="yes"]:checked) .shuttle-party { display: block; } }
 .req { color: var(--error); }
+fieldset.choice.needs-answer { border-left: 3px solid var(--error); padding-left: 10px; }
+.field-error { display: block; color: var(--error); font-weight: 700; }
 .shaded { background: rgba(62, 62, 62, .07); border-radius: 3px; padding: 4px 20px 12px; margin: 24px 0; }
 .shaded h2 { font: 700 1.05rem/1.4 var(--serif); margin: 16px 0 4px; }
 .counter { margin: 4px 0 0; font-size: .85rem; text-align: center; }
@@ -138,6 +146,10 @@ fieldset.guest label { margin-right: 0; }
 .link-button.danger { color: var(--error); }
 .admin-table { border-collapse: collapse; margin: 0 auto 20px; text-align: left; }
 .admin-table th, .admin-table td { border: 1px solid var(--ink); padding: 6px 10px; vertical-align: top; }
+.admin-subtitle { text-align: center; font: 700 1.2rem/1.4 var(--serif); margin: 24px 0 8px; }
+.section-head { position: relative; max-width: 1000px; margin: 0 auto; }
+.section-head .download { position: absolute; right: 0; top: 50%; transform: translateY(-35%); }
+.small-note { text-align: center; font-size: .9rem; margin-bottom: 8px; }
 .admin-table .row-error td { color: var(--error); font-weight: 700; }
 .totals { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 32px; margin: 0 0 16px; }
 .totals div { text-align: center; }
@@ -166,10 +178,6 @@ fieldset.guest label { margin-right: 0; }
 .js .slides::-webkit-scrollbar { display: none; }
 .js .slide { display: block; flex: none; }
 .js .slides .slide-photo { height: var(--strip-h); width: auto; min-width: calc(var(--strip-h) * .6); max-width: calc(var(--strip-h) * 1.8); max-height: none; aspect-ratio: auto; }
-.carousel-controls { position: absolute; z-index: 2; left: 0; right: 0; bottom: 12px; display: flex; justify-content: center; align-items: center; gap: 10px; opacity: 0; transition: opacity .3s ease; }
-.carousel:hover .carousel-controls, .carousel:focus-within .carousel-controls { opacity: 1; } /* hidden until pointer or keyboard focus, as on Zola */
-.carousel-controls button { font: inherit; font-size: 1.4rem; line-height: 1; min-width: 44px; min-height: 44px; border: 0; border-radius: 3px; background: rgba(255, 255, 255, .88); color: var(--ink); cursor: pointer; }
-.carousel-controls button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 @media (max-width: 600px) { .slide-photo { aspect-ratio: 4 / 3; } }
 .couple { font: 400 clamp(3.4rem, 15vw, 110px)/1.05 var(--script); margin: 0 0 16px; display: flex; flex-direction: column; align-items: center; }
 .couple .amp { font-size: .6em; }
@@ -179,10 +187,14 @@ fieldset.guest label { margin-right: 0; }
 .countdown .cd-n { font-size: clamp(1.5rem, 8vw, 2.4rem); font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .countdown .cd-l { font-size: clamp(.55rem, 2.6vw, .9rem); letter-spacing: .04em; white-space: nowrap; }
 .section-title, .day-title { font: 400 clamp(2rem, 6vw, 2.8rem)/1.2 var(--script); margin: 40px 0 12px; }
-.day-title { font-weight: 400; margin-bottom: 0; }
-.day-rule { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto; }
-.day-rule + .event .event-icon { margin-top: 12px; }
-.story { max-width: 700px; margin: 32px auto 0; }
+.day-title { font-weight: 400; margin-bottom: 32px; } /* nothing sits under the date; the 32 px is the room the old line had (WS-PG-3) */
+.day, .story { position: relative; isolation: isolate; padding: 0 40px 40px; margin: 32px 0; } /* each day and its events; until the frame picture is uploaded a thin gold line is its border (WS-PG-3) */
+.day::before, .story::before { content: ""; position: absolute; z-index: -1; inset: 27px 25px; background: var(--gold-tint); } /* the very light gold fill sits only inside the frame's thin lines (they run about 25 px in from the sides and 27 px from the top and bottom), behind the text, so the strip outside the lines stays white (WS-PG-3) */
+.day::after, .story::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--gold); border-image: url("/api/frame") 37% 42% / 161px 136px stretch; pointer-events: none; } /* the Schedule frame picture (flowered corners, thin lines) laid over the box: its four corners keep their shape and the thin lines between them stretch (WS-PG-3, WS-PH-7); with none uploaded the plain thin gold line shows */
+.day .day-title, .story .section-title { margin-top: 0; padding-top: 52px; } /* the Love Story box is framed the same way as a day (WS-PG-2, WS-PG-3) */
+.day-title + .event .event-icon { margin-top: 12px; }
+.event + .event .event-icon { margin-top: 2px; } /* later events in a day sit half as far below the one above: 20 + 8 + 2 = 30 px instead of 60 (WS-PG-3, Jenna Dec 23) */
+.story { max-width: 700px; margin: 32px auto 0; padding-top: 0; }
 .subtitle { font-style: italic; }
 .strong { font-weight: 700; }
 .cinzel-line { font-family: var(--serif); font-size: 1rem; } /* the Villa name and address (WS-LK-2) */
@@ -287,6 +299,31 @@ details.item > fieldset { margin: 0; padding: 8px 14px 12px; border: 0; }
 .villa-thumb:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .villa-thumb-photo { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 
+/* Desktop (900 px and wider, Jenna Dec 23): the Love Story box, the Guest Accommodation photos and the Wedding Attire photos are as wide as a Schedule day box, which fills the page column; their text stays in the 640 px column, and Vendors run two to a row, one and a half times the phone size (WS-PG-2, WS-PG-4, WS-PG-6, WS-PG-15). Phones and tablets below 900 px keep their layouts. */
+@media (min-width: 900px) {
+  .story { max-width: none; }
+  .story > p { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .block { max-width: none; }
+  main .block > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+  main .block > .villa-photo, main .block > .villa-gallery, main .block > .attire-photos { max-width: none; }
+  .villa-photo { max-width: none; aspect-ratio: 2 / 1; }
+  .villa-gallery { max-width: none; }
+  .villa-thumbs { max-width: 480px; margin: 0 auto; }
+  .attire-photos { gap: 12px; }
+  .attire-photo { max-width: none; min-width: 0; width: auto; flex: 0 1 calc(50% - 6px); }
+  .attire-photo:only-child { width: 100%; flex-basis: 100%; aspect-ratio: 2 / 1; }
+  .vendor-list { max-width: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 64px; }
+  .vendor + .vendor { border-top: 0; }
+  .vendor:nth-child(n+3) { border-top: 1px solid #000; }
+  .vendor:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .vendor { padding: 60px 0; }
+  .vendor-photo { width: 240px; height: 240px; margin-bottom: 24px; }
+  .vendor-type { font-size: 1.2rem; }
+  .vendor-name { font-size: 1.9rem; margin-bottom: 18px; }
+  .vendor p { font-size: 1.2em; }
+  .vendor p, .vendor h2 { max-width: 460px; margin-left: auto; margin-right: auto; }
+}
+
 /* The width and height attributes on photos (to avoid layout jumps) would otherwise set the height and override the shapes above (WS-PH-6). */
 .slide-photo, .hero-photo, .attire-photo, .villa-photo, .villa-thumb-photo { height: auto; }
 
@@ -299,3 +336,161 @@ input:not(#_), textarea:not(#_), select:not(#_) { font-family: var(--body); }
 main:has(.admin-bar), main:has(.admin-form), main:has(.photo-slot-admin) { --serif: var(--plain); --sans: var(--plain); --body: var(--plain); font-family: var(--plain); font-size: 16px; }
 .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
 details.item > fieldset > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Parties screen look (WS-AD-2): soft dividers, tags and tiles with the site's 3 px corners, pale-gold hover and selected rows. The same look is shared by every admin screen in the block at the end of this file (WS-AD-12). */
+.totals.tiles { display: grid; grid-template-columns: repeat(420, minmax(0, 1fr)); gap: 8px 0; grid-auto-rows: 1fr; max-width: 1000px; margin: 0 auto 16px; } /* 420 columns divide into rows of 1 to 7 tiles; each tile's row length comes from its ph/tb/dk class so every row fills the same width and none holds one tile */
+.totals.tiles div { margin: 0 4px; background: var(--gold-tint); border-radius: 3px; padding: 8px 6px 6px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; overflow-wrap: anywhere; }
+.totals.tiles .ph1 { grid-column: span 420; } .totals.tiles .ph2 { grid-column: span 210; } .totals.tiles .ph3 { grid-column: span 140; }
+@media (min-width: 600px) { .totals.tiles .tb1 { grid-column: span 420; } .totals.tiles .tb2 { grid-column: span 210; } .totals.tiles .tb3 { grid-column: span 140; } .totals.tiles .tb4 { grid-column: span 105; } .totals.tiles .tb5 { grid-column: span 84; } }
+@media (min-width: 900px) { .totals.tiles .dk1 { grid-column: span 420; } .totals.tiles .dk2 { grid-column: span 210; } .totals.tiles .dk3 { grid-column: span 140; } .totals.tiles .dk4 { grid-column: span 105; } .totals.tiles .dk5 { grid-column: span 84; } .totals.tiles .dk6 { grid-column: span 70; } .totals.tiles .dk7 { grid-column: span 60; } }
+.totals.tiles dt { font-size: .65rem; line-height: 1.3; }
+.totals.tiles dd { font-size: 1.35rem; line-height: 1.3; }
+.admin-table { border-collapse: separate; border-spacing: 0; width: 100%; max-width: 1000px; }
+.admin-table th { text-align: left; border: 0; border-bottom: 2px solid var(--gold); font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; padding: 8px 12px; }
+.admin-table td { border: 0; border-bottom: 1px solid rgba(62, 62, 62, .15); padding: 14px 12px; }
+.party-row:hover td { background: var(--gold-tint); }
+.party-row.is-selected td { background: rgba(176, 144, 67, .22); }
+.party-pick { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 4px 6px; margin: -4px -6px; border-radius: 3px; cursor: pointer; text-align: left; }
+.party-pick:hover, .party-pick[aria-pressed="true"] { background: rgba(176, 144, 67, .22); }
+.party-pick:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.tag { display: inline-block; padding: 2px 10px; border-radius: 3px; font-size: .8rem; font-weight: 700; line-height: 1.5; }
+.tag-yes { background: rgba(176, 144, 67, .22); }
+.tag-no { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+/* Manage and Show all guests are the site's small dark button (.button.small), so every button on this screen looks the same. */
+.manage summary, .guests-toggle { cursor: pointer; font-family: var(--serif); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #FFFFFF; background: var(--ink); list-style: none; padding: 8px 18px; border: 0; border-radius: 3px; display: inline-block; min-height: 36px; }
+.manage summary::after { content: "\25BE" / ""; margin-left: .5em; }
+.manage[open] summary::after { content: "\25B4" / ""; }
+.manage summary:focus-visible, .guests-toggle:focus-visible, .button.small:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.manage summary::-webkit-details-marker { display: none; }
+.manage .hint { font-size: .85rem; margin: 8px 0 0; max-width: 260px; }
+.manage form { margin-top: 8px; }
+.admin-table td { vertical-align: middle; }
+@media (min-width: 761px) { .parties-table td[data-label="Party"], .parties-table td[data-label="Last change"] { white-space: nowrap; } }
+.guests-toggle { display: none; }
+.guest-row.is-filtered-out { display: none; }
+.filter-note { max-width: 1000px; margin: 0 auto 8px; background: var(--gold-tint); border-radius: 3px; padding: 6px 16px; text-align: center; font-size: .95rem; }
+.guests-table { max-width: 1000px; table-layout: fixed; }
+.guests-table th:nth-child(1) { width: 22%; }
+.guests-table th:nth-child(2) { width: 22%; }
+.guests-table th:nth-child(3) { width: 20%; }
+.guests-table .g-name { font-weight: 700; }
+.party-guests { display: none; list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid rgba(62, 62, 62, .15); }
+.party-guests li + li { margin-top: 6px; }
+
+/* Phones: each party is a rounded card and each guest one or two short lines, so neither table scrolls sideways. Tapping a party opens its guests inside its card. */
+@media (max-width: 760px) {
+  .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; width: 100%; }
+  .admin-table thead { position: absolute; left: -9999px; }
+  .section-head { text-align: center; }
+  .section-head .download { position: static; transform: none; margin-bottom: 8px; }
+  .section-head .button.small, .manage summary, .guests-toggle { min-height: 44px; display: inline-flex; align-items: center; }
+  .admin-table tr { border: 1px solid rgba(62, 62, 62, .2); border-radius: 3px; margin-bottom: 10px; padding: 8px 0; }
+  .admin-table td { border: 0; padding: 3px 14px; overflow-wrap: anywhere; }
+  .party-row:hover td, .party-row.is-selected td { background: none; }
+  .party-row.is-selected { background: rgba(176, 144, 67, .22); border-color: var(--gold); }
+  .party-row.is-selected .party-guests { display: block; }
+  .party-pick { display: flex; justify-content: space-between; align-items: center; width: calc(100% + 12px); }
+  .party-pick::after { content: "\203A" / ""; font-size: 1.5rem; line-height: 1; transform: rotate(90deg); margin-right: 4px; }
+  .party-pick[aria-pressed="true"]::after { transform: rotate(-90deg); }
+  .parties-table td[data-label="Guests"], .parties-table td[data-label="Attending"], .parties-table td[data-label="Shuttle"], .parties-table td[data-label="Email"], .parties-table td[data-label="Last change"] { display: flex; gap: 8px; align-items: center; }
+  .parties-table td[data-label]:not([data-label="Party"]):not([data-label="Actions"])::before { content: attr(data-label) ":"; flex: none; min-width: 6.5em; font-size: .85em; }
+  .parties-table td[data-label="Actions"] { padding-top: 6px; }
+  .guests-table tr.guest-row.is-filtered-out { display: grid; }
+  .filter-note { display: none !important; }
+  .guests-toggle { display: inline-flex; }
+  .guest-list.is-folded { display: none; }
+  .guests-table td { width: auto; }
+  .guests-table tr { display: block; }
+  .guests-table tr.guest-row.is-filtered-out { display: block; }
+  .guests-table td[data-label="Party"] { font-size: .85em; }
+  .guests-table td[data-label="Steak"]:not(.no-label)::before { content: "Steak: "; }
+  .guests-table td[data-label="Dietary note"]::before { content: "Dietary: "; }
+  .admin-table td[data-label]:empty { display: none; }
+}
+
+/* The shared admin look (WS-AD-12): every admin screen (Site details, Photos, Emails, Settings, Passcode) is painted like Parties: pale gold panels, soft dividers in place of heavy dark borders, 3 px corners, even spacing, small tags for status, and one dark button. Style only. */
+.admin-page { --soft: rgba(62, 62, 62, .15); --field: rgba(62, 62, 62, .6); --wash: rgba(176, 144, 67, .22); }
+/* Boxes you type in: white, a thinner and softer line, 3 px corners. */
+.admin-page .admin-form textarea, .admin-page .admin-form input[type="text"], .admin-page .admin-form input[type="email"], .admin-page .admin-form input[type="number"], .admin-page .admin-form input[type="date"], .admin-page .admin-form select, .admin-page .admin-party textarea, .admin-page .admin-party input[type="text"], .admin-page .reopen-form input[type="number"] { border: 1px solid var(--field); border-radius: 3px; background: var(--ground); color: var(--ink); }
+.admin-page .admin-form textarea:focus-visible, .admin-page .admin-form input:focus-visible, .admin-page .admin-form select:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.admin-page .admin-form input[type="number"], .admin-page .admin-form input[type="date"], .admin-page .admin-form select { font: inherit; padding: 6px 8px; }
+.admin-page .admin-form select { max-width: 100%; }
+.admin-page .admin-form p { margin: 0 0 14px; }
+.admin-page .admin-form label { font-size: .95rem; }
+/* The first form on Settings, Emails and Passcode is a pale gold panel. */
+.admin-page main > .admin-form { background: var(--gold-tint); border-radius: 3px; padding: 18px 20px 6px; margin-bottom: 20px; }
+.admin-page main > .admin-form + h2, .admin-page main > h2 { font: 700 1.2rem/1.4 var(--serif); margin: 28px auto 8px; max-width: 760px; text-align: left; }
+.admin-page main > .admin-form h2 { font: 700 1.1rem/1.4 var(--serif); margin: 20px 0 6px; }
+/* One button everywhere: the site's small dark button (Cameron, Dec 23). The wide Save and Upload buttons match it. */
+.admin-page .button { padding: 8px 18px; font-size: .75rem; border: 0; cursor: pointer; min-height: 36px; }
+.admin-page .button:disabled { opacity: .4; cursor: not-allowed; }
+.admin-page .button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.admin-page .link-button { font-size: .9rem; padding: 8px 4px; }
+.admin-page .link-button.danger { font-weight: 700; }
+.admin-page .admin-form .button + .button, .admin-page .admin-form .button + .link-button { margin-left: 6px; }
+/* Messages: a gold panel for good news, the red edge only for a problem. */
+.admin-page .notice { background: var(--gold-tint); border: 0; border-left: 3px solid var(--gold); border-radius: 3px; padding: 10px 14px; max-width: 760px; margin: 0 auto 16px; }
+.admin-page .form-error { border: 0; border-left: 3px solid var(--error); background: rgba(163, 40, 60, .07); border-radius: 3px; padding: 10px 14px; }
+.admin-page .admin-bar ~ .form-error, .admin-page .admin-bar ~ .notice, .admin-page main > .notice, .admin-page main > .form-error { max-width: 760px; margin-left: auto; margin-right: auto; }
+.admin-page details.item .notice, .admin-page .photo-slot-body .notice { max-width: none; margin: 8px 0 12px; }
+/* Galleries: pale gold cards with a soft edge, a slightly deeper gold on hover. */
+.admin-page .card { background: var(--gold-tint); border: 1px solid var(--soft); border-radius: 3px; }
+.admin-page .card:hover, .admin-page .card:focus-visible { background: var(--wash); }
+.admin-page .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.admin-page .card-quiet { background: var(--ground); border-style: dashed; border-color: var(--field); }
+.admin-page .card-thumb { background: var(--wash); border-radius: 3px 3px 0 0; }
+.admin-page .card-meta.missing { display: inline-block; align-self: center; padding: 2px 10px; border-radius: 3px; font-size: .8rem; line-height: 1.5; box-shadow: inset 0 0 0 1px var(--ink); }
+/* Folded items and photo places: a gold panel whose header is the same pale gold, divided from its content by a soft line. */
+.admin-page details.item, .admin-page .photo-slot-admin { border: 1px solid var(--soft); border-radius: 3px; background: var(--ground); }
+.admin-page details.item > summary, .admin-page .photo-slot-title { background: var(--gold-tint); font-size: 1rem; }
+.admin-page details.item > summary:hover, .admin-page .photo-slot-title:hover { background: var(--wash); }
+.admin-page details.item > summary:focus-visible, .admin-page .photo-slot-title:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.admin-page details.item[open] > summary, .admin-page details.photo-slot-admin[open] > .photo-slot-title { border-bottom: 1px solid var(--soft); }
+.admin-page .photo-slot-admin:not([open]) > .photo-slot-title { border-bottom: 0; }
+.admin-page .photo-slot-admin { margin-bottom: 10px; }
+.admin-page details.item > fieldset, .admin-page .photo-slot-body { padding: 12px 16px 14px; }
+.admin-page .items > li.admin-party { padding: 0 0 8px; }
+/* The count on a folded line is a small tag; "No photo yet" is the outlined one. */
+.admin-page .item-count { padding: 2px 10px; border-radius: 3px; font-size: .8rem; font-weight: 700; line-height: 1.5; background: var(--wash); }
+.admin-page .item-count.missing { background: none; box-shadow: inset 0 0 0 1px var(--ink); }
+/* Photo pages: a gold rule under the page name in place of the heavy black bar, and soft dividers between photos. */
+.admin-page .photo-page-title { border-top: 0; border-bottom: 2px solid var(--gold); padding: 6px 0 8px; font-size: 1.15rem; letter-spacing: .06em; }
+.admin-page .photo-item { border-top: 1px solid var(--soft); padding: 16px 0; }
+.admin-page .photo-slot-body .photo-item:first-child { border-top: 0; }
+.admin-page .photo-item img { border-radius: 3px; }
+.admin-page .admin-party { border-top: 1px solid var(--soft); }
+.admin-page .crumbs a { font-size: .95rem; }
+.admin-page .hint { font-size: .9rem; }
+.admin-page .admin-add > h2 { font: 700 1.2rem/1.4 var(--serif); margin: 8px 0; }
+.admin-page .email-preview { background: var(--gold-tint); border: 0; border-radius: 3px; padding: 14px 16px; }
+.admin-page .admin-form textarea[readonly] { background: var(--gold-tint); }
+.admin-page details.hint { background: var(--gold-tint); border-radius: 3px; padding: 8px 14px; }
+.admin-page details.hint summary { cursor: pointer; font-weight: 700; padding: 4px 0; min-height: 28px; }
+@media (max-width: 600px) {
+  .admin-page main > .admin-form { padding: 14px 14px 4px; }
+  .admin-page .admin-form .button, .admin-page .photo-item .button { min-height: 44px; }
+  .admin-page .link-button { min-height: 44px; }
+}
+.admin-page .photo-item .admin-form { margin-left: 0; max-width: none; }
+.admin-page .email-preview { max-width: 760px; margin: 0 auto 20px; text-align: left; box-sizing: border-box; }
+.admin-page main > p { max-width: 760px; margin-left: auto; margin-right: auto; text-align: left; }
+.admin-page .admin-table td .form-error { display: block; margin: 6px 0; padding: 6px 10px; font-size: .9rem; }
+/* The admin bar keeps its items in even rows, never one left alone on a row (Jenna). From 370 to 480 px and from 720 px up the plain wrapped row already does; only the narrowest phones (four then three, a touch smaller) and tablets (four then three) get a grid, so the tabs sit where they always did everywhere else (Cameron, Dec 23). */
+@media (max-width: 369px) { .admin-bar { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 4px 12px; font-size: .85rem; } .admin-bar a { padding: 10px 2px; text-align: center; } }
+@media (min-width: 481px) and (max-width: 719px) { .admin-bar { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; gap: 8px 24px; } .admin-bar a { text-align: center; } }
+/* The admin tabs stay put from one screen to the next: the space for a scrollbar is always kept on a desktop, so a short screen and a long one centre the bar the same (Cameron, Dec 23). */
+html:has(body.admin-page) { scrollbar-gutter: stable; }
+/* One outline for every shaded box in the admin (WS-AD-12): the thin soft line and 3 px corners of the boxes on the Photos tab (Cameron, Dec 24). A notice keeps its gold left edge. */
+.admin-page main > .admin-form, .admin-page .email-preview, .admin-page details.hint, .admin-page .filter-note, .admin-page .totals.tiles div, .admin-page .admin-panel, .admin-page .notice { border: 1px solid var(--soft); border-radius: 3px; }
+.admin-page .notice { border-left: 3px solid var(--gold); }
+.admin-page .form-error { border: 1px solid var(--soft); border-left: 3px solid var(--error); }
+.admin-page .admin-panel { background: var(--gold-tint); max-width: 760px; margin: 0 auto 20px; padding: 14px 20px 6px; text-align: left; box-sizing: border-box; }
+.admin-page .admin-panel h2 { font: 700 1.1rem/1.4 var(--serif); margin: 4px 0 6px; }
+.admin-page .admin-panel .hint { font-size: .9rem; }
+
+/* Emails screen: on a wide screen the Reset to standard button sits at the right edge of its own text box, the hint on the left; on a phone it flows after the hint as before (WS-RS-14). */
+@media (min-width: 720px) {
+  .admin-page .wording-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 6px; }
+  .admin-page .wording-foot .hint { flex: 1 1 12rem; max-width: none; margin: 0; }
+  .admin-page .wording-foot .button { margin-left: auto; flex: none; }
+}

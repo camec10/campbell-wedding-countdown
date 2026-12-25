@@ -5,6 +5,17 @@ export const SITE_TITLE = "The Campbell Wedding";
 export const MENU_NAME = "The Campbell Wedding";
 export const MENU_DATES = "July 12 – 15, 2027";
 export const MENU_PLACE = "Tuscany, Italy";
+// The one page search engines may list: the passcode page at "/" (WS-INV-8). Names, month and place only, nothing private.
+export const SITE_URL = "https://thecampbellwedding2027.com";
+export const FRONT_DESCRIPTION = "The wedding website of Jenna and Cameron: July 2027 in Tuscany, Italy. Guests, please enter the passcode from your invitation.";
+// robots.txt (WS-INV-8). Search engines may read "/" (the passcode page); /api/ is kept off their lists except the small site icon (shown beside the search result) and the crest picture on the passcode page, which Google must be able to fetch to draw that page. AI, scraping and SEO-tool
+// crawlers are asked to stay out of everything. A Disallow hides a page's noindex from a crawler, which is fine for these: they are not
+// search engines, and every page they could reach behind the passcode is noindex anyway.
+const BLOCKED_BOTS = ["GPTBot", "ChatGPT-User", "OAI-SearchBot", "ClaudeBot", "Claude-User", "Claude-SearchBot", "anthropic-ai", "Google-Extended",
+  "Applebot-Extended", "CCBot", "PerplexityBot", "Perplexity-User", "Bytespider", "Amazonbot", "meta-externalagent", "FacebookBot", "cohere-ai",
+  "Diffbot", "ImagesiftBot", "Omgilibot", "Timpibot", "DuckAssistBot", "YouBot", "AhrefsBot", "SemrushBot", "MJ12bot", "DotBot", "PetalBot",
+  "BLEXBot", "DataForSeoBot", "SeznamBot", "Scrapy"];
+export const ROBOTS_TXT = `${BLOCKED_BOTS.map(b => `User-agent: ${b}`).join("\n")}\nDisallow: /\n\nUser-agent: *\nAllow: /\nAllow: /api/crest-icon\nAllow: /api/crest$\nDisallow: /api/\nCrawl-delay: 10\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 export const FOOTER = "The Campbell Wedding";
 
 // The one switch for the Wedding Party page (WS-PG-12). false: the page is out of the menu, not built or served, and its editor is

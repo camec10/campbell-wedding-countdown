@@ -93,8 +93,11 @@ export async function guestAllowed(request, secret, version, now) {
 }
 
 // Addresses a visitor may open without the passcode: the unlock page and the files it needs.
-export const isOpenPath = path => path === "/unlock" || path === "/api/unlock" || path === "/style.css" || path === "/js-flag.js"
-  || path === "/api/crest" || path === "/robots.txt" || path.startsWith("/fonts/");
+export const isOpenPath = path => path === "/unlock" || path === "/api/unlock" || path === "/api/sign-out" || path === "/style.css" || path === "/js-flag.js" || path === "/countdown.js"
+  || path === "/api/crest" || path === "/api/crest-icon" || path === "/robots.txt" || path === "/sitemap.xml" || path.startsWith("/fonts/");
 
 // A safe place to go after unlocking: a path on this site, never another address.
 export const safeNext = n => typeof n === "string" && /^\/(?!\/)[^\\\r\n]*$/.test(n) && !n.startsWith("/unlock") && n.length < 300 ? n : "/";
+
+// The cookie that ends this browser's guest session (WS-GT-9).
+export const clearedGuestCookie = () => `${GUEST_COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;

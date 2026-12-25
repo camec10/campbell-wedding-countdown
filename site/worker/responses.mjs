@@ -1,7 +1,8 @@
 // Party overview and settings data for the admin page (WS-AD-3, WS-AD-4). `db` is a D1 binding; every statement is bound.
 import { DEFAULT_DEADLINE, validDate } from "./deadline.mjs";
-import { STEAK_OPTIONS, steakLabel } from "./rsvp.mjs";
+import { STEAK_OPTIONS, steakLabel, shuttleLabel, realNote } from "./rsvp.mjs";
 import { lastConfirmations } from "./email.mjs";
+import { buildXlsx } from "./xlsx.mjs";
 
 export const MAX_REOPEN_DAYS = 60;
 export const CONTACT_MAX_LINES = 5;
@@ -16,38 +17,36 @@ export const whenLabel = t => t ? `${ET.format(new Date(t * 1000))} ET` : "";
 export async function loadOverview(db) {
   const mail = await lastConfirmations(db);
   const [{ results: ps }, { results: gs }] = await Promise.all([
-    db.prepare("SELECT id, email, registered_at, updated_at, reopened_until, note FROM parties ORDER BY registered_at = 0, registered_at, position, created_at, id").all(),
+    db.prepare("SELECT id, email, registered_at, updated_at, reopened_until, note, shuttle, attending FROM parties ORDER BY registered_at = 0, registered_at, position, created_at, id").all(),
     db.prepare("SELECT id, party_id, name, dietary, steak_temp FROM guests ORDER BY position, id").all(),
   ]);
   const byParty = new Map();
-  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: g.dietary, steak: g.steak_temp });
-  const parties = ps.map(p => ({ id: p.id, email: p.email, note: p.note, registered: p.registered_at > 0, registeredAt: p.registered_at, updatedAt: p.updated_at, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [], mail: mail.get(p.id) ?? null }));
+  for (const g of gs) (byParty.get(g.party_id) ?? byParty.set(g.party_id, []).get(g.party_id)).push({ id: g.id, name: g.name, dietary: realNote(g.dietary), steak: g.steak_temp });
+  const parties = ps.map(p => ({ id: p.id, email: p.email, shuttle: p.shuttle, attending: p.attending ? "yes" : "no", note: p.note, registered: p.registered_at > 0, registeredAt: p.registered_at, updatedAt: p.updated_at, reopenedUntil: p.reopened_until, guests: byParty.get(p.id) ?? [], mail: mail.get(p.id) ?? null }));
   const signed = parties.filter(p => p.registered);
   const guests = signed.flatMap(p => p.guests);
+  const yes = signed.filter(p => p.attending === "yes");
   return { parties, totals: {
     parties: signed.length, guests: guests.length, notSignedUp: parties.length - signed.length,
-    steak: STEAK_OPTIONS.map(([k, label]) => ({ key: k, label, count: guests.filter(g => g.steak === k).length })),
+    attendingParties: yes.length, notAttendingParties: signed.length - yes.length,
+    attending: yes.flatMap(p => p.guests).length, notAttending: signed.filter(p => p.attending === "no").flatMap(p => p.guests).length,
+    shuttleYes: yes.filter(p => p.shuttle === "yes").flatMap(p => p.guests).length,
+    shuttleNo: yes.filter(p => p.shuttle === "no").flatMap(p => p.guests).length, // no answer (an older RSVP) is not "no"
+    steak: STEAK_OPTIONS.map(([k, label]) => ({ key: k, label, count: yes.flatMap(p => p.guests).filter(g => g.steak === k).length })).filter(s => s.key !== "none" || s.count > 0), // "I won't be having steak" shows only while an older RSVP still holds it
     withDietary: guests.filter(g => g.dietary).length } };
 }
 
-// The signed-up parties as CSV (WS-SC-3 formula guard): one row per guest.
-export function partiesCsv(parties) {
-  const head = csvLine(["Party", "Guest", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"]);
+// The signed-up parties as table rows (header first), one row per guest, for the Excel download (WS-AD-3).
+export function partiesRows(parties) {
+  const head = ["Party", "Guest", "Attending", "Group shuttle July 12", "Steak temperature", "Dietary restrictions", "Party email", "Signed up (UTC)", "Last change (UTC)", "Reopened until (UTC)"];
   const iso = t => t ? new Date(t * 1000).toISOString() : "";
-  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => csvLine([i + 1, g.name, steakLabel(g.steak), g.dietary, p.email,
-    iso(p.registeredAt), iso(p.updatedAt), iso(p.reopenedUntil)])));
-  return [head, ...rows].join("\r\n") + "\r\n";
+  const rows = parties.filter(p => p.registered).flatMap((p, i) => p.guests.map(g => [i + 1, g.name, p.attending === "no" ? "No" : "Yes", p.attending === "yes" ? shuttleLabel(p.shuttle) : "", steakLabel(g.steak), g.dietary, p.email,
+    iso(p.registeredAt), iso(p.updatedAt), iso(p.reopenedUntil)]));
+  return [head, ...rows];
 }
 
-// ---- CSV export (WS-SC-3): a cell that starts with = + - @ gets a leading ' so a spreadsheet never runs it. ----
-// Guards one CSV cell and quotes it when needed.
-export function csvCell(value) {
-  let s = String(value ?? "");
-  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-// Joins cells into one CSV line.
-export const csvLine = cells => cells.map(csvCell).join(",");
+// The signed-up parties as an Excel file (WS-SC-3: every guest text is stored as a text cell, so a spreadsheet never runs it as a formula).
+export const partiesXlsx = parties => buildXlsx(partiesRows(parties), { sheet: "Parties", widths: [7, 26, 11, 22, 18, 30, 28, 22, 22, 22] });
 
 // Deletes a party with its guests and history, including any answers from the earlier guest list (they go with the party).
 export async function deleteParty(db, partyId) {

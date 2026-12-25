@@ -2,17 +2,17 @@
 // Bindings (see wrangler.toml): DB (D1) and the secret VISITOR_SALT (also keys the party cookie). Nothing is written to logs.
 import { lookup, MAX_QUERY_LENGTH } from "./lookup.mjs";
 import { layout } from "./layout.mjs";
-import { SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
+import { INDEXABLE_ROBOTS, SECURITY_HEADERS, jsonResponse, redirectTo, fromSite, bodyKind, readBody, cookieFor, clearedCookie, partyFromCookie } from "./security.mjs";
 import { loadParty, openStatus, readSubmission, checkSubmission, emailTaken, createParty, saveParty, deadlineSetting, contactLinesSetting } from "./rsvp.mjs";
 import { deadlineLabel } from "./deadline.mjs";
 import { notifySave } from "./email.mjs";
 import * as views from "./rsvp-views.mjs";
 import { handleAdmin } from "./admin.mjs";
-import { servePhoto, serveCrest, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
+import { servePhoto, serveCrest, serveCrestIcon, serveFrame, listSlot, listSlots, SLOT_RE } from "./photos.mjs";
 import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
-import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext } from "./gate.mjs";
+import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext, clearedGuestCookie } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
 // A JSON response with the security headers.
@@ -68,9 +68,9 @@ async function rsvpRoute(request, env, now, { edit = false, justSaved = false, s
   if (!party) return redirect("/rsvp", setCookie(clearedCookie()));
   const { open, closedOn, contactLines } = await openStatus(env.DB, party, now);
   const days = toDays((await loadDetails(env.DB)).events);
-  if (party.registered && !edit) return page(views.summary({ email: party.email, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: signedUp && Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
+  if (party.registered && !edit) return page(views.summary({ email: party.email, attending: party.attending, shuttle: party.shuttle, guests: party.guests, canEdit: open, closedOn, contactLines, justSaved, days, emailing: signedUp && Boolean(env.RESEND_API_KEY) }), 200, {}, "Your RSVP Response");
   if (!open) return party.registered ? redirect("/api/rsvp") : page(views.closedNoAnswer(closedOn, contactLines));
-  return page(views.partyForm({ action: "/api/rsvp", email: party.email, guests: party.guests, days }));
+  return page(views.partyForm({ action: "/api/rsvp", email: party.email, attending: party.registered ? party.attending : "", shuttle: party.shuttle, guests: party.guests, days }));
 }
 
 // GET /api/rsvp/new: a blank sign-up form, or the closed message after the deadline.
@@ -80,7 +80,7 @@ async function newRoute(env, now) {
 }
 
 // POST /api/rsvp (change the party in the cookie) and POST /api/rsvp/new (sign up a new party).
-// A form post, or JSON {email, guests: [{id?, name, dietary, steak}]}. The "add" and "remove" buttons only redraw the form.
+// A form post, or JSON {email, attending, shuttle, guests: [{id?, name, dietary, steak}]}. The "add" and "remove" buttons only redraw the form.
 async function submitRoute(request, env, now, { isNew }, deps = {}) {
   const kind = bodyKind(request);
   const party = isNew ? null : await currentParty(request, env, now);
@@ -91,7 +91,7 @@ async function submitRoute(request, env, now, { isNew }, deps = {}) {
   const action = isNew ? "/api/rsvp/new" : "/api/rsvp";
   const body = await readBody(request, kind);
   const days = kind === "json" ? [] : toDays((await loadDetails(env.DB)).events);
-  const redraw = (sub, error, status) => page(views.partyForm({ days, action, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
+  const redraw = (sub, error, status) => page(views.partyForm({ days, action, attending: sub.attending, shuttle: sub.shuttle, email: party?.email ?? "", typedEmail: typeof sub.email === "string" ? sub.email.slice(0, 300) : "", guests: sub.guests.length ? sub.guests : [blankGuest()], error }), status);
   if (!body) return kind === "json" ? json({ error: "bad_request" }, 400) : redraw({ guests: party?.guests ?? [] }, "Something went wrong. Please try again.", 400);
   const sub = readSubmission(body, kind);
   if (sub.action) return redraw(sub, "", 200);
@@ -135,6 +135,10 @@ export async function handle(request, env, now = Math.floor(Date.now() / 1000), 
   if (path === "/api/admin" || path.startsWith("/api/admin/")) return handleAdmin(request, env, now, deps);
   if (path === "/api/site-settings") return siteSettingsRoute(request, env);
   if (path === "/api/photos" || path.startsWith("/api/photos/")) return photoRoute(request, env, path, url);
+  if (path === "/api/frame") {   // the Schedule day border picture, behind the passcode (WS-PG-3)
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    return serveFrame(env, SECURITY_HEADERS);
+  }
   const posts = { "/api/lookup": lookupRoute, "/api/rsvp": null, "/api/rsvp/new": null, "/api/rsvp/forget": null };
   const gets = { "/api/rsvp": null, "/api/rsvp/edit": null, "/api/rsvp/new": null };
   if (!(path in posts) && !(path in gets)) return json({ error: "not_found" }, 404);
@@ -157,8 +161,9 @@ const bodyKindOrEmptyForm = (request, path) => bodyKind(request) !== null || (pa
 
 // ---- The guest passcode gate (WS-GT-1 to WS-GT-8): every address on the site goes through here. ----
 // A page in the bare layout (no site menu: nothing else is open to a visitor without the passcode).
-const gatePage = (body, status = 200, extra = {}) => new Response(
-  layout({ title: "Welcome", body, bare: true }), { status, headers: { ...SECURITY_HEADERS, "content-type": "text/html; charset=utf-8", ...extra } });
+// `indexable` is true only for the passcode page itself at "/" once a passcode is set (WS-INV-8): then search engines may list it.
+const gatePage = (body, status = 200, extra = {}, indexable = false) => new Response(
+  layout({ title: "Welcome", body, bare: true, indexable, scripts: body.includes('id="countdown"') ? ["/countdown.js"] : [] }), { status, headers: { ...SECURITY_HEADERS, ...(indexable ? { "x-robots-tag": INDEXABLE_ROBOTS } : {}), "content-type": "text/html; charset=utf-8", ...extra } });
 
 // The alt text of the uploaded crest, or "" when there is none or it cannot be read (the page then looks as it did before).
 async function crestAlt(db) {
@@ -207,9 +212,21 @@ async function routeSite(request, env, now, deps) {
     if (!fromSite(request) || bodyKind(request) === null) return json({ error: "forbidden" }, 403);
     return unlockRoute(request, env, now);
   }
+  if (path === "/api/sign-out") {
+    if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405, { allow: "POST" });
+    if (!fromSite(request)) return json({ error: "forbidden" }, 403);
+    const headers = new Headers({ ...SECURITY_HEADERS, location: "/" });
+    headers.append("set-cookie", clearedGuestCookie());
+    headers.append("set-cookie", clearedCookie());
+    return new Response(null, { status: 303, headers });
+  }
   if (path === "/api/crest") {   // the one picture open without the passcode (WS-PH-11)
     if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
     return serveCrest(env, SECURITY_HEADERS);
+  }
+  if (path === "/api/crest-icon") {   // the crest as a small square icon, open like the crest itself
+    if (request.method !== "GET" && request.method !== "HEAD") return json({ error: "method_not_allowed" }, 405, { allow: "GET, HEAD" });
+    return serveCrestIcon(env, SECURITY_HEADERS, url.searchParams.get("solid") === "1");
   }
   const open = isOpenPath(path);
   const gate = await loadGate(env.DB);
@@ -220,6 +237,8 @@ async function routeSite(request, env, now, deps) {
   }
   if (!open && !(gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now))) {
     if (path.startsWith("/api/") || (request.method !== "GET" && request.method !== "HEAD")) return json({ error: "passcode_required" }, 401);
+    // The front address shows the passcode page itself (no redirect), so a search engine lists "/" and not "/unlock" (WS-INV-8).
+    if (path === "/" && !url.search && gate.set) return gatePage(unlockPage({ next: "/", crest: await crestAlt(env.DB) }), 200, {}, true);
     return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
   }
   if (path.startsWith("/api/")) return handle(request, env, now, deps);

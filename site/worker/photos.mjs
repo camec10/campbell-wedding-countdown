@@ -6,13 +6,13 @@ export const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
 export const MAX_ALT = 300;
 export const HOME_LIMIT = 8;
 export const NAME_RE = /^[a-f0-9]{32}\.(jpg|png|webp)$/;
-export const SLOT_RE = /^(home|crest|monogram|map|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40}|vendor:[a-z0-9-]{1,40})$/;
+export const SLOT_RE = /^(home|crest|monogram|frame|map|party:[a-z0-9-]{1,40}|attire:[a-z0-9-]{1,40}|accommodation:[a-z0-9-]{1,40}|vendor:[a-z0-9-]{1,40})$/;
 export { PhotoError };
 
 // How many photos a slot holds (WS-PH-7): the Home carousel 8, a wedding-party person 1, an accommodation block 5, the Things To Do map 1, an attire event 8.
 // The narrowest picture, in pixels, that still looks sharp in its place on a 3x phone or a 2x laptop screen (WS-AD-6); the admin warns below it.
-export const minWidth = slot => slot === "home" ? 2400 : slot === "map" ? 1600 : slot === "crest" ? 800 : slot.startsWith("vendor:") ? 1400 : slot.startsWith("accommodation:") ? 1400 : slot.startsWith("attire:") ? 1100 : 500;
-export const slotLimit = slot => slot === "map" || slot === "crest" || slot === "monogram" || slot.startsWith("party:") || slot.startsWith("vendor:") ? 1 : slot.startsWith("accommodation:") ? 5 : HOME_LIMIT;
+export const minWidth = slot => slot === "home" ? 2400 : slot === "map" ? 1600 : slot === "crest" ? 800 : slot === "frame" ? 380 : slot.startsWith("vendor:") ? 1400 : slot.startsWith("accommodation:") ? 2000 : slot.startsWith("attire:") ? 2000 : 500;
+export const slotLimit = slot => slot === "map" || slot === "crest" || slot === "monogram" || slot === "frame" || slot.startsWith("party:") || slot.startsWith("vendor:") ? 1 : slot.startsWith("accommodation:") ? 5 : HOME_LIMIT;
 
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
 const clampPct = v => Math.min(100, Math.max(0, Math.round(Number(v)))) || 0;
@@ -65,6 +65,49 @@ export async function listSlots(db, slots) {
 // holds, never a name or a list; with none uploaded it is a plain 404. A short cache, because replacing the crest changes the picture.
 export async function serveCrest(env, headers) {
   const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'crest' ORDER BY position, created_at LIMIT 1").bind().all();
+  const res = await servePhoto(env, results.length ? results[0].name : "", headers);
+  if (res.status !== 200) return res;
+  const out = new Response(res.body, res); out.headers.set("cache-control", "public, max-age=300"); return out;
+}
+
+// GET /api/crest-icon (WS-PH-11): the site's icon for the browser tab, bookmark and home screen, open without the passcode because the sign-in page links it.
+// It is the JC monogram when one is uploaded, otherwise the crest, as a small square PNG (192 px, or 180 px with `?solid=1`; clear background, or on white with `?solid=1` for the iPhone
+// home screen) made by the Cloudflare Images binding. The full monogram file never leaves the passcode: only the resized icon does, and where the binding is
+// missing or resizing fails the icon is the crest (which is public anyway), or a 404 with no crest.
+export async function serveCrestIcon(env, headers, solid = false) {
+  // Cloudflare's `background` takes #RRGGBB, a colour name or rgb()/rgba(); an 8-digit hex is refused. The default is white, so a clear icon asks for rgba(0,0,0,0).
+  const CLEAR = "rgba(0,0,0,0)", WHITE = "#ffffff";
+  const resize = async (res, background) => {
+    const size = solid ? 180 : 192;   // Google wants a multiple of 48 px for its search icon; the iPhone home screen wants 180
+    try {
+      const out = await env.IMAGES.input(res.body).transform({ width: size, height: size, fit: "pad", background }).output({ format: "image/png" });
+      return new Response(out.response().body, { status: 200, headers: { ...headers, "content-type": "image/png", "cache-control": "public, max-age=300" } });
+    } catch (e) { console.error("crest-icon resize failed", background, String(e?.message ?? e).slice(0, 200)); return null; }
+  };
+  // The clear icon is tried first, then the white one, so a refused clear background never sends a full-size picture as the tab icon.
+  const backgrounds = solid ? [WHITE] : [CLEAR, WHITE];
+  if (env.IMAGES) {
+    const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'monogram' ORDER BY position, created_at LIMIT 1").bind().all();
+    for (const bg of backgrounds) {
+      if (!results.length) break;
+      const mono = await servePhoto(env, results[0].name, headers);
+      if (mono.status !== 200) break;
+      const out = await resize(mono, bg); if (out) return out;
+    }
+    for (const bg of backgrounds) {
+      const crest = await serveCrest(env, headers);
+      if (crest.status !== 200) break;
+      const out = await resize(crest, bg); if (out) return out;
+    }
+  }
+  return serveCrest(env, headers);
+}
+
+// GET /api/frame (WS-PG-3): the picture in the `frame` slot, the border of each Schedule day, read by the page's stylesheet. Unlike /api/crest it stays behind the
+// passcode (only the pages themselves ask for it). It streams whatever the slot holds, never a name or a list; with none uploaded it is a plain 404 and the
+// stylesheet's plain thin line shows instead. A short cache, because replacing it changes the picture.
+export async function serveFrame(env, headers) {
+  const { results } = await env.DB.prepare("SELECT name FROM photos WHERE slot = 'frame' ORDER BY position, created_at LIMIT 1").bind().all();
   const res = await servePhoto(env, results.length ? results[0].name : "", headers);
   if (res.status !== 200) return res;
   const out = new Response(res.body, res); out.headers.set("cache-control", "public, max-age=300"); return out;

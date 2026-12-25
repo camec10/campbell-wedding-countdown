@@ -27,7 +27,7 @@ async function setup({ passcode = PASSCODE } = {}) {
 
 test("WS-GT-1: without the passcode, no page, photo, script or RSVP route is served", async () => {
   const s = await setup();
-  for (const p of ["/", "/schedule", "/rsvp", "/faqs", "/attire", "/things-to-do", "/accommodation", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
+  for (const p of ["/schedule", "/rsvp", "/faqs", "/attire", "/things-to-do", "/accommodation", "/calendar/x.ics", "/carousel.js", "/photos/a.jpg", "/api/photos/a.jpg"]) {
     const r = await s.call(p);
     assert.equal(r.status, p.startsWith("/api/") ? 401 : 303, p);
     if (!p.startsWith("/api/")) assert.match(r.headers.get("location"), /^\/unlock\?next=/, p);
@@ -51,7 +51,7 @@ test("WS-GT-1: the unlock page and the files it needs are open; the admin keeps 
   assert.match(html, /noindex/);
   assert.equal((await s.call("/api/admin/parties")).status, 401, "admin needs Access, not the passcode");
   assert.equal((await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).status, 200, "admin needs no passcode");
-  for (const p of ["/unlock", "/api/unlock", "/style.css", "/js-flag.js", "/robots.txt", "/fonts/a.woff2"]) assert.ok(isOpenPath(p), p);
+  for (const p of ["/unlock", "/api/unlock", "/style.css", "/js-flag.js", "/countdown.js", "/robots.txt", "/fonts/a.woff2"]) assert.ok(isOpenPath(p), p);
   for (const p of ["/", "/menu.js", "/rsvp.js", "/api/rsvp", "/unlock/x", "/fontsx"]) assert.ok(!isOpenPath(p), p);
 });
 
@@ -141,7 +141,7 @@ test("WS-GT-5: the passcode is stored only as a salted hash and changing it sign
   assert.equal(await hashPasscode("TUSCAN SUN 27", g.salt), g.hash);
   assert.equal((await s.call("/", { cookie })).status, 200);
   await savePasscode(s.db, "New Words", NOW + 10);
-  assert.equal((await s.call("/", { cookie })).status, 303, "old cookie no longer works");
+  assert.equal((await s.call("/schedule", { cookie })).status, 303, "old cookie no longer works");
   assert.equal((await s.unlock(PASSCODE)).status, 401);
   const again = await s.unlock("new words");
   assert.equal(again.status, 303);
@@ -221,4 +221,78 @@ test("WS-GT-2: the passcode page centers its text, label, box, button and error 
   assert.match(html, /class="form-error unlock-error"/);
   const css = (await import("node:fs")).readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.unlock-form, \.unlock-error \{ text-align: center; \}/);
+});
+
+test("WS-GT-2: the passcode page shows the Home countdown below the Submit button, with its script, and the Coming soon page does not", async () => {
+  const { unlockPage } = await import("../site/worker/gate-views.mjs");
+  const html = unlockPage({});
+  assert.match(html, /<button class="button" type="submit">Submit<\/button><\/p>\n<\/form>\n<div class="countdown" id="countdown" data-date="2027-07-14"/);
+  assert.match(html, /data-unit="days"[\s\S]*data-unit="hours"[\s\S]*data-unit="minutes"[\s\S]*data-unit="seconds"/);
+  assert.doesNotMatch(unlockPage({ closed: true }), /countdown/);
+  const s = await setup();
+  const front = await (await s.call("/")).text();
+  assert.match(front, /<script src="\/countdown\.js" defer><\/script>/);
+  assert.equal((await s.call("/countdown.js")).status, 200, "the script is open without the passcode");
+});
+
+test("WS-INV-8, WS-GT-1: the front address shows the passcode page itself, and only it may be listed by search engines", async () => {
+  const s = await setup();
+  const front = await s.call("/");
+  assert.equal(front.status, 200, "no redirect: search engines list the front address");
+  const html = await front.text();
+  assert.match(html, /name="passcode"/);
+  assert.doesNotMatch(html, /<h1>page<\/h1>/, "nothing from the site itself");
+  assert.deepEqual(s.asked, [], "no file was fetched");
+  assert.match(html, /<meta name="robots" content="index, nofollow, noarchive, noimageindex, noai, noimageai">/);
+  assert.match(html, /<meta name="description" content="[^"]+">/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/thecampbellwedding2027\.com\/">/);
+  assert.match(front.headers.get("x-robots-tag"), /^index, nofollow/);
+  assert.doesNotMatch(front.headers.get("x-robots-tag"), /noindex/);
+  assert.match(html, /<title>The Campbell Wedding<\/title>/);
+  assert.doesNotMatch(html.slice(html.indexOf("<main>")), /Love Story|\b(?:schedule|attire)\b/i, "no guest content on the public page");
+  // Everything else stays noindex: other addresses, the sign-in page's other forms, a query, the closed page, the APIs.
+  for (const p of ["/unlock", "/unlock?next=%2Fschedule", "/schedule", "/rsvp", "/?x=1", "/api/rsvp", "/api/crest", "/nothing"]) {
+    const r = await s.call(p);
+    assert.match(r.headers.get("x-robots-tag"), /noindex/, p);
+    assert.doesNotMatch(await r.text(), /content="index/, p);
+  }
+  const closed = await (await setup({ passcode: "" })).call("/");
+  assert.match(closed.headers.get("x-robots-tag"), /noindex/, "no passcode set: nothing to list");
+  const sitemap = await s.call("/sitemap.xml");
+  assert.equal(sitemap.status, 200, "the sitemap is open without the passcode");
+});
+
+test("WS-GT-9: one POST from the site clears both cookies and nothing else changes; there is no guest sign-out page", async () => {
+  const s = await setup();
+  const guest = s.cookieOf(await s.unlock());
+  const gone = await s.call("/sign-out");
+  assert.equal(gone.status, 303, "no guest sign-out page: an address like any other");
+  assert.match(gone.headers.get("location"), /^\/unlock\?next=/);
+  assert.equal((await s.call("/api/sign-out")).status, 405, "a link or preload cannot sign anyone out");
+  const foreign = await s.call("/api/sign-out", { method: "POST", data: {}, headers: { origin: "https://evil.test" } });
+  assert.equal(foreign.status, 403);
+  const out = await s.call("/api/sign-out", { method: "POST", data: {}, cookie: guest });
+  assert.equal(out.status, 303);
+  assert.equal(out.headers.get("location"), "/");
+  const cookies = out.headers.getSetCookie();
+  assert.equal(cookies.length, 2);
+  assert.ok(cookies.some(c => c.startsWith("__Host-guest=;") && /Max-Age=0/.test(c) && /HttpOnly/.test(c) && /Secure/.test(c)));
+  assert.ok(cookies.some(c => c.startsWith("__Host-rsvp=;") && /Max-Age=0/.test(c)));
+  assert.equal((await s.call("/api/sign-out", { method: "POST", data: {} })).status, 303, "already signed out is fine");
+  assert.equal((await s.call("/schedule")).status, 303, "without the cookie the gate closes again");
+  assert.equal((await s.call("/schedule", { cookie: guest })).status, 200, "the passcode is untouched, so the same passcode still works");
+});
+
+test("WS-GT-9: the admin bar ends with a Sign out tab, and its screen keeps all the tabs", async () => {
+  const s = await setup();
+  const html = await (await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).text();
+  assert.match(html, /<a href="\/api\/admin\/sign-out">Sign out<\/a><\/nav>/);
+  const so = await s.call("/api/admin/sign-out", { headers: { "cf-access-jwt-assertion": s.token } });
+  assert.equal(so.status, 200);
+  const soHtml = await so.text();
+  assert.match(soHtml, /<a href="\/api\/admin\/sign-out" aria-current="page">Sign out<\/a>/);
+  for (const t of ["Parties", "Site details", "Photos", "Emails", "Settings", "Passcode"]) assert.match(soHtml, new RegExp(`>${t}</a>`), t);
+  assert.match(soHtml, /href="\/cdn-cgi\/access\/logout"/);
+  assert.match(soHtml, /action="\/api\/sign-out"/);
+  assert.equal((await s.call("/api/admin/sign-out")).status, 401, "behind the Access check");
 });

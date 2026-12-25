@@ -1,13 +1,13 @@
 // Page shell shared by the static build (site/build.mjs) and the RSVP Worker (server-rendered RSVP pages).
 // Pure: no file access, so the Worker can bundle it.
-import { esc } from "./security.mjs";
-import { PAGES, SITE_TITLE, FOOTER, MENU_NAME, MENU_DATES, MENU_PLACE } from "../pages.mjs";
+import { esc, INDEXABLE_ROBOTS } from "./security.mjs";
+import { PAGES, SITE_TITLE, FRONT_DESCRIPTION, SITE_URL, FOOTER, MENU_NAME, MENU_DATES, MENU_PLACE } from "../pages.mjs";
 
 // esc() lives in security.mjs; re-exported so pages keep importing it from here.
 export { esc };
 
 // The page shell: header, nav, main content and footer around a page body.
-export function layout({ title, body, current = null, scripts = [], bare = false, admin = false }) {
+export function layout({ title, body, current = null, scripts = [], bare = false, admin = false, indexable = false }) {
   const nav = PAGES.map(p =>
     `<li><a href="${p.path}"${p.path === current ? ' aria-current="page"' : ""}>${esc(p.nav)}</a></li>`).join("\n      ");
   const heading = title === "Home" ? esc(SITE_TITLE) : `${esc(title)}`;
@@ -16,9 +16,16 @@ export function layout({ title, body, current = null, scripts = [], bare = false
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
-<title>${title === "Home" ? esc(SITE_TITLE) : `${esc(title)} · ${esc(SITE_TITLE)}`}</title>
+${indexable ? `<meta name="robots" content="${esc(INDEXABLE_ROBOTS)}">
+<meta name="description" content="${esc(FRONT_DESCRIPTION)}">
+<link rel="canonical" href="${esc(SITE_URL)}/">
+<meta property="og:title" content="${esc(SITE_TITLE)}">
+<meta property="og:description" content="${esc(FRONT_DESCRIPTION)}">
+<meta property="og:url" content="${esc(SITE_URL)}/">` : `<meta name="robots" content="noindex, nofollow">`}
+<title>${title === "Home" || indexable ? esc(SITE_TITLE) : `${esc(title)} · ${esc(SITE_TITLE)}`}</title>
 <link rel="preload" href="/fonts/pinyon-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/png" sizes="192x192" href="/api/crest-icon">
+<link rel="apple-touch-icon" href="/api/crest-icon?solid=1">
 <link rel="stylesheet" href="/style.css">
 <script src="/js-flag.js"></script>
 </head>

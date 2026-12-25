@@ -62,7 +62,7 @@ test("WS-PH-11: only the crest is open without the passcode; every other photo a
   const home1 = await addPhoto(s.env, { bytes: jpeg(), slot: "home", alt: "Us", now: NOW });
   for (const p of [`/api/photos/${crest.name}`, `/api/photos/${mono.name}`, `/api/photos/${home1.name}`, "/api/photos?slot=crest", "/api/photos?slot=monogram", "/api/photos?slot=home", "/api/crest/x", "/api/crest.jpg"])
     assert.equal((await s.call(p)).status, 401, p);
-  assert.equal((await s.call("/")).status, 303, "pages stay behind the passcode");
+  assert.equal((await s.call("/schedule")).status, 303, "pages stay behind the passcode");
   const cookie = await s.guest();
   assert.equal((await s.call(`/api/photos/${mono.name}`, { cookie })).status, 200, "a guest sees the monogram file");
   assert.ok(isOpenPath("/api/crest"));
@@ -99,7 +99,7 @@ test("WS-LK-3/WS-PH-11: the footer shows the JC monogram on every page behind th
   assert.match(bare, /<footer class="site-footer"><p>The Campbell Wedding<\/p><\/footer>/, "the sign-in page keeps the text footer, so the monogram stays behind the passcode");
   const s = await setup();
   await addPhoto(s.env, { bytes: png(), slot: "monogram", alt: "JC", now: NOW });
-  assert.equal((await s.call("/")).status, 303, "pages stay behind the passcode");
+  assert.equal((await s.call("/schedule")).status, 303, "pages stay behind the passcode");
   assert.equal((await s.call("/api/photos?slot=monogram")).status, 401);
 });
 
@@ -159,4 +159,50 @@ test("WS-LK-4: the open menu shows the crest at its top right when one is upload
   const css = (await import("node:fs")).readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.js \.menu-crest \{[^}]*position: absolute; top: 76px; right: 32px/, "pinned under the close button, top right");
   assert.match(css, /\.menu-button, \.menu-close, \.menu-head, \.menu-crest \{ display: none; \}/, "hidden on desktop and without scripts");
+});
+
+test("WS-PH-11: every page links /api/crest-icon as its tab, bookmark and home-screen icon, also the sign-in page", async () => {
+  const { layout } = await import("../site/worker/layout.mjs");
+  const html = layout({ title: "Schedule", body: "" });
+  assert.match(html, /<link rel="icon" type="image\/png" sizes="192x192" href="\/api\/crest-icon">/);
+  assert.match(html, /<link rel="apple-touch-icon" href="\/api\/crest-icon\?solid=1">/);
+});
+
+test("WS-PH-11: /api/crest-icon is open and read only; it is the monogram resized, else the crest; the full monogram never leaves the passcode", async () => {
+  const s = await setup();
+  assert.equal((await s.call("/api/crest-icon")).status, 404);
+  assert.equal((await s.call("/api/crest-icon", { method: "POST", data: { a: "b" } })).status, 405);
+  const crest = await addPhoto(s.env, { bytes: png(), slot: "crest", alt: "c", now: NOW });
+  const plain = await s.call("/api/crest-icon");
+  assert.equal(plain.status, 200, "no binding: the crest itself");
+  let seen = null;
+  const binding = fail => ({ input: stream => ({ transform: o => ({ output: async () => { if (fail) throw new Error("boom"); if (!/^(#[0-9a-f]{6}|rgba?\([0-9, .]+\))$/i.test(o.background)) throw new Error("bad background " + o.background); seen = { ...o, stream }; return { response: () => new Response("tiny", { headers: { "content-type": "image/png" } }) }; } }) }) });
+  s.env.IMAGES = binding(false);
+  assert.equal(await (await s.call("/api/crest-icon")).text(), "tiny", "the crest, resized");
+  assert.deepEqual([seen.width, seen.height, seen.fit, seen.background], [192, 192, "pad", "rgba(0,0,0,0)"]);
+  await s.call("/api/crest-icon?solid=1"); assert.equal(seen.background, "#ffffff", "the home-screen icon is on white");
+  const mono = await addPhoto(s.env, { bytes: jpeg(), slot: "monogram", alt: "JC", now: NOW });
+  const r = await s.call("/api/crest-icon");
+  assert.equal(await r.text(), "tiny", "the monogram, resized");
+  assert.equal((await s.call(`/api/photos/${mono.name}`)).status, 401, "its own file is still behind the passcode");
+  // a service that refuses the clear background still gets the monogram, on white, never the full-size picture
+  s.env.IMAGES = { input: stream => binding(false).input(stream), };
+  const refusesClear = { input: stream => ({ transform: o => ({ output: async () => { if (o.background !== "#ffffff") throw new Error("refused"); return { response: () => new Response("white", { headers: { "content-type": "image/png" } }) }; } }) }) };
+  s.env.IMAGES = refusesClear;
+  assert.equal(await (await s.call("/api/crest-icon")).text(), "white", "clear refused: the monogram on white");
+  s.env.IMAGES = binding(true);
+  const fallback = await s.call("/api/crest-icon");
+  assert.equal(fallback.status, 200);
+  assert.equal(fallback.headers.get("content-type"), "image/png", "resizing failed: the crest (a PNG), never the full monogram (a JPEG)");
+  assert.notEqual(await fallback.text(), "tiny");
+  delete s.env.IMAGES;
+  assert.equal((await s.call("/api/crest-icon")).headers.get("content-type"), "image/png", "no binding: the crest");
+});
+
+test("WS-INV-8: robots.txt lets search engines fetch the site icon while /api/ stays disallowed", async () => {
+  const { ROBOTS_TXT } = await import("../site/pages.mjs");
+  const star = ROBOTS_TXT.split("User-agent: *")[1];
+  assert.ok(star.indexOf("Allow: /api/crest-icon") > -1 && star.indexOf("Allow: /api/crest-icon") < star.indexOf("Disallow: /api/"));
+  assert.ok(star.includes("Allow: /api/crest$\n"), "the public crest picture, exactly, so the passcode page renders for Google");
+  assert.ok(!/Allow: \/api\/(?!crest-icon\n|crest\$\n)/.test(star), "nothing else under /api/ is allowed");
 });

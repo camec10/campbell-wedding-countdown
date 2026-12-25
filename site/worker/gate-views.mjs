@@ -2,6 +2,8 @@
 import { esc } from "./layout.mjs";
 import { PASSCODE_MIN, PASSCODE_MAX } from "./gate.mjs";
 import { whenLabel } from "./responses.mjs";
+import { countdownHtml } from "../render.mjs";
+import { HOME } from "../content/site.mjs";
 
 // The page every guest sees first. Works without scripts (a plain form post to /api/unlock).
 // `crest` is the alt text of the uploaded wedding crest (WS-PH-11), or "" when none is uploaded: the page then looks as before.
@@ -15,7 +17,8 @@ ${error ? `<p class="form-error unlock-error" role="alert">${esc(error)}</p>` : 
 <p><label for="passcode">Passcode</label><br>
 <input id="passcode" name="passcode" type="password" maxlength="200" required autocomplete="off" autocapitalize="none" spellcheck="false"></p>
 <p><button class="button" type="submit">Submit</button></p>
-</form>`;
+</form>
+${countdownHtml(HOME.countdownDate)}`;
 }
 // The wrong-passcode message.
 export const WRONG = "That passcode isn’t right. Please try again.";

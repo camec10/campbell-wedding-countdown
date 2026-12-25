@@ -38,11 +38,19 @@ test("WS-PG-10: the not-found page has a link Home", () => {
   assert.match(read("404.html"), /href="\/">Back to Home/);
 });
 
-test("WS-INV-8: every page says noindex, robots.txt lets crawlers in so they can see it, headers say noindex", () => {
+test("WS-INV-8: every page says noindex, headers say noindex, robots.txt keeps search engines in and AI and scraper bots out", () => {
   for (const f of [...BUILT.map(p => p.file), "404.html"]) assert.match(read(f), /<meta name="robots" content="noindex/, f);
-  assert.doesNotMatch(read("robots.txt"), /^\s*Disallow:\s*\S/mi); // a Disallow would hide noindex from crawlers
   assert.match(read("_headers"), /^\/\*\n(  .*\n)*  X-Robots-Tag: noindex, nofollow/m);
-  assert.match(read("_headers"), /X-Robots-Tag: noindex/);
+  const groups = read("robots.txt").trim().split(/\n\s*\n/);
+  const everyone = groups.find(g => /^User-agent: \*$/m.test(g));
+  assert.match(everyone, /^Allow: \/$/m);
+  assert.doesNotMatch(everyone, /^Disallow:\s*\/\s*$/m, "search engines may read the front page");
+  for (const bot of ["GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "PerplexityBot", "Bytespider", "AhrefsBot", "SemrushBot"]) {
+    const g = groups.find(x => x.includes(`User-agent: ${bot}\n`) || x.includes(`User-agent: ${bot}`)); assert.ok(g, bot); assert.match(g, /^Disallow: \/$/m, bot);
+  }
+  for (const search of ["Googlebot", "Bingbot", "DuckDuckBot"]) assert.doesNotMatch(read("robots.txt"), new RegExp(`User-agent: ${search}`), search);
+  assert.match(read("robots.txt"), /^Sitemap: https:\/\/thecampbellwedding2027\.com\/sitemap\.xml$/m);
+  assert.equal(read("sitemap.xml").match(/<loc>/g).length, 1, "only the front page");
 });
 
 test("WS-INV-6, WS-LK-2: nothing loads from outside; fonts are self-hosted files", () => {
@@ -66,8 +74,9 @@ test("WS-LK-1, WS-LK-5: white ground, #3E3E3E text, contrast at least 4.5:1", ()
   assert.match(css, /--error: #A3283C/); assert.match(css, /--ok: #2E7D5B/);
   for (const c of ["#3E3E3E", "#A3283C", "#2E7D5B"]) assert.ok(ratio(c, "#FFFFFF") >= 4.5, c);
   assert.ok(ratio("#B09043", "#FFFFFF") >= 3, "the gold is only used for large text (headings of at least 32 px), so 3:1 is enough");
+  assert.ok(ratio("#3E3E3E", "#FBF6E9") >= 4.5, "the dark gray text on the very light gold fill of a Schedule day (WS-PG-3)");
   const hexes = new Set(css.match(/#[0-9A-Fa-f]{6}\b/g).map(h => h.toUpperCase()));
-  assert.deepEqual([...hexes].sort(), ["#2E7D5B", "#3E3E3E", "#A3283C", "#B09043", "#FFFFFF"]);
+  assert.deepEqual([...hexes].sort(), ["#2E7D5B", "#3E3E3E", "#A3283C", "#B09043", "#FBF6E9", "#FFFFFF"]);
 });
 
 test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no animation", () => {
@@ -77,11 +86,10 @@ test("WS-LK-3, WS-LK-4, WS-LK-7: responsive shell, menu button below desktop, no
   assert.match(css, /@media \(max-width: 899px\)/);
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.doesNotMatch(css, /@keyframes/);
-  // The only transitions are the menu panel sliding in (WS-LK-4) and the hidden carousel buttons fading in (WS-PG-2), switched off by reduced motion.
+  // The only transitions are the menu panel sliding in and out (WS-LK-4), switched off by reduced motion.
   const transitions = css.match(/transition:[^;]*;/g).filter(t => !/none/.test(t));
-  assert.equal(transitions.length, 3);
+  assert.equal(transitions.length, 2);
   assert.equal(transitions.filter(t => /transform/.test(t)).length, 2);
-  assert.equal(transitions.filter(t => /opacity/.test(t)).length, 1);
   assert.match(css, /translateX\(100%\)/);
   assert.match(html, /class="menu-close"[^>]*aria-label="Close menu"/);
   // The open menu's small header, then the links in bold Cinzel, like Zola's (WS-LK-4).
