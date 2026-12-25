@@ -318,8 +318,6 @@ test("WS-RS-12: JSON sign-up and edit work, and unknown routes and methods are r
 test("WS-RS-2/6: a party from the earlier guest list is found by name, is asked for an email and its steak choices, and nothing already saved for it is removed", async () => {
   const e = setup();
   const [g1, g2] = seedParty(e.db, "old1", [{ name: "Cleo Sample", steak: "" }, { name: "Dan Sample", steak: "" }], { registered: false });
-  e.db.sql.prepare("INSERT INTO guest_answers VALUES (?, 1, 5)").run(g1);
-  e.db.sql.prepare("INSERT INTO responses VALUES ('old1', 'no nuts', 5, 5)").run();
   const cookie = cookieOf(await handle(req("/api/lookup", { body: form({ query: "cleo sample" }) }), e.env, NOW));
   const html = await text(await handle(get("/api/rsvp", cookie), e.env, NOW));
   assert.match(html, /Edit your RSVP/, "the form, not a summary, because it has not signed up");
@@ -328,15 +326,24 @@ test("WS-RS-2/6: a party from the earlier guest list is found by name, is asked 
   const res = await handle(req("/api/rsvp", { cookie, body: form(fields("cleo@example.com", [{ id: String(g1), name: "Cleo Sample", steak: "rare" }, { id: String(g2), name: "Dan Sample", steak: "medium" }])) }), e.env, NOW);
   assert.equal(res.status, 303);
   assert.equal(e.db.sql.prepare("SELECT registered_at FROM parties").get().registered_at, NOW);
-  assert.equal(count(e.db, "guest_answers"), 1);
-  assert.equal(e.db.sql.prepare("SELECT dietary FROM responses").get().dietary, "no nuts");
+  assert.equal(count(e.db, "guests"), 2, "its guests are kept");
 });
 
-test("WS-INV-3: the migrations hold structure only, add to the earlier tables without removing any, and nothing is written to Git", () => {
+test("WS-INV-3: the migrations hold structure only, and the only deletion is dropping the four old RSVP tables (0009)", () => {
   const dir = new URL("../site/worker/migrations/", import.meta.url);
   const files = readdirSync(dir).sort();
-  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0003_guest_passcode.sql", "0004_party_signup.sql", "0005_photos.sql", "0007_email_log.sql", "0008_attending_shuttle.sql"]);
-  for (const f of files) assert.doesNotMatch(readFileSync(new URL(f, dir), "utf8"), /INSERT\s+INTO|DROP\s+(TABLE|COLUMN)|DELETE\s+FROM/i, f);
+  assert.deepEqual(files, ["0001_guests.sql", "0002_responses.sql", "0003_guest_passcode.sql", "0004_party_signup.sql", "0005_photos.sql", "0007_email_log.sql", "0008_attending_shuttle.sql", "0009_drop_legacy_rsvp_tables.sql"]);
+  for (const f of files) {
+    const sql = readFileSync(new URL(f, dir), "utf8");
+    assert.doesNotMatch(sql, /INSERT\s+INTO|DROP\s+COLUMN|DELETE\s+FROM/i, f);
+    if (f !== "0009_drop_legacy_rsvp_tables.sql") assert.doesNotMatch(sql, /DROP\s+TABLE/i, f);
+  }
+  const drops = [...readFileSync(new URL("0009_drop_legacy_rsvp_tables.sql", dir), "utf8").matchAll(/DROP\s+TABLE\s+IF\s+EXISTS\s+(\w+)/gi)].map(m => m[1]);
+  assert.deepEqual(drops, ["guest_answers", "guest_spellings", "response_history", "responses"]);
+  const e = setup();
+  const names = e.db.sql.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name);
+  for (const t of drops) assert.ok(!names.includes(t), `${t} is gone`);
+  for (const t of ["parties", "guests", "party_history", "settings", "photos", "email_log"]) assert.ok(names.includes(t), `${t} stays`);
 });
 
 test("WS-INV-8: Worker responses (page, redirect, error, unknown path) send X-Robots-Tag noindex", async () => {

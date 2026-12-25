@@ -43,11 +43,11 @@ Nothing reaches the live site or a live widget except from `main`, after Cameron
 
 ### The database
 
-The website keeps its data in one Cloudflare D1 database. The diagram shows every table from `site/worker/migrations/`: the RSVP tables in rose, the website support tables in plum, and the four older tables that are kept but unused in the dashed box. It holds structure only. Guest data lives in Cloudflare and never in this repository.
+The website keeps its data in one Cloudflare D1 database. The diagram shows every table from `site/worker/migrations/`: the RSVP tables in rose, the website support tables in plum. It holds structure only. Guest data lives in Cloudflare and never in this repository.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/erd/schema-dark.svg">
-  <img src="docs/erd/schema.svg" alt="Database diagram. A party has many guests and many saved histories. The email log and the photos point at a party by id without a foreign key. Four older RSVP tables are kept but unused." width="100%">
+  <img src="docs/erd/schema.svg" alt="Database diagram. A party has many guests and many saved histories. The email log and the photos point at a party by id without a foreign key." width="100%">
 </picture>
 
 The diagram is drawn from the migrations by `scripts/database-diagram.mjs` (plain Node, no packages): run `node scripts/database-diagram.mjs` to redraw it by hand. After a merge to `main` that changes a migration, a GitHub Action redraws it and commits the new pictures. The script only decides how the tables look, so a table it has not seen before still appears, in a plum "new" box, until someone gives it a place.

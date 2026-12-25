@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1243" width="1080" height="1243" role="img" aria-labelledby="t d">
-<title id="t">Database diagram for the Campbell wedding website</title><desc id="d">Parties have guests and a history of saves. Photos and the email log point at parties by id without a foreign key. Four older RSVP tables are kept but unused.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 963" width="1080" height="963" role="img" aria-labelledby="t d">
+<title id="t">Database diagram for the Campbell wedding website</title><desc id="d">Parties have guests and a history of saves. Photos and the email log point at parties by id without a foreign key.</desc>
 <defs>
 <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#2f2328"/></pattern>
 <filter id="sh" x="-10%" y="-10%" width="125%" height="130%"><feDropShadow dx="0" dy="5" stdDeviation="7" flood-color="#5a2a35" flood-opacity="0.45"/></filter>
@@ -10,13 +10,10 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
 .mono{font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace}
 .serif{font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif}
 </style>
-<rect width="1080" height="1243" fill="#1b1418"/><rect width="1080" height="1243" fill="url(#dots)"/>
+<rect width="1080" height="963" fill="#1b1418"/><rect width="1080" height="963" fill="url(#dots)"/>
 <text class="serif" x="540" y="48" text-anchor="middle" font-size="34" font-weight="600" letter-spacing="1" fill="#f6dfe2">Campbell wedding website</text>
 <text x="540" y="74" text-anchor="middle" font-size="12.5" letter-spacing="3.2" fill="#b99aa2">DATABASE DIAGRAM  ·  CLOUDFLARE D1</text>
 <path d="M480 88h50m20 0h50" stroke="#e08a97" stroke-width="1.5" opacity=".6"/><path d="M540 83l5 5-5 5-5-5z" fill="#e08a97" opacity=".8"/>
-<rect x="12" y="903" width="1056" height="326" rx="18" fill="#221a1f" stroke="#3a2c33" stroke-width="1.5" stroke-dasharray="7 6"/>
-<text x="34" y="937" font-size="13" font-weight="700" letter-spacing="2.4" fill="#9c8890">KEPT BUT UNUSED</text>
-<text x="34" y="957" font-size="12.5" fill="#9c8890">Older RSVP tables. Nothing reads them, and nothing was deleted (migration 0004). Dropping them is a separate change.</text>
 <path d="M280 201.5C350 201.5 335 156.5 405 156.5" fill="none" stroke="#e08a97" stroke-width="2.2"/>
 <path d="M281 192.5L295 201.5L281 210.5M295 192.5v18" fill="none" stroke="#e08a97" stroke-width="2" stroke-linecap="round"/>
 <path d="M398 147.5v18M392 147.5v18" stroke="#e08a97" stroke-width="2" stroke-linecap="round"/>
@@ -92,24 +89,6 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
 <text class="mono" x="76" y="331" font-size="13" fill="#f3e6e8" font-weight="500">steak_temp</text>
 <text class="mono" x="266" y="331" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
 </g>
-<g opacity=".78"><rect x="290" y="988" width="240" height="154" rx="14" fill="#2a2026" stroke="#6a6064" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#sh)"/>
-<clipPath id="c-guest_spellings"><rect x="290" y="988" width="240" height="154" rx="14"/></clipPath>
-<g clip-path="url(#c-guest_spellings)"><rect x="290" y="988" width="240" height="44" fill="url(#g-unused)"/></g>
-<text class="mono" x="306" y="1008" font-size="15.5" font-weight="700" fill="#fff">guest_spellings</text>
-<text x="306" y="1024" font-size="11" fill="#fff" opacity=".85">was guests</text>
-<rect x="302" y="1037.5" width="25" height="14" rx="7" fill="#46262e"/><text x="314.5" y="1048" font-size="8.5" font-weight="800" text-anchor="middle" fill="#f0a9b3">PK</text>
-<text class="mono" x="336" y="1049" font-size="13" fill="#f3e6e8" font-weight="700">id</text>
-<text class="mono" x="516" y="1049" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-<rect x="291" y="1057" width="238" height="25" fill="#f3e6e8" opacity=".035"/>
-<rect x="302" y="1062.5" width="25" height="14" rx="7" fill="#46262e"/><text x="314.5" y="1073" font-size="8.5" font-weight="800" text-anchor="middle" fill="#a893cc">FK</text>
-<text class="mono" x="336" y="1074" font-size="13" fill="#f3e6e8" font-weight="500">guest_id</text>
-<text class="mono" x="516" y="1074" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-<text class="mono" x="336" y="1099" font-size="13" fill="#f3e6e8" font-weight="500">spelling</text>
-<text class="mono" x="516" y="1099" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
-<rect x="291" y="1107" width="238" height="25" fill="#f3e6e8" opacity=".035"/>
-<text class="mono" x="336" y="1124" font-size="13" fill="#f3e6e8" font-weight="500">spelling_key</text>
-<text class="mono" x="516" y="1124" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
-</g>
 <g><rect x="30" y="605" width="250" height="129" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
 <clipPath id="c-lookup_attempts"><rect x="30" y="605" width="250" height="129" rx="14"/></clipPath>
 <g clip-path="url(#c-lookup_attempts)"><rect x="30" y="605" width="250" height="44" fill="url(#g-site)"/></g>
@@ -122,57 +101,6 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
 <text class="mono" x="266" y="691" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
 <text class="mono" x="76" y="716" font-size="13" fill="#f3e6e8" font-weight="500">ok</text>
 <text class="mono" x="266" y="716" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-</g>
-<g opacity=".78"><rect x="30" y="988" width="240" height="129" rx="14" fill="#2a2026" stroke="#6a6064" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#sh)"/>
-<clipPath id="c-guest_answers"><rect x="30" y="988" width="240" height="129" rx="14"/></clipPath>
-<g clip-path="url(#c-guest_answers)"><rect x="30" y="988" width="240" height="44" fill="url(#g-unused)"/></g>
-<text class="mono" x="46" y="1008" font-size="15.5" font-weight="700" fill="#fff">guest_answers</text>
-<text x="46" y="1024" font-size="11" fill="#fff" opacity=".85">was guests</text>
-<rect x="42" y="1037.5" width="25" height="14" rx="7" fill="#46262e"/><text x="54.5" y="1048" font-size="8.5" font-weight="800" text-anchor="middle" fill="#f0a9b3">PK</text>
-<text class="mono" x="76" y="1049" font-size="13" fill="#f3e6e8" font-weight="700">guest_id</text>
-<text class="mono" x="256" y="1049" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-<rect x="31" y="1057" width="238" height="25" fill="#f3e6e8" opacity=".035"/>
-<text class="mono" x="76" y="1074" font-size="13" fill="#f3e6e8" font-weight="500">attending</text>
-<text class="mono" x="256" y="1074" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-<text class="mono" x="76" y="1099" font-size="13" fill="#f3e6e8" font-weight="500">answered_at</text>
-<text class="mono" x="256" y="1099" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-</g>
-<g opacity=".78"><rect x="550" y="988" width="240" height="154" rx="14" fill="#2a2026" stroke="#6a6064" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#sh)"/>
-<clipPath id="c-responses"><rect x="550" y="988" width="240" height="154" rx="14"/></clipPath>
-<g clip-path="url(#c-responses)"><rect x="550" y="988" width="240" height="44" fill="url(#g-unused)"/></g>
-<text class="mono" x="566" y="1008" font-size="15.5" font-weight="700" fill="#fff">responses</text>
-<text x="566" y="1024" font-size="11" fill="#fff" opacity=".85">was parties</text>
-<rect x="562" y="1037.5" width="25" height="14" rx="7" fill="#46262e"/><text x="574.5" y="1048" font-size="8.5" font-weight="800" text-anchor="middle" fill="#f0a9b3">PK</text>
-<text class="mono" x="596" y="1049" font-size="13" fill="#f3e6e8" font-weight="700">party_id</text>
-<text class="mono" x="776" y="1049" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
-<rect x="551" y="1057" width="238" height="25" fill="#f3e6e8" opacity=".035"/>
-<text class="mono" x="596" y="1074" font-size="13" fill="#f3e6e8" font-weight="500">dietary</text>
-<text class="mono" x="776" y="1074" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
-<text class="mono" x="596" y="1099" font-size="13" fill="#f3e6e8" font-weight="500">created_at</text>
-<text class="mono" x="776" y="1099" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-<rect x="551" y="1107" width="238" height="25" fill="#f3e6e8" opacity=".035"/>
-<text class="mono" x="596" y="1124" font-size="13" fill="#f3e6e8" font-weight="500">updated_at</text>
-<text class="mono" x="776" y="1124" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-</g>
-<g opacity=".78"><rect x="810" y="988" width="240" height="179" rx="14" fill="#2a2026" stroke="#6a6064" stroke-width="1.5" stroke-dasharray="6 4" filter="url(#sh)"/>
-<clipPath id="c-response_history"><rect x="810" y="988" width="240" height="179" rx="14"/></clipPath>
-<g clip-path="url(#c-response_history)"><rect x="810" y="988" width="240" height="44" fill="url(#g-unused)"/></g>
-<text class="mono" x="826" y="1008" font-size="15.5" font-weight="700" fill="#fff">response_history</text>
-<text x="826" y="1024" font-size="11" fill="#fff" opacity=".85">was parties</text>
-<rect x="822" y="1037.5" width="25" height="14" rx="7" fill="#46262e"/><text x="834.5" y="1048" font-size="8.5" font-weight="800" text-anchor="middle" fill="#f0a9b3">PK</text>
-<text class="mono" x="856" y="1049" font-size="13" fill="#f3e6e8" font-weight="700">id</text>
-<text class="mono" x="1036" y="1049" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-<rect x="811" y="1057" width="238" height="25" fill="#f3e6e8" opacity=".035"/>
-<rect x="822" y="1062.5" width="25" height="14" rx="7" fill="#46262e"/><text x="834.5" y="1073" font-size="8.5" font-weight="800" text-anchor="middle" fill="#a893cc">FK</text>
-<text class="mono" x="856" y="1074" font-size="13" fill="#f3e6e8" font-weight="500">party_id</text>
-<text class="mono" x="1036" y="1074" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
-<text class="mono" x="856" y="1099" font-size="13" fill="#f3e6e8" font-weight="500">at</text>
-<text class="mono" x="1036" y="1099" font-size="11" text-anchor="end" fill="#9c8890">INTEGER</text>
-<rect x="811" y="1107" width="238" height="25" fill="#f3e6e8" opacity=".035"/>
-<text class="mono" x="856" y="1124" font-size="13" fill="#f3e6e8" font-weight="500">answers</text>
-<text class="mono" x="1036" y="1124" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
-<text class="mono" x="856" y="1149" font-size="13" fill="#f3e6e8" font-weight="500">dietary</text>
-<text class="mono" x="1036" y="1149" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
 </g>
 <g><rect x="30" y="481" width="250" height="104" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
 <clipPath id="c-settings"><rect x="30" y="481" width="250" height="104" rx="14"/></clipPath>
@@ -279,7 +207,7 @@ text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Aria
 <text class="mono" x="451" y="692" font-size="13" fill="#f3e6e8" font-weight="500">detail</text>
 <text class="mono" x="661" y="692" font-size="11" text-anchor="end" fill="#9c8890">TEXT</text>
 </g>
-<g transform="translate(34 1205)" font-size="11.5" fill="#9c8890">
+<g transform="translate(34 925)" font-size="11.5" fill="#9c8890">
 <rect width="12" height="12" rx="3" fill="url(#g-rsvp)"/><text x="19" y="10.5">RSVP and guest list</text>
 <rect x="150" width="12" height="12" rx="3" fill="url(#g-site)"/><text x="169" y="10.5">Website support</text>
 <path d="M300 6h28" stroke="#e08a97" stroke-width="2.2"/><text x="336" y="10.5">foreign key</text>
