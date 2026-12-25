@@ -163,7 +163,7 @@ const bodyKindOrEmptyForm = (request, path) => bodyKind(request) !== null || (pa
 // A page in the bare layout (no site menu: nothing else is open to a visitor without the passcode).
 // `indexable` is true only for the passcode page itself at "/" once a passcode is set (WS-INV-8): then search engines may list it.
 const gatePage = (body, status = 200, extra = {}, indexable = false) => new Response(
-  layout({ title: "Welcome", body, bare: true, indexable }), { status, headers: { ...SECURITY_HEADERS, ...(indexable ? { "x-robots-tag": INDEXABLE_ROBOTS } : {}), "content-type": "text/html; charset=utf-8", ...extra } });
+  layout({ title: "Welcome", body, bare: true, indexable, scripts: body.includes('id="countdown"') ? ["/countdown.js"] : [] }), { status, headers: { ...SECURITY_HEADERS, ...(indexable ? { "x-robots-tag": INDEXABLE_ROBOTS } : {}), "content-type": "text/html; charset=utf-8", ...extra } });
 
 // The alt text of the uploaded crest, or "" when there is none or it cannot be read (the page then looks as it did before).
 async function crestAlt(db) {

@@ -51,7 +51,7 @@ test("WS-GT-1: the unlock page and the files it needs are open; the admin keeps 
   assert.match(html, /noindex/);
   assert.equal((await s.call("/api/admin/parties")).status, 401, "admin needs Access, not the passcode");
   assert.equal((await s.call("/api/admin/parties", { headers: { "cf-access-jwt-assertion": s.token } })).status, 200, "admin needs no passcode");
-  for (const p of ["/unlock", "/api/unlock", "/style.css", "/js-flag.js", "/robots.txt", "/fonts/a.woff2"]) assert.ok(isOpenPath(p), p);
+  for (const p of ["/unlock", "/api/unlock", "/style.css", "/js-flag.js", "/countdown.js", "/robots.txt", "/fonts/a.woff2"]) assert.ok(isOpenPath(p), p);
   for (const p of ["/", "/menu.js", "/rsvp.js", "/api/rsvp", "/unlock/x", "/fontsx"]) assert.ok(!isOpenPath(p), p);
 });
 
@@ -221,6 +221,18 @@ test("WS-GT-2: the passcode page centers its text, label, box, button and error 
   assert.match(html, /class="form-error unlock-error"/);
   const css = (await import("node:fs")).readFileSync(new URL("../site/src/style.css", import.meta.url), "utf8");
   assert.match(css, /\.unlock-form, \.unlock-error \{ text-align: center; \}/);
+});
+
+test("WS-GT-2: the passcode page shows the Home countdown below the Submit button, with its script, and the Coming soon page does not", async () => {
+  const { unlockPage } = await import("../site/worker/gate-views.mjs");
+  const html = unlockPage({});
+  assert.match(html, /<button class="button" type="submit">Submit<\/button><\/p>\n<\/form>\n<div class="countdown" id="countdown" data-date="2027-07-14"/);
+  assert.match(html, /data-unit="days"[\s\S]*data-unit="hours"[\s\S]*data-unit="minutes"[\s\S]*data-unit="seconds"/);
+  assert.doesNotMatch(unlockPage({ closed: true }), /countdown/);
+  const s = await setup();
+  const front = await (await s.call("/")).text();
+  assert.match(front, /<script src="\/countdown\.js" defer><\/script>/);
+  assert.equal((await s.call("/countdown.js")).status, 200, "the script is open without the passcode");
 });
 
 test("WS-INV-8, WS-GT-1: the front address shows the passcode page itself, and only it may be listed by search engines", async () => {
