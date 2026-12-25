@@ -57,6 +57,7 @@ The diagram is drawn from the migrations by `scripts/database-diagram.mjs` (plai
 - `site/`: the wedding website. `site/build.mjs` builds the static pages, `site/worker/` is the Worker (gate, RSVP, photos, admin, emails, D1 migrations and `wrangler.toml`).
 - `widgets/countdown/` and `widgets/tasks/`: the source of the two widgets (`widget.js`, `widget.json`), the same files that are published as their Claude artifacts.
 - `assets/`: the couple's photo for the Wedding Countdown widget.
+- `ROADMAP.md`: ideas that are not built yet, grouped as Now, Next and Later.
 - `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
 - `changelog/`: one file per pull request, with the published widget version when there is one. `CHANGELOG.md` is generated from these files after each merge; don't edit it. Either kind of pull request may add an entry.
 - `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2, `tasks.test.mjs` for Wedding Tasks, the rest for the website and the pipeline scripts). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
