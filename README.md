@@ -41,6 +41,19 @@ Nothing reaches the live site or a live widget except from `main`, after Cameron
 - **Data:** guest data lives only in D1; photos sit in a private R2 bucket with their metadata stripped.
 - **Repository:** nothing private in Git (a guard fails the pull request), a validator kept apart from the builder, Cameron approving any change to the rules, pinned workflow actions, code and dependency scanning, and secrets held only in GitHub and Cloudflare.
 
+### Cloudflare setup outside the repository
+
+Some of the setup lives only in the Cloudflare dashboard, so nothing in Git shows it. It is written here so it can be rebuilt or checked later. It holds no secret values.
+
+- **Domain and DNS.** `thecampbellwedding2027.com` was bought through Cloudflare Registrar and its DNS is on Cloudflare. The domain is attached to the Worker as a Custom Domain, and the earlier `/*` route is kept. The old Pages project was deleted, so there is no Pages deploy any more.
+- **Admin sign-in.** A Cloudflare Access application ("Wedding admin", free plan) covers the path `/api/admin` and allows only the couple's email addresses, with any sign-in method. The Worker checks Access's signed token again itself, so a request that skips Access is refused.
+- **Worker secrets** (set in Cloudflare, never in Git): `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`, `ADMIN_EMAILS` and `RESEND_API_KEY` are set by hand. `VISITOR_SALT` is generated once by the deploy workflow and never rotated. Without the Access ones the admin stays closed.
+- **Deploy token.** The repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` let `deploy-worker.yml` deploy. The token needs Account > D1 > Edit, Account > Workers R2 Storage > Edit, Account > Workers Scripts > Edit and Zone > Workers Routes > Edit on this zone, and Zone > Zone > Read helps wrangler find the zone. Pull requests never see it, because the workflow runs from `main` only.
+- **Bindings.** `wrangler.toml` binds the D1 database `campbell-wedding` (`DB`), the private R2 bucket `campbell-wedding-photos` (`PHOTOS`), Cloudflare Images (`IMAGES`) and the built pages (`ASSETS`). The deploy creates the database and the bucket if they are missing, and puts the database id into a CI copy of `wrangler.toml` only, so the committed file keeps a placeholder.
+- **Cache setting.** The zone's Browser Cache TTL is set to "Respect Existing Headers", because the default forced a four-hour cache on the site's CSS and JS. The site now sends `no-cache` on those files.
+- **Free plans.** Everything runs on Cloudflare's and Resend's free plans, so the only cost is the domain (WS-INV-7). R2 may ask for a payment method on file even within its free allowance.
+- **Not built yet.** The Cloudflare Turnstile bot check on the party lookup (WS-SC-5). It needs Turnstile site keys created in the dashboard when it is built.
+
 ### The database
 
 The website keeps its data in one Cloudflare D1 database. The diagram shows every table from `site/worker/migrations/`: the RSVP tables in rose, the website support tables in plum. It holds structure only. Guest data lives in Cloudflare and never in this repository.
