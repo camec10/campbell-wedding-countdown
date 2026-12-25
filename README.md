@@ -1,15 +1,8 @@
 # Campbell wedding
 
-Everything for Cameron and Jenna's wedding on July 14, 2027: two Claude iOS widgets and the wedding website that replaces their Zola site. `docs/capability-spec.md` is the contract for all of it.
+The code, the rules and the checks behind Cameron and Jenna's wedding on July 14, 2027. The star is the **wedding website**, which replaces their Zola site; two small **Claude iPhone widgets** (a countdown and a task list) come along for the ride. `docs/capability-spec.md` is the contract for all of it.
 
-## Widgets
-
-Only the widgets on the spec's approved list may exist; today they are:
-
-- **Wedding Countdown** (`widgets/countdown/`): the iPhone Home and Lock Screen widget that counts down to Wednesday, July 14, 2027, then counts the days married.
-- **Wedding Tasks** (`widgets/tasks/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
-
-## Wedding website
+## The wedding website
 
 The couple's guest site at `thecampbellwedding2027.com`, behind one shared guest passcode: home (with the love story), schedule, guest accommodation, attire, RSVP, things to do and FAQs. A Wedding Party page is built but switched off for now (WS-PG-12), and a Vendors page appears in the menu once a vendor is saved in the admin (WS-PG-15). It is not a widget and is not on the approved widget list; its rules are the "Wedding Website" section (WS-* IDs) of the spec. Its code lives under `site/`.
 
@@ -17,65 +10,30 @@ One Cloudflare Worker serves everything (`site/worker/`): the passcode gate, the
 
 ## Architecture
 
-Three small diagrams, because one big one would be unreadable on a phone. Each is checked against the spec and the workflows on `main`.
+Pictures of the whole system, drawn from the code, the workflows and the spec on `main` (`node docs/architecture/build.mjs` redraws the first two by hand). Gold padlocks mark the protections; the icons are simple pictograms, not company logos.
 
-### How a request is served
+### How the site runs
 
-Every request goes through the Worker first, even one for a plain page. Without the passcode a visitor gets only the passcode page, its styles and fonts, and the crest picture and icon: no guest page and no guest data.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/runtime-dark.svg">
+  <img src="docs/architecture/runtime.svg" alt="Architecture of the running site. Guests, Google Search and the couple reach one Cloudflare Worker through the domain, Cloudflare's edge protection and Cloudflare Access. The Worker holds the passcode gate, static pages, RSVP, admin, photos and emails, and uses D1, R2 and Images. RSVP emails go out through Resend." width="100%">
+</picture>
 
-```mermaid
-flowchart TD
-  G["Guest's browser"] --> W["Cloudflare Worker<br/>(first stop for<br/>every request)"]
-  A["Cameron or Jenna"] --> X["Cloudflare Access<br/>sign-in"]
-  X --> W
-  W --> P{"Guest passcode<br/>entered?"}
-  P -- no --> U["Passcode page only"]
-  P -- yes --> C["Static pages,<br/>RSVP, photos"]
-  W -. "admin token<br/>checked again" .-> M["Admin screens"]
-  C --> D[("D1 database")]
-  M --> D
-  C --> B[("R2 bucket<br/>private photos")]
-  M --> B
-  C --> E["Resend<br/>emails"]
-  C --> I["Cloudflare Images<br/>small crest icon"]
-```
+### How a change goes live
 
-### How a change gets live
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/pipeline-dark.svg">
+  <img src="docs/architecture/pipeline.svg" alt="How a change is built, checked and deployed. Claude builds on a branch and opens a draft pull request on GitHub. GitHub Actions run the spec checks, a separate Claude validator and code scanning. Main is protected and only Cameron merges. A deploy workflow then updates Cloudflare, and the Claude widgets are published by hand." width="100%">
+</picture>
 
 Nothing reaches the live site or a live widget except from `main`, after Cameron merges. The `Protect main` ruleset requires a pull request and the checks `test`, `site-guard`, `separation`, `npm-audit` and the two CodeQL analyses.
 
-```mermaid
-flowchart TD
-  B["Branch"] --> PR["Draft pull request<br/>(built in small steps)"]
-  PR --> RD["Author signs off<br/>and marks it ready"]
-  RD --> C["Spec checks<br/>tests, separation,<br/>private-data guard"]
-  RD --> V["Spec validator<br/>(fresh agent, sees only<br/>the spec and the files)"]
-  RD --> Q["CodeQL and<br/>dependency audit"]
-  C --> M{"Checks green and<br/>Cameron approves?"}
-  V --> M
-  Q --> M
-  M -- yes --> MAIN["Merge to main"]
-  MAIN --> DW["Website files changed:<br/>deploy workflow runs tests,<br/>builds, migrates D1,<br/>deploys the Worker"]
-  MAIN --> PW["Widget files changed:<br/>republish the widget<br/>from main's files"]
-  MAIN --> CL["Change log and<br/>database diagram<br/>redrawn by bots"]
-```
+### The protections, in words
 
-### Where the protections sit
-
-```mermaid
-flowchart TD
-  subgraph Site["Running site"]
-    S1["Passcode gate,<br/>rate-limited tries"] --> S2["Changes must come<br/>from the site itself"]
-    S2 --> S3["Guest text shown as text,<br/>strict security headers"]
-    S3 --> S4["Private data and photos,<br/>no tracking, no indexing"]
-    A1["Admin: Cloudflare Access<br/>sign-in"] --> A2["Worker checks the<br/>sign-in again"]
-  end
-  subgraph Repo["Repository and pipeline"]
-    R1["Nothing private in Git<br/>(a guard fails the PR)"] --> R2["Validator kept apart<br/>from the builder"]
-    R2 --> R3["Cameron approves changes<br/>to the rules and validator"]
-    R3 --> R4["Pinned actions, scanning,<br/>secrets only in Cloudflare<br/>and GitHub"]
-  end
-```
+- **Guests:** one shared passcode in front of every page, with limits on tries; requests that change anything must come from the site itself; guest text is always shown as text; strict browser security headers; no tracking; search engines may list only the passcode page.
+- **Admin:** Cloudflare Access sign-in, and the Worker checks the sign-in again itself.
+- **Data:** guest data lives only in D1; photos sit in a private R2 bucket with their metadata stripped.
+- **Repository:** nothing private in Git (a guard fails the pull request), a validator kept apart from the builder, Cameron approving any change to the rules, pinned workflow actions, code and dependency scanning, and secrets held only in GitHub and Cloudflare.
 
 ### The database
 
@@ -90,8 +48,8 @@ The diagram is drawn from the migrations by `docs/erd/build.mjs` (plain Node, no
 
 ## Repository layout
 
-- `widgets/countdown/` and `widgets/tasks/`: the source of the two widgets (`widget.js`, `widget.json`), the same files that are published as their Claude artifacts.
 - `site/`: the wedding website. `site/build.mjs` builds the static pages, `site/worker/` is the Worker (gate, RSVP, photos, admin, emails, D1 migrations and `wrangler.toml`).
+- `widgets/countdown/` and `widgets/tasks/`: the source of the two widgets (`widget.js`, `widget.json`), the same files that are published as their Claude artifacts.
 - `assets/`: the couple's photo for the Wedding Countdown widget.
 - `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
 - `changelog/`: one file per pull request, with the published widget version when there is one. `CHANGELOG.md` is generated from these files after each merge; don't edit it. Either kind of pull request may add an entry.
@@ -114,7 +72,7 @@ Covered automatically: the website's WS-* rows (`test/site.test.mjs` and the oth
 Wedding Tasks (`test/tasks.test.mjs`): every TK ID except TK-INV-5 (the widget skill’s own `check.mjs`).
 Not covered here: INV-2's artifact side (no third artifact, checked when publishing), INV-7 (the widget skill's own `check.mjs`), and LK-3 only as a WCAG approximation of the checker's contrast rules.
 
-## Changing a widget or the website
+## Changing the website or a widget
 
 Work on a branch and open a pull request to `main`, as a draft: it stays a draft while it is built in small commits, and the author marks it ready only when the change is complete, tests pass and the description matches. The validator runs only on ready pull requests, so each one is judged once, as a whole. A website change deploys by itself after it merges: `.github/workflows/deploy-worker.yml` runs the tests, builds `site/dist`, applies any new D1 migrations and deploys the Worker, only from `main`.
 
@@ -130,13 +88,20 @@ There are two kinds of pull request, and they are never mixed:
 
 The `separation` job in Spec checks (`.github/scripts/separation.mjs`) fails any pull request that changes feature files (widgets, `site/`, `assets/`) together with validator-side files. The spec, the tests and the validator side are all listed in `.github/CODEOWNERS`, so Cameron is the reviewer for those changes.
 
-To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks: `TZ=America/New_York node test/render-tasks.mjs large 2026-12-20`, with an optional third argument `none`, `waiting`, `failed` or `many` for its other states).
-
 The order for every change:
 
-1. The builder changes the widget or website, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
+1. The builder changes the website or widget, updates any spec rows the change deliberately alters (and their tests), and gets `npm test` and the widget skill's checker clean.
 2. A fresh spec validator reviews the pull request and posts its verdict. Failures go back to the builder; after a fix a new validator runs again on the new head.
 3. Cameron reviews and merges the pull request.
-4. Only then is that widget's own artifact republished, from the files on `main`, and the published version recorded in its `changelog/` entry.
+4. For a website change, the deploy workflow publishes it by itself. For a widget, only then is its artifact republished, from the files on `main`, and the published version recorded in its `changelog/` entry.
 
-Nothing reaches the live widget or the live website before the merge. After a merge, a website change goes live by itself (see above); a widget is republished by hand.
+Nothing reaches the live website or a live widget before the merge.
+
+## Claude widgets
+
+Two small iPhone widgets, secondary to the website. Only the widgets on the spec's approved list may exist; today they are:
+
+- **Wedding Countdown** (`widgets/countdown/`): the Home and Lock Screen widget that counts down to Wednesday, July 14, 2027, then counts the days married.
+- **Wedding Tasks** (`widgets/tasks/`): a matching widget for our shared Todoist wedding tasks. It is separate because a widget with a connector can't load the photo in Wedding Countdown.
+
+To see what a size draws: `TZ=America/New_York node test/render.mjs medium 2027-07-14` (Wedding Tasks: `TZ=America/New_York node test/render-tasks.mjs large 2026-12-20`, with an optional third argument `none`, `waiting`, `failed` or `many` for its other states).

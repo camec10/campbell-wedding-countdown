@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 850" width="640" height="850" role="img" aria-labelledby="t d">
+<title id="t">How a change goes live</title><desc id="d">Claude builds a change on a branch and opens a draft pull request on GitHub. GitHub Actions run the spec checks, a separate Claude validator and code scanning. A protected main branch needs them green; Cameron merges. A deploy workflow then updates the Cloudflare Worker, D1 and R2, and widgets are republished by hand.</desc>
+<defs>
+<pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#2f2328"/></pattern>
+<filter id="sh" x="-10%" y="-10%" width="125%" height="135%"><feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/></filter>
+<linearGradient id="g-cf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b4616e"/><stop offset="1" stop-color="#7e3f4b"/></linearGradient><linearGradient id="g-gh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a62a0"/><stop offset="1" stop-color="#53406f"/></linearGradient><linearGradient id="g-ai" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c7a2b"/><stop offset="1" stop-color="#6b5420"/></linearGradient><linearGradient id="g-ext" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6a6064"/><stop offset="1" stop-color="#4c4448"/></linearGradient>
+<marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l8 4-8 4z" fill="#e08a97"/></marker>
+</defs>
+<style>
+text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+.serif{font-family:"Cormorant Garamond",Georgia,"Times New Roman",serif}
+</style>
+<rect width="640" height="850" fill="#1b1418"/><rect width="640" height="850" fill="url(#dots)"/>
+<text class="serif" x="320" y="48" text-anchor="middle" font-size="34" font-weight="600" letter-spacing="1" fill="#f6dfe2">How a change goes live</text>
+<text x="320" y="74" text-anchor="middle" font-size="12.5" letter-spacing="3.2" fill="#b99aa2">BUILD, CHECK, DEPLOY, PROTECT</text>
+<path d="M260 88h50m20 0h50" stroke="#e08a97" stroke-width="1.5" opacity=".6"/><path d="M320 83l5 5-5 5-5-5z" fill="#e08a97" opacity=".8"/>
+<rect x="24" y="110" width="280" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="36" y="124" width="40" height="40" rx="11" fill="url(#g-ai)"/>
+<g transform="translate(44 132) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17v4M17 19h4"/></g>
+<text x="86" y="140" font-size="15.5" font-weight="700" fill="#f3e6e8">Claude builder</text>
+<text x="86" y="158" font-size="12" fill="#b3a0a6">writes the change on a</text>
+<text x="86" y="174" font-size="12" fill="#b3a0a6">branch, opens a draft PR</text>
+<rect x="336" y="110" width="280" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="348" y="124" width="40" height="40" rx="11" fill="url(#g-ext)"/>
+<g transform="translate(356 132) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><circle cx="17" cy="9" r="2.3"/><path d="M17 14c2.4 0 4 1.8 4 4.5"/></g>
+<text x="398" y="140" font-size="15.5" font-weight="700" fill="#f3e6e8">Cameron</text>
+<text x="398" y="158" font-size="12" fill="#b3a0a6">reviews and merges</text>
+<text x="398" y="174" font-size="12" fill="#b3a0a6">(the only way into main)</text>
+<circle cx="610" cy="116" r="13" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(603 109) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<rect x="12" y="215" width="616" height="365" rx="18" fill="#221a1f" stroke="#3a2c33" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="360" y="240" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="#9c8890" stroke="#221a1f" stroke-width="6" paint-order="stroke">GITHUB (PUBLIC REPOSITORY)</text>
+<rect x="24" y="262" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="36" y="276" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(44 284) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 8.2v7.6M8 6c6 0 8 2 8 4"/></g>
+<text x="86" y="292" font-size="15.5" font-weight="700" fill="#f3e6e8">Pull request</text>
+<text x="86" y="310" font-size="12" fill="#b3a0a6">draft until the</text>
+<text x="86" y="326" font-size="12" fill="#b3a0a6">author signs off</text>
+<rect x="226" y="262" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="238" y="276" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(246 284) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v15H8a2 2 0 00-2 2z"/><path d="M6 20a2 2 0 002 2h10v-4"/></g>
+<text x="288" y="292" font-size="15.5" font-weight="700" fill="#f3e6e8">main</text>
+<text x="288" y="310" font-size="12" fill="#b3a0a6">ruleset: PR and</text>
+<text x="288" y="326" font-size="12" fill="#b3a0a6">checks required</text>
+<circle cx="408" cy="268" r="13" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(401 261) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<rect x="428" y="262" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="440" y="276" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(448 284) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/></g>
+<text x="490" y="292" font-size="15.5" font-weight="700" fill="#f3e6e8">Dependabot</text>
+<text x="490" y="310" font-size="12" fill="#b3a0a6">weekly update PRs</text>
+<text x="490" y="326" font-size="12" fill="#b3a0a6">for actions and npm</text>
+<circle cx="610" cy="268" r="13" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(603 261) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<rect x="18" y="358" width="604" height="112" rx="14" fill="none" stroke="#3a2c33" stroke-width="1.5" stroke-dasharray="3 5"/>
+<text x="416" y="383" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="#9c8890" stroke="#221a1f" stroke-width="6" paint-order="stroke">GITHUB ACTIONS</text>
+<rect x="24" y="388" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="36" y="402" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(44 410) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l2 2 3-3.5M4 15l2 2 3-3.5"/><path d="M12 8h8M12 16h8"/></g>
+<text x="86" y="418" font-size="15.5" font-weight="700" fill="#f3e6e8">Spec checks</text>
+<text x="86" y="436" font-size="12" fill="#b3a0a6">tests, separation,</text>
+<text x="86" y="452" font-size="12" fill="#b3a0a6">private-data guard</text>
+<circle cx="206" cy="394" r="13" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(199 387) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<rect x="226" y="388" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="238" y="402" width="40" height="40" rx="11" fill="url(#g-ai)"/>
+<g transform="translate(246 410) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g>
+<text x="288" y="418" font-size="15.5" font-weight="700" fill="#f3e6e8">Validator</text>
+<text x="288" y="436" font-size="12" fill="#b3a0a6">fresh Claude agent,</text>
+<text x="288" y="452" font-size="12" fill="#b3a0a6">sees spec and files</text>
+<circle cx="408" cy="394" r="13" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(401 387) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<rect x="428" y="388" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="440" y="402" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(448 410) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/></g>
+<text x="490" y="418" font-size="15.5" font-weight="700" fill="#f3e6e8">Code scanning</text>
+<text x="490" y="436" font-size="12" fill="#b3a0a6">CodeQL and</text>
+<text x="490" y="452" font-size="12" fill="#b3a0a6">dependency audit</text>
+<circle cx="610" cy="394" r="13" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(603 387) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<rect x="24" y="496" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="36" y="510" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(44 518) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<text x="86" y="526" font-size="15.5" font-weight="700" fill="#f3e6e8">Secret scanning</text>
+<text x="86" y="544" font-size="12" fill="#b3a0a6">push protection</text>
+<text x="86" y="560" font-size="12" fill="#b3a0a6">on every push</text>
+<circle cx="206" cy="502" r="13" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(199 495) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g>
+<rect x="226" y="496" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="238" y="510" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(246 518) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></g>
+<text x="288" y="526" font-size="15.5" font-weight="700" fill="#f3e6e8">Deploy workflow</text>
+<text x="288" y="544" font-size="12" fill="#b3a0a6">after merge, on</text>
+<text x="288" y="560" font-size="12" fill="#b3a0a6">main only</text>
+<rect x="428" y="496" width="188" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="440" y="510" width="40" height="40" rx="11" fill="url(#g-gh)"/>
+<g transform="translate(448 518) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></g>
+<text x="490" y="526" font-size="15.5" font-weight="700" fill="#f3e6e8">Bots</text>
+<text x="490" y="544" font-size="12" fill="#b3a0a6">change log and</text>
+<text x="490" y="560" font-size="12" fill="#b3a0a6">database diagram</text>
+<rect x="12" y="620" width="616" height="175" rx="18" fill="#221a1f" stroke="#3a2c33" stroke-width="1.5" stroke-dasharray="7 6"/>
+<text x="30" y="645" font-size="12.5" font-weight="700" letter-spacing="2.2" fill="#9c8890" stroke="#221a1f" stroke-width="6" paint-order="stroke">LIVE</text>
+<rect x="24" y="665" width="290" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="36" y="679" width="40" height="40" rx="11" fill="url(#g-cf)"/>
+<g transform="translate(44 687) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/></g>
+<text x="86" y="695" font-size="15.5" font-weight="700" fill="#f3e6e8">Cloudflare</text>
+<text x="86" y="713" font-size="12" fill="#b3a0a6">Worker, D1 migrations,</text>
+<text x="86" y="729" font-size="12" fill="#b3a0a6">R2 bucket</text>
+<rect x="336" y="665" width="280" height="70" rx="14" fill="#2a2026" stroke="#43333b" stroke-width="1.5" filter="url(#sh)"/>
+<rect x="348" y="679" width="40" height="40" rx="11" fill="url(#g-ai)"/>
+<g transform="translate(356 687) scale(1)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></g>
+<text x="398" y="695" font-size="15.5" font-weight="700" fill="#f3e6e8">Claude widgets</text>
+<text x="398" y="713" font-size="12" fill="#b3a0a6">published by hand</text>
+<text x="398" y="729" font-size="12" fill="#b3a0a6">from main, after a merge</text>
+<text x="24" y="772" font-size="12"  fill="#b3a0a6">Keys live only in GitHub and Cloudflare secret stores.</text>
+<g transform="translate(24 820)" font-size="12" fill="#b3a0a6">
+<circle cx="9" cy="7" r="11" fill="#3a3020" stroke="#e5c36a" stroke-width="1.5"/><g transform="translate(2 0) scale(0.5833333333333334)" fill="none" stroke="#e5c36a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></g><text x="28" y="11.5">a protection</text>
+<rect x="130" y="-3" width="20" height="20" rx="6" fill="url(#g-cf)"/><text x="157" y="11.5">Cloudflare</text>
+<rect x="242" y="-3" width="20" height="20" rx="6" fill="url(#g-gh)"/><text x="269" y="11.5">GitHub</text>
+<rect x="354" y="-3" width="20" height="20" rx="6" fill="url(#g-ai)"/><text x="381" y="11.5">Claude</text>
+<rect x="466" y="-3" width="20" height="20" rx="6" fill="url(#g-ext)"/><text x="493" y="11.5">other service</text>
+</g>
+<path d="M118 180V262" fill="none" stroke="#e08a97" stroke-width="2"   marker-end="url(#ah)"/>
+<text x="128" y="205" font-size="12" font-style="italic" text-anchor="start" fill="#b3a0a6" stroke="#1b1418" stroke-width="5" paint-order="stroke">draft PR</text>
+<path d="M476 180V222H320V262" fill="none" stroke="#e08a97" stroke-width="2"   marker-end="url(#ah)"/>
+<text x="470" y="214" font-size="12" font-style="italic" text-anchor="end" fill="#b3a0a6" stroke="#1b1418" stroke-width="5" paint-order="stroke">merge</text>
+<path d="M212 297H226" fill="none" stroke="#e08a97" stroke-width="2"   marker-end="url(#ah)"/>
+<path d="M118 332V388" fill="none" stroke="#e08a97" stroke-width="2"   marker-end="url(#ah)"/>
+<path d="M320 332V388" fill="none" stroke="#e08a97" stroke-width="2"   marker-end="url(#ah)"/>
+<text x="330" y="368" font-size="12" font-style="italic" text-anchor="start" fill="#b3a0a6" stroke="#1b1418" stroke-width="5" paint-order="stroke">must pass</text>
+<path d="M320 458V496" fill="none" stroke="#e08a97" stroke-width="2"   marker-end="url(#ah)"/>
+<path d="M270 566V665" fill="none" stroke="#e08a97" stroke-width="2"   marker-end="url(#ah)"/>
+<text x="280" y="612" font-size="12" font-style="italic" text-anchor="start" fill="#b3a0a6" stroke="#1b1418" stroke-width="5" paint-order="stroke">deploy</text>
+</svg>
