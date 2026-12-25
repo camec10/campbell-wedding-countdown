@@ -15,8 +15,12 @@ Ideas for the wedding website that are worth knowing about. Nothing here is appr
 ## Later
 
 - **Guests can say they can't come.** Today registering a party means everyone in it is coming. Add a per-person attending / not attending choice to the RSVP form, and update the headcount and the RSVP spec rows to match.
-- **Extra bot protection on the RSVP page.** The spec describes a Cloudflare Turnstile check on the party lookup (WS-SC-5). It is free and invisible, and needs site keys created in the Cloudflare dashboard when it is built.
+- **Bot protection on the RSVP lookup.** Add the Cloudflare Turnstile check on the party lookup that the spec describes (WS-SC-5). It is free and invisible, and needs site keys created in the Cloudflare dashboard when it is built.
+- **Personal RSVP links.** Give each party a personal link or short code on the invitation to open its RSVP, or email a one-time confirmation link before changes are saved. It adds a little friction for guests (WS-RS-7).
+- **Make the GitHub repository private.** Decided to stay public for now. Worth revisiting if private details ever have to live in the repository.
 
 ## How to add an idea
 
-Add a bullet under Now, Next or Later in a pull request, with a bold title and one or two sentences on what it is and why it could matter. Keep private details out of this file: the repository is public (WS-INV-3).
+Add a bullet under Now, Next or Later in a pull request, with a bold title and one or two sentences on what it is and why it could matter. The repository is public, so word an idea as an improvement and keep private details out (WS-INV-3).
+
+This is the only list of ideas: add new ones here, not in a separate document.
