@@ -10,6 +10,9 @@ export const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
 const faqText = s => rich(s).replaceAll("{{deadline}}", '<span id="faq-deadline">the deadline on your invitation</span>').replaceAll("{{contact}}", '<span id="faq-contact" class="contact-lines">Contact details are coming soon.</span>');
 const paragraphs = list => list.map(p => `<p>${rich(p)}</p>`).join("\n");
 
+// The live countdown block (WS-PG-2; also on the passcode page, WS-GT-2): four columns, filled in by /countdown.js.
+export const countdownHtml = date => `<div class="countdown" id="countdown" data-date="${esc(date)}" aria-live="off"><p class="cd-col"><span class="cd-n" data-unit="days">0</span><span class="cd-l" data-label="days">Days</span></p><p class="cd-col"><span class="cd-n" data-unit="hours">0</span><span class="cd-l" data-label="hours">Hours</span></p><p class="cd-col"><span class="cd-n" data-unit="minutes">0</span><span class="cd-l" data-label="minutes">Minutes</span></p><p class="cd-col"><span class="cd-n" data-unit="seconds">0</span><span class="cd-l" data-label="seconds">Seconds</span></p></div>`;
+
 // Home (WS-PG-2).
 export function home(c) {
   const h = c.HOME, story = h.loveStory;
@@ -18,7 +21,7 @@ ${marker("home")}
 ${marker("home-crest")}
 <p class="when">${esc(h.dates)}</p>
 <p class="where">${esc(h.place)}</p>
-<div class="countdown" id="countdown" data-date="${esc(h.countdownDate)}" aria-live="off"><p class="cd-col"><span class="cd-n" data-unit="days">0</span><span class="cd-l" data-label="days">Days</span></p><p class="cd-col"><span class="cd-n" data-unit="hours">0</span><span class="cd-l" data-label="hours">Hours</span></p><p class="cd-col"><span class="cd-n" data-unit="minutes">0</span><span class="cd-l" data-label="minutes">Minutes</span></p><p class="cd-col"><span class="cd-n" data-unit="seconds">0</span><span class="cd-l" data-label="seconds">Seconds</span></p></div>
+${countdownHtml(h.countdownDate)}
 <p><a class="button" href="/rsvp">RSVP</a></p>
 </section>${story.paragraphs.length ? `
 <section class="story"><h2 class="section-title">Love Story</h2>${story.subtitle ? `\n<p class="subtitle">${esc(story.subtitle)}</p>` : ""}
