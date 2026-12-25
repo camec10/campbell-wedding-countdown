@@ -1,4 +1,4 @@
-// Draws the database diagram for the README: node docs/erd/build.mjs
+// Draws the database diagram for the README: node scripts/database-diagram.mjs
 // Writes docs/erd/schema.svg (light) and docs/erd/schema-dark.svg (dark). Plain SVG, no dependencies.
 // The tables, columns, types, keys and foreign keys are READ from site/worker/migrations/*.sql, so the picture
 // follows the database. Only the look lives here: LAYOUT (where a table sits, its caption, its colour group).
@@ -9,8 +9,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const MIGRATIONS = process.env.ERD_MIGRATIONS || join(here, "..", "..", "site", "worker", "migrations");
-const OUT = process.env.ERD_OUT || here;
+const MIGRATIONS = process.env.ERD_MIGRATIONS || join(here, "..", "site", "worker", "migrations");
+const OUT = process.env.ERD_OUT || join(here, "..", "docs", "erd");
 const RH = 25, HH = 44; // row and header height
 
 // ---- read the schema from the migrations ----

@@ -50,7 +50,7 @@ The website keeps its data in one Cloudflare D1 database. The diagram shows ever
   <img src="docs/erd/schema.svg" alt="Database diagram. A party has many guests and many saved histories. The email log and the photos point at a party by id without a foreign key. Four older RSVP tables are kept but unused." width="100%">
 </picture>
 
-The diagram is drawn from the migrations by `docs/erd/build.mjs` (plain Node, no packages): run `node docs/erd/build.mjs` to redraw it by hand. After a merge to `main` that changes a migration, a GitHub Action redraws it and commits the new pictures. The script only decides how the tables look, so a table it has not seen before still appears, in a plum "new" box, until someone gives it a place.
+The diagram is drawn from the migrations by `scripts/database-diagram.mjs` (plain Node, no packages): run `node scripts/database-diagram.mjs` to redraw it by hand. After a merge to `main` that changes a migration, a GitHub Action redraws it and commits the new pictures. The script only decides how the tables look, so a table it has not seen before still appears, in a plum "new" box, until someone gives it a place.
 
 ## Repository layout
 
@@ -60,7 +60,7 @@ The diagram is drawn from the migrations by `docs/erd/build.mjs` (plain Node, no
 - `docs/capability-spec.md`: the approved widget list and every capability of each widget and of the wedding website, each with an ID and a pass condition. This file is the source of truth; the Claude Doc "Wedding countdown widget capability spec" is a retired copy.
 - `changelog/`: one file per pull request, with the published widget version when there is one. `CHANGELOG.md` is generated from these files after each merge; don't edit it. Either kind of pull request may add an entry.
 - `test/*.test.mjs`: automated checks for the spec, named by spec ID (`spec.test.mjs` for Wedding Countdown and INV-2, `tasks.test.mjs` for Wedding Tasks, the rest for the website and the pipeline scripts). `test/runtime.mjs` is a small stand-in for the widget runtime so the checks run with plain Node.
-- `docs/erd/` and `docs/architecture/`: the database and architecture pictures. `docs/erd/build.mjs` draws the first from the migrations; `scripts/architecture.mjs` draws the second.
+- `docs/erd/` and `docs/architecture/`: the database and architecture pictures. `scripts/database-diagram.mjs` draws the first from the migrations; `scripts/architecture.mjs` draws the second.
 - `.github/`: the workflows, CODEOWNERS, the scripts they run and the validator self-test cases. `.claude/agents/` holds the validator agent and `.claude/skills/` the step-by-step skills for running it and for writing pull request descriptions.
 - `CLAUDE.md`: the rules every AI agent working on this repository follows.
 

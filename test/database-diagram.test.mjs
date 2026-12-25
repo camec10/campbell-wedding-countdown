@@ -1,4 +1,4 @@
-// The database diagram in the README is drawn from the migrations (docs/erd/build.mjs).
+// The database diagram in the README is drawn from the migrations (scripts/database-diagram.mjs).
 // After a merge that changes a migration, an Action redraws docs/erd/*.svg and commits them to main.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readSchema } from "../docs/erd/build.mjs";
+import { readSchema } from "../scripts/database-diagram.mjs";
 
 test("the reader sees the tables, keys and foreign keys in the migrations", () => {
   const s = readSchema();
@@ -30,6 +30,6 @@ test("the reader follows ALTER TABLE ADD COLUMN and DROP TABLE", () => {
 test("a new table that has no layout still gets drawn", () => {
   const dir = mkdtempSync(join(tmpdir(), "erd-m-")), out = mkdtempSync(join(tmpdir(), "erd-o-"));
   writeFileSync(join(dir, "0001.sql"), "CREATE TABLE brand_new (\n  id INTEGER PRIMARY KEY,\n  thing TEXT\n);\n");
-  execFileSync("node", ["docs/erd/build.mjs"], { env: { ...process.env, ERD_MIGRATIONS: dir, ERD_OUT: out } });
+  execFileSync("node", ["scripts/database-diagram.mjs"], { env: { ...process.env, ERD_MIGRATIONS: dir, ERD_OUT: out } });
   assert.match(readFileSync(join(out, "schema.svg"), "utf8"), />brand_new</);
 });
