@@ -153,3 +153,4 @@
 | Dec 25, 2026 | Show the countdown on the passcode page. The passcode page ("Welcome") now shows the same live countdown as Home, below the Submit button. `/countdown.js` is open without the passcode. | No widget change | See the pull request |
 | Dec 26, 2026 | Add tests that try every website address against every bad sign-in. Tests only; no website behavior changes. | No widget change | See the pull request |
 | Dec 26, 2026 | Document the Cloudflare HTTPS and TLS settings in the README. README only: the Cloudflare setup section now records that Always Use HTTPS is on, Cloudflare's own HSTS stays off, and the minimum TLS version is 1.2. | No widget change | See the pull request |
+| Dec 26, 2026 | Add Semgrep and workflow scans and widen CodeQL's checks. New advisory "Security scans" workflow (Semgrep over the code, zizmor over the workflows) and CodeQL's extended security queries. | No widget change | Cameron reviews (validator PR) |
