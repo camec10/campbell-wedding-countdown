@@ -1,0 +1,46 @@
+name: Security scans
+# Two extra free scanners on this public repo, alongside CodeQL (codeql.yml) and npm audit (audit.yml):
+# Semgrep (open-source rules for JavaScript and common web mistakes) over the code, and zizmor over the GitHub workflows
+# themselves (unsafe expressions, broad permissions, unpinned actions). Both run through pipx (preinstalled on GitHub's runners) at a pinned version, so no third-party action is used.
+# Advisory for now: findings are printed in the job log and listed in the job summary and do not fail the pull request, so Cameron can see the real
+# noise level before deciding which ones to turn into blocking checks. Never uses repository secrets.
+# GitHub's own secret scanning and push protection (Settings > Code security) cover leaked keys, history included.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: "29 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Scan the website and widget code
+        run: |
+          pipx run --spec semgrep==1.190.0 semgrep scan --metrics=off --disable-version-check \
+            --config p/javascript --config p/owasp-top-ten \
+            --severity ERROR --severity WARNING \
+            --exclude test --exclude node_modules \
+            site widgets scripts .github/scripts 2>&1 | tee semgrep.txt || true
+          { echo "## Semgrep"; echo '```'; tail -c 20000 semgrep.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  zizmor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Audit the workflows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pipx run --spec zizmor==1.33.1 zizmor --format plain --min-severity medium .github/workflows 2>&1 | tee zizmor.txt || true
+          { echo "## zizmor"; echo '```'; tail -c 20000 zizmor.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
