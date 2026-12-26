@@ -2,7 +2,7 @@ name: Security scans
 # Two extra free scanners on this public repo, alongside CodeQL (codeql.yml) and npm audit (audit.yml):
 # Semgrep (open-source rules for JavaScript and common web mistakes) over the code, and zizmor over the GitHub workflows
 # themselves (unsafe expressions, broad permissions, unpinned actions). Both run through pipx (preinstalled on GitHub's runners) at a pinned version, so no third-party action is used.
-# Advisory for now: findings are listed in the job summary and do not fail the pull request, so Cameron can see the real
+# Advisory for now: findings are printed in the job log and listed in the job summary and do not fail the pull request, so Cameron can see the real
 # noise level before deciding which ones to turn into blocking checks. Never uses repository secrets.
 # GitHub's own secret scanning and push protection (Settings > Code security) cover leaked keys, history included.
 on:
@@ -29,7 +29,7 @@ jobs:
             --config p/javascript --config p/owasp-top-ten \
             --severity ERROR --severity WARNING \
             --exclude test --exclude node_modules \
-            site widgets scripts .github/scripts > semgrep.txt 2>&1 || true
+            site widgets scripts .github/scripts 2>&1 | tee semgrep.txt || true
           { echo "## Semgrep"; echo '```'; tail -c 20000 semgrep.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   zizmor:
@@ -42,5 +42,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pipx run --spec zizmor==1.33.1 zizmor --format plain --min-severity medium .github/workflows > zizmor.txt 2>&1 || true
+          pipx run --spec zizmor==1.33.1 zizmor --format plain --min-severity medium .github/workflows 2>&1 | tee zizmor.txt || true
           { echo "## zizmor"; echo '```'; tail -c 20000 zizmor.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
