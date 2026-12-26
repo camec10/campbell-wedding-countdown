@@ -6,8 +6,23 @@ export const GUEST_COOKIE = "__Host-guest";
 export const GUEST_SECONDS = 90 * 86400;
 export const PASSCODE_MIN = 4;
 export const PASSCODE_MAX = 64;
-// Unlock attempts: 10 a minute and 20 wrong ones an hour per visitor (then a one-hour pause), 600 an hour site-wide.
-export const UNLOCK_LIMITS = { perMinute: 10, failuresPerHour: 20, pauseSeconds: 3600, siteWidePerHour: 600 };
+// Unlock attempts: 10 a minute and 20 wrong ones an hour per visitor (then a one-hour pause). Site-wide, 600 wrong tries an hour
+// slow everyone down to a reserve of 60 more tries an hour for visitors with no wrong tries of their own, so a flood of guesses
+// can never shut every guest out for the whole hour (WS-GT-4).
+export const UNLOCK_LIMITS = { perMinute: 10, failuresPerHour: 20, pauseSeconds: 3600, siteWidePerHour: 600, siteFailuresPerHour: 600, siteReservePerHour: 60 };
+
+// The part of an address that identifies one visitor: the whole IPv4 address, or for IPv6 the first 64 bits (a visitor
+// controls their whole /64, so rotating inside it must not give fresh tries).
+export function addressGroup(ip) {
+  if (typeof ip !== "string" || !ip.includes(":")) return ip || "unknown";
+  const v4 = ip.match(/^(.*:)(\d+\.\d+\.\d+\.\d+)$/);
+  if (v4) return v4[2];
+  const [head, tail = null] = ip.toLowerCase().split("::");
+  const a = head ? head.split(":") : [];
+  const b = tail ? tail.split(":") : [];
+  const groups = tail === null ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b];
+  return `v6:${groups.slice(0, 4).map(g => g.padStart(4, "0")).join(":")}`;
+}
 const enc = new TextEncoder();
 const hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
 
@@ -61,7 +76,7 @@ export async function tryPasscode(db, gate, { typed, visitor, now }) {
   await db.prepare("DELETE FROM unlock_attempts WHERE at <= ?1").bind(now - RETENTION_SECONDS).run();
   const [mine, site] = await Promise.all([
     db.prepare("SELECT at, ok FROM unlock_attempts WHERE visitor = ?1 AND at > ?2").bind(visitor, now - RETENTION_SECONDS).all(),
-    db.prepare("SELECT at FROM unlock_attempts WHERE at > ?1").bind(now - 3600).all(),
+    db.prepare("SELECT at, ok FROM unlock_attempts WHERE at > ?1").bind(now - 3600).all(),
   ]);
   const verdict = decide(mine.results, site.results, now, UNLOCK_LIMITS);
   if (!verdict.allowed) return { limited: true, retryAfter: verdict.retryAfter };
