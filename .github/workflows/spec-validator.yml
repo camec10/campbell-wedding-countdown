@@ -110,6 +110,14 @@ jobs:
             --model claude-sonnet-5-5
             --max-turns 60
             --allowedTools "Read,Grep,Glob,Write(spec-validation.md),Bash(npm test),Bash(node .github/scripts/validator-report.mjs:*),Bash(git diff:*),Bash(git log:*),Bash(node test/render.mjs:*),Bash(TZ=America/New_York node test/render.mjs:*),Bash(TZ=Asia/Tokyo node test/render.mjs:*),Bash(node test/render-tasks.mjs:*),Bash(TZ=America/New_York node test/render-tasks.mjs:*),Bash(TZ=Asia/Tokyo node test/render-tasks.mjs:*)"
+      - name: Show which tool calls the validator was refused
+        # The action hides the validator's full output, so a run that "wrote no report" gives no reason. This prints only the
+        # refused tool calls (tool name and the first 300 characters of the input), which is what explains such a run.
+        if: always() && steps.validator.outputs.execution_file != ''
+        env:
+          EXECUTION_FILE: ${{ steps.validator.outputs.execution_file }}
+        run: |
+          jq -r '[.[] | select(.type == "result") | .permission_denials[]?] | if length == 0 then "No refused tool calls." else .[] | "REFUSED \(.tool_name): \((.tool_input | tojson)[0:300])" end' "$EXECUTION_FILE" || echo "Could not read the execution file."
       - name: Check the report has the required shape
         id: shape
         if: steps.validator.outcome == 'success'
