@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleSite } from "../site/worker/index.mjs";
-import { savePasscode, loadGate, hashPasscode, validPasscode, safeNext, isOpenPath } from "../site/worker/gate.mjs";
+import { savePasscode, loadGate, hashPasscode, validPasscode, safeNext, isOpenPath, addressGroup } from "../site/worker/gate.mjs";
 import { makeDb, makeAccess } from "./helpers.mjs";
 
 const ORIGIN = "https://wedding.test";
@@ -121,13 +121,35 @@ test("WS-GT-4: wrong guesses are rate limited per visitor", async () => {
   await t.unlock("late", { now: NOW + 6 * 3600 });
   assert.equal(t.db.sql.prepare("SELECT COUNT(*) n FROM unlock_attempts WHERE at <= ?").get(NOW + 6 * 3600 - 7200).n, 0);
   assert.equal(t.db.sql.prepare("SELECT COUNT(*) n FROM unlock_attempts").get().n, 1);
-  // a site-wide cap of 600 tries an hour, whoever is asking
+  // 600 wrong tries an hour site-wide cannot lock every guest out: a visitor with no wrong tries still gets a share of a reserve of 60
   const u = await setup();
   const ins = u.db.sql.prepare("INSERT INTO unlock_attempts (visitor, at, ok) VALUES (?, ?, 0)");
   for (let i = 0; i < 600; i++) ins.run(`v${i}`, NOW - 10);
-  const capped = await u.unlock(PASSCODE);
-  assert.equal(capped.status, 429);
+  assert.equal((await u.unlock(PASSCODE)).status, 303, "a guest still gets in during a flood of wrong tries");
+  const ins2 = u.db.sql.prepare("INSERT INTO unlock_attempts (visitor, at, ok) VALUES (?, ?, 1)");
+  for (let i = 0; i < 60; i++) ins2.run(`g${i}`, NOW - 5);
+  const capped = await u.unlock(PASSCODE, { now: NOW + 1 });
+  assert.equal(capped.status, 429, "the reserve itself is limited");
   assert.ok(Number(capped.headers.get("retry-after")) >= 1);
+  // a visitor who already guessed wrong waits while the site-wide cap holds
+  const w = await setup();
+  const ins3 = w.db.sql.prepare("INSERT INTO unlock_attempts (visitor, at, ok) VALUES (?, ?, 0)");
+  for (let i = 0; i < 600; i++) ins3.run(`v${i}`, NOW - 10);
+  assert.equal((await w.unlock("nope")).status, 401);
+  assert.equal((await w.unlock(PASSCODE, { now: NOW + 61 })).status, 429);
+  // right tries never count toward the site-wide cap
+  const x = await setup();
+  const ins4 = x.db.sql.prepare("INSERT INTO unlock_attempts (visitor, at, ok) VALUES (?, ?, 1)");
+  for (let i = 0; i < 700; i++) ins4.run(`v${i}`, NOW - 10);
+  assert.equal((await x.unlock(PASSCODE)).status, 303);
+});
+
+test("WS-GT-4: an IPv6 visitor is counted by their /64, so rotating addresses gives no fresh tries", () => {
+  assert.equal(addressGroup("2001:db8:1:2:aaaa:bbbb:cccc:dddd"), addressGroup("2001:DB8:1:2::1"));
+  assert.notEqual(addressGroup("2001:db8:1:2::1"), addressGroup("2001:db8:1:3::1"));
+  assert.equal(addressGroup("2001:db8::1"), addressGroup("2001:db8:0:0:9::2"));
+  assert.equal(addressGroup("203.0.113.9"), "203.0.113.9");
+  assert.equal(addressGroup("::ffff:203.0.113.9"), "203.0.113.9");
 });
 
 test("WS-GT-5: the passcode is stored only as a salted hash and changing it signs everyone out", async () => {

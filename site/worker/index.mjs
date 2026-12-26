@@ -12,7 +12,7 @@ import { servePhoto, serveCrest, serveCrestIcon, serveFrame, listSlot, listSlots
 import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
-import { loadGate, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext, clearedGuestCookie } from "./gate.mjs";
+import { loadGate, addressGroup, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext, clearedGuestCookie } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
 // A JSON response with the security headers.
@@ -28,7 +28,7 @@ const setCookie = value => ({ "set-cookie": value });
 
 // A salted hash of the visitor's address, so the address itself is never stored.
 async function visitorId(request, salt) {
-  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const ip = addressGroup(request.headers.get("cf-connecting-ip") || "unknown");
   const data = new TextEncoder().encode(`${salt}|${ip}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
