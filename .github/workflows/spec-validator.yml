@@ -28,11 +28,12 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  id-token: write   # the Claude action exchanges this for its GitHub App token
 
 jobs:
   gate:
+    permissions:
+      contents: read
+      pull-requests: write   # posts the VERDICT: SKIPPED comment
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false &&
@@ -60,6 +61,10 @@ jobs:
 
   validate:
     needs: gate
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write   # the Claude action exchanges this for its GitHub App token
     if: >-
       needs.gate.outputs.run == 'true' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
