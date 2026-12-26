@@ -138,7 +138,7 @@ test("matrix: every response carries the security headers and no guest cookie va
     for (const cookie of [undefined, guest]) {
       const res = await s.call(path, { cookie, headers: { "cf-access-jwt-assertion": s.token } });
       for (const h of ["content-security-policy", "strict-transport-security", "x-content-type-options"]) assert.ok(res.headers.get(h), `${path} lacks ${h}`);
-      assert.doesNotMatch(await res.text(), new RegExp(guest.split("=")[1].replace(/\./g, "\\.")), `${path} echoed the cookie`);
+      assert.ok(!(await res.text()).includes(guest.split("=")[1]), `${path} echoed the cookie`);
     }
   }
 });
