@@ -112,7 +112,8 @@ export const isOpenPath = path => path === "/unlock" || path === "/api/unlock" |
   || path === "/api/crest" || path === "/api/crest-icon" || path === "/robots.txt" || path === "/sitemap.xml" || path.startsWith("/fonts/");
 
 // A safe place to go after unlocking: a path on this site, never another address.
-export const safeNext = n => typeof n === "string" && /^\/(?!\/)[^\\\r\n]*$/.test(n) && !n.startsWith("/unlock") && n.length < 300 ? n : "/";
+export const LANDING = "/rsvp";   // where a guest lands after the passcode when no other page was asked for (Cameron, Dec 30)
+export const safeNext = n => typeof n === "string" && /^\/(?!\/)[^\\\r\n]*$/.test(n) && !n.startsWith("/unlock") && n.length < 300 ? n : LANDING;
 
 // The cookie that ends this browser's guest session (WS-GT-9).
 export const clearedGuestCookie = () => `${GUEST_COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`;

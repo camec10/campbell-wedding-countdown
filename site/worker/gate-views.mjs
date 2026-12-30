@@ -7,7 +7,7 @@ import { HOME } from "../content/site.mjs";
 
 // The page every guest sees first. Works without scripts (a plain form post to /api/unlock).
 // `crest` is the alt text of the uploaded wedding crest (WS-PH-11), or "" when none is uploaded: the page then looks as before.
-export function unlockPage({ error = "", closed = false, next = "/", crest = "" } = {}) {
+export function unlockPage({ error = "", closed = false, next = "/rsvp", crest = "" } = {}) {
   if (closed) return `<h1 class="page-title">Coming soon</h1>
 <p class="lead">Our wedding website isn’t open yet. Please check back soon.</p>`;
   return `${crest ? `<img class="crest" src="/api/crest" alt="${esc(crest)}">\n` : ""}<h1 class="page-title">Welcome</h1>

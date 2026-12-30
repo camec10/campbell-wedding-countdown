@@ -12,7 +12,7 @@ import { servePhoto, serveCrest, serveCrestIcon, serveFrame, listSlot, listSlots
 import { loadDetails, toDays, isDetailsPath, detailsResponse } from "./details.mjs";
 import { fillPhotos, slotsIn, hasMarkers } from "../photo-html.mjs";
 import { HOME } from "../content/site.mjs";
-import { loadGate, addressGroup, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext, clearedGuestCookie } from "./gate.mjs";
+import { loadGate, addressGroup, tryPasscode, guestCookie, guestAllowed, isOpenPath, safeNext, LANDING, clearedGuestCookie } from "./gate.mjs";
 import { unlockPage, WRONG, slowDown } from "./gate-views.mjs";
 
 // A JSON response with the security headers.
@@ -237,7 +237,7 @@ async function routeSite(request, env, now, deps) {
   if (!open && !(gate.set && await guestAllowed(request, env.VISITOR_SALT, gate.version, now))) {
     if (path.startsWith("/api/") || (request.method !== "GET" && request.method !== "HEAD")) return json({ error: "passcode_required" }, 401);
     // The front address shows the passcode page itself (no redirect), so a search engine lists "/" and not "/unlock" (WS-INV-8).
-    if (path === "/" && !url.search && gate.set) return gatePage(unlockPage({ next: "/", crest: await crestAlt(env.DB) }), 200, {}, true);
+    if (path === "/" && !url.search && gate.set) return gatePage(unlockPage({ next: LANDING, crest: await crestAlt(env.DB) }), 200, {}, true);
     return redirect(`/unlock?next=${encodeURIComponent(safeNext(path + url.search))}`);
   }
   if (path.startsWith("/api/")) return handle(request, env, now, deps);

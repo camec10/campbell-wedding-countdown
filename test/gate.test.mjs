@@ -59,7 +59,7 @@ test("WS-GT-2: the right passcode lets a guest in, whatever its case or spacing,
   const s = await setup();
   const r = await s.unlock("  tuscan   SUN 27 ");
   assert.equal(r.status, 303);
-  assert.equal(r.headers.get("location"), "/");
+  assert.equal(r.headers.get("location"), "/rsvp");
   const set = r.headers.get("set-cookie");
   assert.match(set, /^__Host-guest=/);
   for (const a of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"]) assert.match(set, new RegExp(a));
@@ -81,8 +81,10 @@ test("WS-GT-2: after unlocking a guest goes on to the page they asked for, and o
   const s = await setup();
   const r = await s.call("/api/unlock", { method: "POST", data: { passcode: PASSCODE, next: "/rsvp" } });
   assert.equal(r.headers.get("location"), "/rsvp");
-  for (const bad of ["https://evil.test/", "//evil.test", "/\\evil.test", "/unlock", "javascript:alert(1)", "rsvp"]) assert.equal(safeNext(bad), "/", bad);
+  for (const bad of ["https://evil.test/", "//evil.test", "/\\evil.test", "/unlock", "javascript:alert(1)", "rsvp"]) assert.equal(safeNext(bad), "/rsvp", bad);
   assert.equal(safeNext("/schedule?x=1"), "/schedule?x=1");
+  assert.equal(safeNext(undefined), "/rsvp");
+  assert.equal(safeNext("/"), "/");
   const wrong = await s.call("/api/unlock", { method: "POST", data: { passcode: "no", next: "/rsvp" } });
   assert.equal(wrong.status, 401);
   assert.match(await wrong.text(), /name="next" value="\/rsvp"/);
